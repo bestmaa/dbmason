@@ -173,6 +173,15 @@ export function useDatabaseManager(
       selectConnection: (event) => {
         const nextId = event.currentTarget.dataset.connectionId
         if (!nextId || nextId === selectedId) return
+        if (!connections.some((connection) => connection.id === nextId)) return
+        if (
+          creation.model.submitting ||
+          connectionRemoval.model.submitting ||
+          connectionDetails.model.submitting
+        )
+          return
+        creation.actions.closeDialog()
+        connectionRemoval.actions.close()
         connectionDetails.actions.close()
         setError(null)
         setSnapshot(null)

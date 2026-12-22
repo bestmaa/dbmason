@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
 import type {
   DatabaseSummary,
@@ -57,21 +57,21 @@ export function useDatabaseWorkspace(input: UseDatabaseWorkspaceInput): Workspac
   const principal = credential.principal || principals[0]?.name || ''
   const effectiveCredential = { ...credential, database, principal }
 
-  useEffect(() => {
-    requestRef.current?.abort()
-    const timer = setTimeout(() => {
-      setCredential({ database: '', password: '', principal: '' })
-      setCatalog(null)
-      setSelectedRelation(null)
-      setResult(null)
-      setQuerySql(workspaceStarterQuery)
-      setError(null)
-      setOffset(0)
-    }, 0)
-    return () => clearTimeout(timer)
-  }, [input.connectionId, input.engine])
+  const [target, setTarget] = useState({ id: input.connectionId, engine: input.engine })
+  if (target.id !== input.connectionId || target.engine !== input.engine) {
+    setTarget({ id: input.connectionId, engine: input.engine })
+    setCredential({ database: '', password: '', principal: '' })
+    setCatalog(null)
+    setSelectedRelation(null)
+    setResult(null)
+    setResultLabel('Query result')
+    setQuerySql(workspaceStarterQuery)
+    setLoading(false)
+    setError(null)
+    setOffset(0)
+  }
 
-  useEffect(() => () => requestRef.current?.abort(), [])
+  useLayoutEffect(() => () => requestRef.current?.abort(), [input.connectionId, input.engine])
 
   const beginRequest = (): AbortController => {
     requestRef.current?.abort()
@@ -89,6 +89,7 @@ export function useDatabaseWorkspace(input: UseDatabaseWorkspaceInput): Workspac
 
   const clearWorkspace = (next: WorkspaceCredentialValue): void => {
     requestRef.current?.abort()
+    setLoading(false)
     setCredential(next)
     setCatalog(null)
     setSelectedRelation(null)
