@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { inventory, session } from './catalog.api'
+import { inventory, session } from './catalog.logic'
 import type { Catalog, Engine } from './catalog.types'
 
 export function useCatalog() {

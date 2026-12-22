@@ -4,7 +4,9 @@ use sqlx::{
     Connection, PgConnection,
     postgres::{PgConnectOptions, PgSslMode},
 };
-pub async fn list(target: &Target) -> sqlx::Result<super::Rows> {
+mod rows;
+pub use rows::list;
+async fn fetch(target: &Target) -> sqlx::Result<Vec<rows::Row>> {
     let options = PgConnectOptions::new_without_pgpass()
         .host("127.0.0.1")
         .port(target.port)

@@ -4,7 +4,9 @@ use sqlx::{
     Connection, MySqlConnection,
     mysql::{MySqlConnectOptions, MySqlSslMode},
 };
-pub async fn list(target: &Target) -> sqlx::Result<super::Rows> {
+mod rows;
+pub use rows::list;
+async fn fetch(target: &Target) -> sqlx::Result<Vec<rows::Row>> {
     let options = MySqlConnectOptions::new()
         .host("127.0.0.1")
         .port(target.port)

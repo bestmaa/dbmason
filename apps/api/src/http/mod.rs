@@ -1,4 +1,8 @@
 mod auth;
+mod codes;
+mod compat;
+mod failure;
+mod guard;
 mod headers;
 mod inventory;
 mod verify;
@@ -15,7 +19,9 @@ type Error = StatusCode;
 pub fn router(app: App) -> Router {
     Router::new()
         .route("/api/v1/session", post(auth::login).delete(auth::logout))
-        .route("/api/v1/catalog/{engine}", get(inventory::inventory))
+        .route("/api/v1/catalog/{engine}", get(compat::pilot))
+        .route("/api/v1/workspace/{engine}/{operation}", get(inventory::inventory))
+        .layer(axum::middleware::from_fn(guard::validate))
         .fallback_service(ServeDir::new("apps/web/dist"))
         .layer(DefaultBodyLimit::max(1024))
         .layer(axum::middleware::from_fn(headers::headers))
