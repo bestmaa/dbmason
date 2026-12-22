@@ -2,7 +2,9 @@
 
 The [OpenAPI 3.1 document](../contracts/workspace-v1.json) describes the local
 HTTP surface. See [setup and constraints](RUST_WORKSPACE.md) before use.
-A one-time operator session selects two fixed readers on disposable servers.
+The two fixed readers on disposable servers are available with a one-time
+operator session or an authorized [native account](NATIVE_ACCOUNTS.md).
+Each server accepts only the session type for its configured mode.
 The native API does not accept remote credentials, SQL or a connection ID.
 The production application keeps its own session, access checks and audit.
 
@@ -40,8 +42,8 @@ and an unsupported operation returns 422. HTTP methods outside the route
 contract return 405. No request can delegate arbitrary management SQL.
 
 The transport bounds streamed bodies at 64 KiB for ordinary requests, 256 KiB
-for workspace requests and 1 KiB for session login. Catalog reads and logout
-accept no body. Query strings are rejected. Clients must use the exact origin.
+for workspace requests, 8 KiB for identity commands and 1 KiB for launch-key login.
+Catalog reads and launch-key logout accept no body. Query strings are rejected. Clients must use the exact origin.
 Auth failures on the older tuple route retain their empty response.
 
 ## Regeneration and testing

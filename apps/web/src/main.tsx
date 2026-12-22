@@ -1,12 +1,12 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { CatalogConnector } from './features/catalog/Catalog.connector'
+import { IdentityConnector } from './features/identity/Identity.connector'
 import './styles.css'
 
 const root = document.getElementById('root')
 if (root)
   createRoot(root).render(
     <StrictMode>
-      <CatalogConnector />
+      <IdentityConnector />
     </StrictMode>,
   )

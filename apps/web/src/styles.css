@@ -185,3 +185,36 @@ td:last-child {
     padding: 10px 5px;
   }
 }
+.account {
+  margin-top: 6vh;
+  overflow-wrap: anywhere;
+}
+.account-list,
+.account fieldset {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.account h2 {
+  font-size: 17px;
+  margin: 18px 0 0;
+}
+.account p {
+  margin: 0 0 12px;
+}
+.account code {
+  color: var(--accent);
+}
+.account fieldset {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.account input[type='checkbox'] {
+  accent-color: var(--accent);
+  margin-right: 9px;
+}
+.back {
+  max-width: 1080px;
+  margin: 15px auto 0;
+  padding: 0 clamp(18px, 4vw, 48px);
+}

@@ -1,8 +1,15 @@
 import { CatalogUI } from './Catalog.ui'
 import { useCatalog } from './useCatalog'
 
-export function CatalogConnector() {
+export function CatalogConnector({ onExit }: { onExit?: () => void }) {
   const state = useCatalog()
+  if (onExit && state.status === 'locked')
+    return (
+      <main>
+        <p>Session expired.</p>
+        <button onClick={onExit}>Return to sign in</button>
+      </main>
+    )
   const rows =
     state.data?.relations.filter(({ schema, name }) =>
       (schema + '.' + name).toLowerCase().includes(state.filter.trim().toLowerCase()),
@@ -18,7 +25,7 @@ export function CatalogConnector() {
       mysql={state.engine === 'mysql' ? 'selected' : ''}
       message={state.message}
       database={state.data?.database ?? ''}
-      onLogout={() => void state.authenticate()}
+      onLogout={onExit ?? (() => void state.authenticate())}
       onPostgres={() => state.select('postgresql')}
       onMysql={() => state.select('mysql')}
       onRefresh={() => state.select(state.engine)}

@@ -3,8 +3,9 @@
 Decision for #46 and #50, 2026-12-22. Adopt React, TypeScript and the Srijika
 feature layout for the new client. Use a native Axum route on Tokio for bounded
 engine reads. Keep the shipped application, owner login, encrypted connections,
-audit records and deployment entrypoint in place. The pilot has no access to the
-control database. Stopping it restores the previous development workflow.
+audit records and deployment entrypoint in place. The launch-key pilot has no access to the
+control database. [Account mode](NATIVE_ACCOUNTS.md) runs separately against
+an explicit v1 test store. Stopping it restores the previous development workflow.
 
 ## Reproduce on Linux or WSL
 
@@ -23,7 +24,8 @@ node scripts/test-catalog.mjs
 
 The test creates private Compose projects with random credentials. It provisions
 two disposable catalogs with a visible table and a hidden table each, starts
-the API, exercises the UI and removes the verified fixtures. Inspect any
+the API, exercises the UI and removes the verified fixtures. It also exercises
+account mode against fresh and migrated SQLite fixtures using both readers. Inspect any
 incomplete setup before retrying. Never point this at an installed server.
 
 ## Boundaries and decision
