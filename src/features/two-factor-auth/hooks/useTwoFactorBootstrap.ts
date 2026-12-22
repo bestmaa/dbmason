@@ -1,10 +1,17 @@
 'use client'
 
-import { type ChangeEvent, type FormEvent, useState } from 'react'
+import { type ChangeEvent, type FormEvent, useState, useSyncExternalStore } from 'react'
 
 import { twoFactorAuthClient } from '../services/twoFactorAuthClient'
 
+const subscribe = () => () => undefined
+
 export function useTwoFactorBootstrap(apiRoute: string, loginPath: string) {
+  const ready = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  )
   const [confirmPassword, setConfirmPassword] = useState('')
   const [email, setEmail] = useState('')
   const [error, setError] = useState('')
@@ -47,6 +54,7 @@ export function useTwoFactorBootstrap(apiRoute: string, loginPath: string) {
     onPasswordChange: (event: ChangeEvent<HTMLInputElement>) => setPassword(event.target.value),
     onSubmit: submit,
     password,
+    ready,
     submitting,
   }
 }
