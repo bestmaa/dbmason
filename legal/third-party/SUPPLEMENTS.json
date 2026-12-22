@@ -5,10 +5,10 @@
     "@libsql/core@0.14.0": "libsql-client-ts@0.14.0",
     "@libsql/isomorphic-fetch@0.3.1": "libsql-isomorphic-ts",
     "@libsql/isomorphic-ws@0.1.5": "libsql-isomorphic-ts",
-    "@next/env@15.5.20": "next@15.5.20",
-    "@next/env@16.2.11": "next@16.2.6",
+    "@next/env@15.5.31": "next@15.5.20",
+    "@next/env@16.5.3": "next@16.2.6",
     "@next/env@16.2.6": "next@16.2.6",
-    "next@16.2.11": "next-compiled@16.2.6",
+    "next@16.5.3": "next-compiled@16.2.6",
     "next@16.2.6": "next-compiled@16.2.6",
     "@tokenizer/token@0.3.0": "tokenizer-token@0.3.0",
     "client-only@0.0.1": "react-client-only@0.0.1",
@@ -38,7 +38,7 @@
     {
       "directory": "next@16.2.6",
       "namePrefix": "@next/swc-linux-",
-      "version": "16.2.11"
+      "version": "16.5.3"
     },
     {
       "directory": "next@16.2.6",

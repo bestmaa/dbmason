@@ -1,0 +1,17 @@
+[workspace]
+
+[package]
+name = "dbmason-api"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "AGPL-3.0-only"
+
+[dependencies]
+axum = "0.8.9"
+tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "net", "signal", "sync", "time"] }
+serde = { version = "1", features = ["derive"] }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "mysql", "tls-native-tls"] }
+tower-http = { version = "0.6", features = ["fs"] }
+getrandom = "0.4"
+subtle = "2.6"

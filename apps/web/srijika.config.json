@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "sourceOfTruth": "tsx",
+  "entry": "src/features/catalog/Catalog.ui.tsx",
+  "architecture": {
+    "profile": "feature-slot-part-v1",
+    "featuresRoot": "src/features",
+    "sharedRoot": "src/shared",
+    "slotsDirectory": "slots",
+    "partsDirectory": "parts",
+    "hooksDirectory": "hooks",
+    "storesDirectory": "stores",
+    "uiSuffix": ".ui.tsx",
+    "connectorSuffix": ".connector.tsx",
+    "storeSuffix": ".store.ts",
+    "logicSuffix": ".logic.ts",
+    "apiSuffix": ".api.ts",
+    "typesSuffix": ".types.ts"
+  },
+  "project": {
+    "name": "dbmason-web",
+    "displayName": "DBMason",
+    "profile": "react-web-v1"
+  },
+  "ui": {
+    "include": [
+      "src/**/*.ui.tsx"
+    ],
+    "exclude": [
+      "src/**/*.test.*",
+      "src/**/*.spec.*"
+    ],
+    "connectorSuffix": ".connector.tsx",
+    "sourceExtension": ".ui.tsx"
+  },
+  "diagnostics": {
+    "showInStudio": true,
+    "keepLastValidPreview": true
+  },
+  "preview": {
+    "styles": [
+      "src/styles.css"
+    ]
+  },
+  "editor": {
+    "manualCodeEditing": "external",
+    "preferredEditor": "vscode"
+  },
+  "react": {
+    "compiler": false
+  }
+}
