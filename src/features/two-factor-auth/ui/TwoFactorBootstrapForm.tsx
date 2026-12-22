@@ -11,6 +11,7 @@ type Props = {
   onPasswordChange: ChangeEventHandler<HTMLInputElement>
   onSubmit: FormEventHandler<HTMLFormElement>
   password: string
+  ready: boolean
   submitting: boolean
 }
 
@@ -25,12 +26,14 @@ export function TwoFactorBootstrapForm({
   onPasswordChange,
   onSubmit,
   password,
+  ready,
   submitting,
 }: Props) {
   return (
-    <form className="dbmason-auth__form" onSubmit={onSubmit}>
+    <form className="dbmason-auth__form" method="post" onSubmit={onSubmit}>
       <label htmlFor="field-name">Name</label>
       <input
+        disabled={!ready}
         autoComplete="name"
         id="field-name"
         name="name"
@@ -42,6 +45,7 @@ export function TwoFactorBootstrapForm({
 
       <label htmlFor="field-email">Email</label>
       <input
+        disabled={!ready}
         autoComplete="email"
         id="field-email"
         name="email"
@@ -53,6 +57,7 @@ export function TwoFactorBootstrapForm({
 
       <label htmlFor="field-password">Password</label>
       <input
+        disabled={!ready}
         autoComplete="new-password"
         id="field-password"
         minLength={12}
@@ -66,6 +71,7 @@ export function TwoFactorBootstrapForm({
 
       <label htmlFor="field-confirm-password">Confirm password</label>
       <input
+        disabled={!ready}
         autoComplete="new-password"
         id="field-confirm-password"
         minLength={12}
@@ -81,7 +87,7 @@ export function TwoFactorBootstrapForm({
           {error}
         </p>
       ) : null}
-      <button disabled={submitting} type="submit">
+      <button disabled={!ready || submitting} type="submit">
         {submitting ? 'Creating owner…' : 'Create owner account'}
       </button>
     </form>
