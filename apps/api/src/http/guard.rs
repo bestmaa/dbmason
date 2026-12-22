@@ -5,7 +5,7 @@ pub async fn validate(req: Request, next: Next) -> Response {
     let path = req.uri().path();
     let workspace = path.starts_with("/api/v1/workspace/");
     let login = path == "/api/v1/session" && req.method() == "POST";
-    let identity = path == "/api/v1/identity" && req.method() == "POST";
+    let identity = matches!(path, "/api/v1/identity" | "/api/v1/connections") && req.method() == "POST";
     let limit = match (identity, login, workspace) {
         (true, _, _) => 8192,
         (_, true, _) => 1024,

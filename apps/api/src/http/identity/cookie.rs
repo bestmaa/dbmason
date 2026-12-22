@@ -20,5 +20,7 @@ pub fn status(error: Error) -> StatusCode {
         Error::Store => StatusCode::SERVICE_UNAVAILABLE,
         Error::Conflict => StatusCode::CONFLICT,
         Error::Busy => StatusCode::TOO_MANY_REQUESTS,
+        Error::Remote => StatusCode::BAD_GATEWAY,
+        Error::Timeout => StatusCode::GATEWAY_TIMEOUT,
     }
 }

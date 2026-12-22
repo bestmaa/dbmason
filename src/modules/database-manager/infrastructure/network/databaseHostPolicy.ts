@@ -80,7 +80,14 @@ export async function resolveAllowedDatabaseHost(host: string): Promise<string> 
     if (isForbiddenDatabaseAddress(candidate)) throw new DatabaseHostPolicyError()
     return candidate
   }
-  const results = await lookup(candidate, { all: true, verbatim: true })
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new DatabaseHostPolicyError()), 2000)
+  })
+  const results = await Promise.race([
+    lookup(candidate, { all: true, verbatim: true }),
+    deadline,
+  ]).finally(() => clearTimeout(timer))
   if (results.length === 0 || results.some(({ address }) => isForbiddenDatabaseAddress(address))) {
     throw new DatabaseHostPolicyError()
   }
