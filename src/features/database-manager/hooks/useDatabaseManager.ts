@@ -55,7 +55,9 @@ export function useDatabaseManager(
     const controller = new AbortController()
     databaseManagerClient
       .getSnapshot(selectedId, controller.signal)
-      .then(setSnapshot)
+      .then((next) => {
+        if (!controller.signal.aborted) setSnapshot(next)
+      })
       .catch((loadError: unknown) => {
         if (!controller.signal.aborted) setError(managerErrorMessage(loadError))
       })
@@ -169,10 +171,12 @@ export function useDatabaseManager(
       principalManagement: principalManagement.actions,
       refresh,
       selectConnection: (event) => {
+        const nextId = event.currentTarget.dataset.connectionId
+        if (!nextId || nextId === selectedId) return
         connectionDetails.actions.close()
         setError(null)
         setSnapshot(null)
-        setSelectedId(event.currentTarget.dataset.connectionId ?? null)
+        setSelectedId(nextId)
         setActiveTab('databases')
         resourceFilter.clear()
       },
