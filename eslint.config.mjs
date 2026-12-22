@@ -71,6 +71,8 @@ export default defineConfig([
     },
   },
   globalIgnores([
+    'apps/web/dist/**',
+    'apps/api/target/**',
     '.next/**',
     '.next-app-test/**',
     '.next-e2e/**',

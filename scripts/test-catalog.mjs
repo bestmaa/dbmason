@@ -6,6 +6,12 @@ import { resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { chromium } from '@playwright/test'
 
+import {
+  compareCatalog,
+  compareError,
+  legacyCatalog,
+  rejectUnsupported,
+} from '../tests/catalog-contract.mjs'
 import { mysqlFixture } from '../tests/mysql/catalogFixture.mjs'
 import { postgresFixture } from '../tests/postgres/catalogFixture.mjs'
 
@@ -15,6 +21,7 @@ const origin = 'http://127.0.0.1:39150'
 const files = ['postgres', 'mysql']
 const env = { DBMASON_LAUNCH_KEY: key }
 const started = []
+const legacy = new Map()
 const docker = (args, input) =>
   execFileSync('docker', args, { encoding: 'utf8', input, stdio: ['pipe', 'pipe', 'pipe'] }).trim()
 
@@ -75,6 +82,21 @@ function launch(engine) {
   const execute = (args, sql) => docker(['exec', '-i', container, ...args], sql)
   const provision = pg ? postgresFixture : mysqlFixture
   provision(execute, database, user, password)
+  legacy.set(
+    pg ? 'postgresql' : 'mysql',
+    legacyCatalog(
+      pg ? 'postgresql' : 'mysql',
+      {
+        database: 'dbmason_test_control_' + id,
+        username: pg ? 'db_control_test_admin' : 'root',
+        host: '127.0.0.1',
+        port,
+        password: admin,
+        sslMode: pg ? 'disable' : 'require',
+      },
+      { database, principal: pg ? user : user + '@%', password },
+    ),
+  )
   const prefix = pg ? 'DBMASON_PG_' : 'DBMASON_MYSQL_'
   for (const [field, value] of Object.entries({
     USER: user,
@@ -94,12 +116,21 @@ async function verify(browser) {
   const denied = await page.request.get(api + '/catalog/postgresql')
   assert.equal(denied.status(), 401)
   assert.equal((await denied.body()).length, 0)
+  for (const [engine, handler] of legacy) {
+    await compareError(
+      await page.request.get(api + '/workspace/' + engine + '/catalog'),
+      await handler(false),
+    )
+  }
   const login = (data, source) =>
     page.request.post(api + '/session', { data, headers: { Origin: source } })
   assert.equal((await login('invalid', origin)).status(), 401)
   assert.equal((await login(key, 'https://example.invalid')).status(), 403)
   await page.getByLabel('One-time launch key').fill(key)
   await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByRole('button', { name: 'Sign out' }).waitFor()
+  await rejectUnsupported(page, api)
+  for (const [engine, handler] of legacy) await compareCatalog(page, api, engine, handler)
   await page.getByRole('cell', { name: 'projects' }).waitFor()
   assert.equal((await login(key, origin)).status(), 401)
   assert.equal(await page.getByText('private_items').count(), 0)

@@ -170,6 +170,7 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build the catalog client and check module boundaries
         run: |
+          node scripts/generate-workspace.mjs --check
           (cd apps/web && pnpm install --frozen-lockfile && pnpm build)
           apps/web/node_modules/.bin/srijika backend check apps/api --architecture-only --target rust
       - name: Check and test the native API

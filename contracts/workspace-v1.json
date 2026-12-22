@@ -1,0 +1,324 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "DBMason workspace",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/workspace/{engine}/catalog": {
+      "get": {
+        "operationId": "readCatalog",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "engine",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Engine"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Visible relations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Catalog"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            },
+            "x-code": "INVALID_INPUT"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            },
+            "x-code": "UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            },
+            "x-code": "FORBIDDEN"
+          },
+          "404": {
+            "description": "UNSUPPORTED_ENGINE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            },
+            "x-code": "UNSUPPORTED_ENGINE"
+          },
+          "405": {
+            "description": "UNSUPPORTED_OPERATION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            },
+            "x-code": "UNSUPPORTED_OPERATION"
+          },
+          "413": {
+            "description": "REQUEST_TOO_LARGE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            },
+            "x-code": "REQUEST_TOO_LARGE"
+          },
+          "422": {
+            "description": "UNSUPPORTED_OPERATION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            },
+            "x-code": "UNSUPPORTED_OPERATION"
+          },
+          "429": {
+            "description": "BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            },
+            "x-code": "BUSY"
+          },
+          "502": {
+            "description": "DATABASE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            },
+            "x-code": "DATABASE_UNAVAILABLE"
+          },
+          "504": {
+            "description": "DATABASE_TIMEOUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            },
+            "x-code": "DATABASE_TIMEOUT"
+          }
+        }
+      }
+    },
+    "/api/v1/session": {
+      "post": {
+        "operationId": "login",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "string",
+                "pattern": "^[A-Fa-f0-9]{64}$"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Session cookie issued"
+          },
+          "401": {
+            "description": "Invalid or expired key"
+          },
+          "403": {
+            "description": "Origin rejected"
+          },
+          "413": {
+            "description": "REQUEST_TOO_LARGE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            },
+            "x-code": "REQUEST_TOO_LARGE"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "logout",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Session revoked"
+          },
+          "401": {
+            "description": "Missing or expired session"
+          },
+          "403": {
+            "description": "Origin rejected"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "dbmason_pilot"
+      }
+    },
+    "schemas": {
+      "Engine": {
+        "type": "string",
+        "enum": [
+          "postgresql",
+          "mysql"
+        ]
+      },
+      "Counter": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "pattern": "^[0-9]+$"
+      },
+      "Relation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "name",
+          "kind",
+          "estimatedRows",
+          "sizeBytes"
+        ],
+        "properties": {
+          "schema": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "table",
+              "partitioned-table",
+              "view",
+              "materialized-view",
+              "foreign-table"
+            ]
+          },
+          "estimatedRows": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "sizeBytes": {
+            "$ref": "#/components/schemas/Counter"
+          }
+        }
+      },
+      "Catalog": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "database",
+          "relations",
+          "truncated"
+        ],
+        "properties": {
+          "database": {
+            "type": "string"
+          },
+          "relations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Relation"
+            },
+            "maxItems": 100
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Failure": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "INVALID_INPUT",
+                  "UNAUTHENTICATED",
+                  "FORBIDDEN",
+                  "UNSUPPORTED_ENGINE",
+                  "UNSUPPORTED_OPERATION",
+                  "REQUEST_TOO_LARGE",
+                  "BUSY",
+                  "DATABASE_UNAVAILABLE",
+                  "DATABASE_TIMEOUT"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

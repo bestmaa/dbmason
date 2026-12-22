@@ -5,15 +5,18 @@ use axum::{
     extract::{Path, State},
     http::{HeaderMap, StatusCode},
 };
-pub(super) async fn inventory(
+
+pub async fn inventory(
     State(app): State<App>,
     headers: HeaderMap,
-    Path(engine): Path<String>,
-) -> Result<Json<catalog::Inventory>, Error> {
+    Path((engine, operation)): Path<(String, String)>,
+) -> Result<Json<catalog::Catalog>, Error> {
     verify::check(&app, &headers)?;
-    let data = tokio::time::timeout(std::time::Duration::from_secs(5), catalog::read(&app, &engine))
+    let command = catalog::Command::resolve(&engine, &operation).map_err(super::failure::status)?;
+    let data = tokio::time::timeout(std::time::Duration::from_secs(5), catalog::read(&app, command))
         .await
-        .map_err(|_| StatusCode::GATEWAY_TIMEOUT)??;
+        .map_err(|_| StatusCode::GATEWAY_TIMEOUT)?
+        .map_err(super::failure::status)?;
     verify::check(&app, &headers)?;
     Ok(Json(data))
 }

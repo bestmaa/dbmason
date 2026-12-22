@@ -4,7 +4,7 @@ import { useCatalog } from './useCatalog'
 export function CatalogConnector() {
   const state = useCatalog()
   const rows =
-    state.data?.relations.filter(([schema, name]) =>
+    state.data?.relations.filter(({ schema, name }) =>
       (schema + '.' + name).toLowerCase().includes(state.filter.trim().toLowerCase()),
     ) ?? []
   return (
@@ -60,7 +60,7 @@ export function CatalogConnector() {
               </tr>
             </thead>
             <tbody>
-              {rows.map(([schema, name, kind]) => (
+              {rows.map(({ schema, name, kind }) => (
                 <tr key={JSON.stringify([schema, name])}>
                   <td>{name}</td>
                   <td>{schema}</td>
