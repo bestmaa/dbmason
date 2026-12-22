@@ -9,6 +9,7 @@ pub fn code(status: u16) -> &'static str {
         422 => "UNSUPPORTED_OPERATION",
         429 => "BUSY",
         502 => "DATABASE_UNAVAILABLE",
+        503 => "DATABASE_UNAVAILABLE",
         504 => "DATABASE_TIMEOUT",
         _ => "DATABASE_UNAVAILABLE",
     }

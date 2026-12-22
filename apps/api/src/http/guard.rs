@@ -5,18 +5,18 @@ pub async fn validate(req: Request, next: Next) -> Response {
     let path = req.uri().path();
     let workspace = path.starts_with("/api/v1/workspace/");
     let login = path == "/api/v1/session" && req.method() == "POST";
-    let limit = if login {
-        1024
-    } else if workspace {
-        262_144
-    } else {
-        65_536
+    let identity = path == "/api/v1/identity" && req.method() == "POST";
+    let limit = match (identity, login, workspace) {
+        (true, _, _) => 8192,
+        (_, true, _) => 1024,
+        (_, _, true) => 262_144,
+        _ => 65_536,
     };
     let (parts, body) = req.into_parts();
     let Ok(bytes) = to_bytes(body, limit).await else {
         return response(StatusCode::PAYLOAD_TOO_LARGE);
     };
-    if parts.uri.query().is_some() || (!login && !bytes.is_empty()) {
+    if parts.uri.query().is_some() || (!login && !identity && !bytes.is_empty()) {
         return response(StatusCode::BAD_REQUEST);
     }
     let result = next.run(Request::from_parts(parts, bytes.into())).await;

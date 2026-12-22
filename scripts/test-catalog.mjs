@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
+import { once } from 'node:events'
 import { createServer } from 'node:net'
 import { resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -180,6 +181,12 @@ try {
   browser = await chromium.launch({ channel: 'chromium' })
   assert.equal(server.exitCode, null)
   await verify(browser)
+  const stopped = once(server, 'close')
+  server.kill()
+  await stopped
+  server = undefined
+  const { verifyIdentity } = await import('../tests/identity/index.mjs')
+  await verifyIdentity(browser, binary, env)
 } catch (error) {
   if (error?.cmd || error?.stdout)
     throw new Error('Fixture command failed. Check the isolated Compose projects.')

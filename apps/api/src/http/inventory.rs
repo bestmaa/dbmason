@@ -11,12 +11,12 @@ pub async fn inventory(
     headers: HeaderMap,
     Path((engine, operation)): Path<(String, String)>,
 ) -> Result<Json<catalog::Catalog>, Error> {
-    verify::check(&app, &headers)?;
+    verify::check(&app, &headers).await?;
     let command = catalog::Command::resolve(&engine, &operation).map_err(super::failure::status)?;
     let data = tokio::time::timeout(std::time::Duration::from_secs(5), catalog::read(&app, command))
         .await
         .map_err(|_| StatusCode::GATEWAY_TIMEOUT)?
         .map_err(super::failure::status)?;
-    verify::check(&app, &headers)?;
+    verify::check(&app, &headers).await?;
     Ok(Json(data))
 }

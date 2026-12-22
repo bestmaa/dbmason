@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "DBMason workspace",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "paths": {
     "/api/v1/workspace/{engine}/catalog": {
@@ -11,6 +11,9 @@
         "security": [
           {
             "session": []
+          },
+          {
+            "account": []
           }
         ],
         "parameters": [
@@ -133,6 +136,17 @@
             },
             "x-code": "DATABASE_UNAVAILABLE"
           },
+          "503": {
+            "description": "DATABASE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            },
+            "x-code": "DATABASE_UNAVAILABLE"
+          },
           "504": {
             "description": "DATABASE_TIMEOUT",
             "content": {
@@ -211,6 +225,11 @@
         "type": "apiKey",
         "in": "cookie",
         "name": "dbmason_pilot"
+      },
+      "account": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-dbmason"
       }
     },
     "schemas": {
