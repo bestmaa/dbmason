@@ -1,3 +1,4 @@
+mod lifecycle;
 mod model;
 mod mysql;
 mod network;

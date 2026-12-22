@@ -3,6 +3,7 @@ use super::{Arc, Command, Error, Result, Store, Value, json, save, storage};
 
 pub async fn execute(store: &Arc<Store>, token: &str, command: Command) -> Result<Value> {
     match command {
+        Command::Lifecycle(req) => super::lifecycle::execute(store, token, *req).await,
         Command::List => store.authorized(token, |db, actor| storage::list(db, actor.manage)).await,
         Command::Remove(reference) => {
             store

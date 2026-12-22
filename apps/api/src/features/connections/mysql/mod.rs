@@ -1,3 +1,5 @@
+mod change;
+pub use change::apply;
 mod options;
 mod principals;
 use super::Secret;

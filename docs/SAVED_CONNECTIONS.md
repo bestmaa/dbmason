@@ -75,3 +75,5 @@ servers. It checks the accepted name and rejects the same certificate when
 addressed by IP. It also covers stale writes, login failure, timeouts, URL
 copying with an in-memory clipboard, removal and re-opening each remote
 database. The host lookup deadline has separate deterministic unit tests.
+
+For remote management, see [Databases and logins](DATABASE_LIFECYCLE.md).
