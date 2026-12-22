@@ -82,6 +82,36 @@ describe('remote administrator credential hygiene', () => {
     mocks.loadCatalog.mockReset()
   })
 
+  it('drops the restricted login and pending read immediately on a server change', async () => {
+    let complete = (_value: unknown) => {}
+    const pending = new Promise((resolve) => {
+      complete = resolve
+    })
+    mocks.loadCatalog.mockReturnValueOnce(pending)
+    const { result, rerender } = renderHook(
+      (connectionId: string) =>
+        useDatabaseWorkspace({
+          connectionId,
+          engine: 'mysql',
+          currentUser: null,
+          databases: [],
+          principals: [],
+        }),
+      { initialProps: 'first' },
+    )
+    act(() => result.current.actions.onPasswordChange(inputEvent('temporary')))
+    act(() => result.current.actions.connect(formEvent()))
+    expect(result.current.model.loading).toBe(true)
+    rerender('second')
+    expect(result.current.model.credential.password).toBe('')
+    expect(result.current.model.loading).toBe(false)
+    expect(mocks.loadCatalog.mock.calls[0]?.[2].aborted).toBe(true)
+    await act(async () => {
+      complete({ database: 'previous', relations: [], truncated: false })
+    })
+    expect(result.current.model.catalog).toBeNull()
+  })
+
   it('does not identify remote credentials as the DBMason origin login', () => {
     const html = renderToStaticMarkup(
       createElement(ConnectionDialog, {

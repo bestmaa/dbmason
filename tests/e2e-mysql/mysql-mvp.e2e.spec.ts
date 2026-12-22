@@ -105,6 +105,10 @@ test.describe.serial('MySQL MVP through Chromium', () => {
     await expect(page.locator('.workspace-title')).toContainText('MySQL')
     await expect(page.getByRole('row', { name: new RegExp(mysql.database, 'u') })).toBeVisible()
     await expect(page.getByText('PUBLIC grants', { exact: true })).toHaveCount(0)
+    await page.locator('.connection-rail .connection-item.is-active').click()
+    await expect(page.getByRole('row', { name: new RegExp(mysql.database, 'u') })).toBeVisible({
+      timeout: 5_000,
+    })
   })
 
   test('creates a database and canonical read-only MySQL account', async ({ page }) => {

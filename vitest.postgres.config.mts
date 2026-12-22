@@ -12,6 +12,9 @@ export default defineConfig({
   plugins: [tsconfigPaths()],
   test: {
     environment: 'node',
+    // Snapshot tests connect to every visible database on this shared cluster.
+    // Keep those connections out of the exact observability counts.
+    fileParallelism: false,
     hookTimeout: 30_000,
     include: ['tests/postgres/**/*.postgres.spec.ts'],
     testTimeout: 30_000,

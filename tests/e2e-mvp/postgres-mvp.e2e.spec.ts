@@ -101,6 +101,8 @@ test.describe.serial('PostgreSQL MVP through Chromium', () => {
     const publicRow = page.getByRole('row', { name: new RegExp(postgres.database, 'u') })
     await expect(publicRow).toContainText('CONNECT')
     await expect(publicRow).toContainText('TEMPORARY')
+    await page.locator('.connection-rail .connection-item.is-active').click()
+    await expect(publicRow).toBeVisible({ timeout: 5_000 })
   })
 
   test('creates a database and a role whose one-time password is read-only', async ({ page }) => {
