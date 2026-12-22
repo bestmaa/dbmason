@@ -9,7 +9,7 @@ describe('isolated WSL regression runner', () => {
   ] as const)('refuses unsafe settings before running any tools (%o)', (settings, reason) => {
     const result = spawnSync(process.execPath, ['scripts/test-wsl.mjs'], {
       encoding: 'utf8',
-      env: { ...settings, PATH: '' },
+      env: { ...settings, NODE_ENV: 'test', PATH: '' },
     })
     expect(result.status).toBe(1)
     expect(result.stderr).toContain(reason)
