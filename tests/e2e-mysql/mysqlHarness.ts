@@ -70,6 +70,7 @@ function errorCode(error: unknown): string | null {
 async function adminClient(database?: string): Promise<Connection> {
   const settings = readTestMySQLSettings()
   return createConnection({
+    ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: false },
     connectTimeout: 10_000,
     ...(database ? { database } : {}),
     host: settings.host,
@@ -83,6 +84,7 @@ async function adminClient(database?: string): Promise<Connection> {
 async function restrictedClient(password: string, database?: string): Promise<Connection> {
   const settings = readTestMySQLSettings()
   return createConnection({
+    ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: false },
     connectTimeout: 10_000,
     ...(database ? { database } : {}),
     host: settings.host,

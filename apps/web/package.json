@@ -1,0 +1,29 @@
+{
+  "name": "dbmason-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.10.0",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "check": "srijika check && tsc --noEmit",
+    "build": "pnpm check && vite build"
+  },
+  "dependencies": {
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.4",
+    "vite": "8.2.6",
+    "@srijika/cli": "0.13.0"
+  },
+  "srijika": {
+    "sourceOfTruth": "tsx",
+    "config": "srijika.config.json"
+  }
+}

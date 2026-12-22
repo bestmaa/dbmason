@@ -15,7 +15,7 @@ export function mysqlTestConfig(): DatabaseConnectionConfig {
     host: process.env.MYSQL_TEST_HOST ?? '127.0.0.1',
     password: required('MYSQL_TEST_PASSWORD'),
     port: Number(process.env.MYSQL_TEST_PORT ?? '53306'),
-    sslMode: 'disable',
+    sslMode: 'require',
     username: process.env.MYSQL_TEST_USER ?? 'root',
   }
 }
@@ -23,6 +23,7 @@ export function mysqlTestConfig(): DatabaseConnectionConfig {
 export function mysqlAdmin(): Promise<Connection> {
   const config = mysqlTestConfig()
   return createConnection({
+    ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: false },
     database: config.database,
     host: config.host,
     multipleStatements: false,

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "target": "rust",
+  "mode": "architecture-only",
+  "adapter": "none",
+  "database": "none",
+  "auth": "none",
+  "apps": []
+}
