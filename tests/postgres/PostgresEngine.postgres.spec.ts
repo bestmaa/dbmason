@@ -44,6 +44,8 @@ const adminConfig: DatabaseConnectionConfig = {
 const suffix = `${process.pid}_${Date.now().toString(36)}`
 const names = {
   database: `dbc_it_${suffix}`,
+  migrationRole: `dbc_migration_${suffix}`,
+  runtimeRole: `dbc_runtime_${suffix}`,
   developerRole: `dbc_developer_${suffix}`,
   outsideDatabase: `dbc_outside_${suffix}`,
   readRole: `dbc_read_${suffix}`,
@@ -56,7 +58,8 @@ const names = {
   potentialSwitchRole: `dbc_potential_switch_${suffix}`,
 }
 const engine = new PostgresEngine()
-const credentials: Record<'connect' | 'read' | 'write', string> = {
+const credentials: Record<'connect' | 'read' | 'write' | 'developer', string> = {
+  developer: '',
   connect: '',
   read: '',
   write: '',
@@ -110,6 +113,8 @@ async function dropTestResources(): Promise<void> {
         names.readRole,
         names.writeRole,
         names.developerRole,
+        names.migrationRole,
+        names.runtimeRole,
         names.connectRole,
         names.failedRole,
         names.potentialProbe,
@@ -151,10 +156,12 @@ describe('PostgresEngine against the isolated PostgreSQL harness', () => {
         name: names.connectRole,
       })
     ).oneTimePassword
-    await engine.createPrincipal(adminConfig, {
-      access: [{ database: names.database, level: 'developer' }],
-      name: names.developerRole,
-    })
+    credentials.developer = (
+      await engine.createPrincipal(adminConfig, {
+        access: [{ database: names.database, level: 'developer' }],
+        name: names.developerRole,
+      })
+    ).oneTimePassword
     await engine.createPrincipal(adminConfig, { access: [], name: names.inheritedRole })
     await engine.createPrincipal(adminConfig, {
       access: [{ database: names.database, level: 'connect' }],
@@ -196,6 +203,107 @@ describe('PostgresEngine against the isolated PostgreSQL harness', () => {
   })
 
   afterAll(dropTestResources)
+
+  it('separates Developer table creation from application schema provisioning', async () => {
+    const database = names.database
+    const startup = 'CREATE SCHEMA IF NOT EXISTS app_data'
+    const denied = { code: '42501' }
+    const developerAccess = async () => {
+      const inventory = await engine.getPrincipalAccess(adminConfig, names.developerRole)
+      return inventory.databases.find((item) => item.database === database)
+    }
+    const original = await developerAccess()
+    expect(original?.directPreset).toBe('developer')
+
+    await withClient(database, names.developerRole, credentials.developer, async (client) => {
+      const access = await client.query(`
+        SELECT has_database_privilege(current_database(), 'CONNECT') AS connected,
+               has_database_privilege(current_database(), 'CREATE') AS "createSchema",
+               has_schema_privilege('public', 'CREATE') AS "createTable",
+               rolcreatedb AS "createDatabase"
+        FROM pg_roles WHERE rolname = current_user`)
+      expect(access.rows[0]).toEqual({
+        connected: true,
+        createDatabase: false,
+        createSchema: false,
+        createTable: true,
+      })
+      await client.query('BEGIN')
+      await client.query('CREATE TABLE public.startup_probe (id integer)')
+      await client.query('ROLLBACK')
+      await expect(client.query(startup)).rejects.toMatchObject(denied)
+    })
+
+    const createLogin = async (name: string) =>
+      (await engine.createPrincipal(adminConfig, {
+        access: [{ database, level: 'connect' }],
+        name,
+      })).oneTimePassword
+    const migrationPassword = await createLogin(names.migrationRole)
+    const runtimePassword = await createLogin(names.runtimeRole)
+    const migration = quoteIdentifier(names.migrationRole)
+    const runtime = quoteIdentifier(names.runtimeRole)
+    await adminSql(database, 'CREATE SCHEMA app_data')
+    await adminSql(database, `GRANT USAGE, CREATE ON SCHEMA app_data TO ${migration}`)
+    await adminSql(database, `GRANT USAGE ON SCHEMA app_data TO ${runtime}`)
+
+    await withClient(database, names.developerRole, credentials.developer, async (client) => {
+      await expect(client.query(startup)).rejects.toMatchObject(denied)
+    })
+    await withClient(database, names.migrationRole, migrationPassword, async (client) => {
+      await client.query('CREATE TABLE app_data.items (id serial PRIMARY KEY, label text)')
+      await client.query(`GRANT SELECT, INSERT ON app_data.items TO ${runtime}`)
+    })
+
+    const inspect = async (client: Client) => {
+      const result = await client.query(`
+        SELECT pg_get_userbyid(nspowner) AS owner,
+               has_schema_privilege(oid, 'USAGE') AS usage,
+               has_schema_privilege(oid, 'CREATE') AS "createTable",
+               has_database_privilege(current_database(), 'CREATE') AS "createSchema",
+               has_table_privilege('app_data.items', 'INSERT') AS "insertRow",
+               has_sequence_privilege('app_data.items_id_seq', 'USAGE') AS "useSequence"
+        FROM pg_namespace WHERE nspname = 'app_data'`)
+      return result.rows[0]
+    }
+    await withClient(database, names.runtimeRole, runtimePassword, async (client) => {
+      expect(await inspect(client)).toEqual({
+        owner: adminConfig.username,
+        usage: true,
+        createTable: false,
+        createSchema: false,
+        insertRow: true,
+        useSequence: false,
+      })
+      await expect(client.query('INSERT INTO app_data.items DEFAULT VALUES')).rejects.toMatchObject(denied)
+    })
+    await withClient(database, names.migrationRole, migrationPassword, async (client) => {
+      await client.query(`GRANT USAGE ON SEQUENCE app_data.items_id_seq TO ${runtime}`)
+    })
+    await withClient(database, names.runtimeRole, runtimePassword, async (client) => {
+      expect(await inspect(client)).toMatchObject({ createSchema: false, useSequence: true })
+      await client.query('INSERT INTO app_data.items DEFAULT VALUES')
+      expect((await client.query('SELECT id FROM app_data.items')).rowCount).toBe(1)
+      await expect(client.query('CREATE TABLE app_data.forbidden (id integer)')).rejects.toMatchObject(denied)
+    })
+    expect(await developerAccess()).toEqual(original)
+  })
+
+  it('reports unknown access when the target catalog cannot be inspected', async () => {
+    const database = quoteIdentifier(names.outsideDatabase)
+    await adminSql(maintenanceDatabase, `ALTER DATABASE ${database} ALLOW_CONNECTIONS false`)
+    try {
+      const inventory = await engine.getPrincipalAccess(adminConfig, names.developerRole)
+      expect(inventory.databases.find((item) => item.database === names.outsideDatabase)).toMatchObject({
+        directPreset: 'unknown',
+        effectivePreset: 'unknown',
+        potentialPreset: 'unknown',
+      })
+    } finally {
+      await adminSql(maintenanceDatabase, `ALTER DATABASE ${database} ALLOW_CONNECTIONS true`)
+    }
+  })
+
 
   it('creates login roles with SCRAM verifiers while returning usable one-time passwords', async () => {
     await withClient(names.database, names.readRole, credentials.read, async (client) => {

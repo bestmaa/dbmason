@@ -142,3 +142,34 @@ and copy its one-time password. Use that restricted role in the workspace; do
 not enter the test administrator password into the workspace gate. For a full
 activity snapshot, the test administrator has the required visibility, while
 an ordinary role should produce the explicit restricted-activity state.
+
+## When a Developer login cannot create a schema
+
+Run `pnpm test:postgres` against the disposable harness. The startup fixture
+in `tests/postgres/PostgresEngine.postgres.spec.ts` uses a non-owner Developer
+and checks the live preset before and after provisioning.
+
+| Check on PostgreSQL 17 | Expected result |
+| --- | --- |
+| Authenticate and connect | Allowed |
+| Create a table in public | Allowed by CREATE on that schema |
+| Create a new schema | Denied without CREATE on the database |
+| Repeat CREATE SCHEMA IF NOT EXISTS after provisioning | Still denied with SQLSTATE 42501 |
+| Inspect a database closed to connections | Unknown |
+
+PostgreSQL checks authority before skipping an existing schema. Creating the
+namespace once cannot rescue a startup routine that still attempts this DDL.
+Database CREATE would permit additional schemas in that database. CREATEDB
+is a separate cluster attribute. Neither belongs in the default preset.
+
+1. Have an authorized administrator provision the chosen schema and verify
+   its owner. Use catalog checks for diagnosis on an existing installation.
+   The fixture's DDL belongs only in the disposable test database.
+2. Give a separate migration login USAGE and CREATE on that schema. Run the
+   migration during deployment. Have the actual object creator grant the
+   required table and sequence rights to the runtime login.
+3. Start the application with a restricted login that checks the expected
+   schema and migration version without issuing schema DDL. The fixture
+   verifies that INSERT alone cannot use a serial sequence, then verifies
+   the insert and read after granting sequence USAGE. Table creation remains
+   denied. Check future objects for every migration identity separately.
