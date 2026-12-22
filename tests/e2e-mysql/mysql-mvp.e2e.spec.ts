@@ -365,6 +365,8 @@ test.describe.serial('MySQL MVP through Chromium', () => {
     await expect(accessRow).toContainText('Matches Read only')
     expect(await verifySelectAccess(currentPassword)).toBe(true)
     await dialog.getByRole('button', { name: 'Revoke explicit access' }).click()
+    await expect(accessRow).toContainText('No direct grant')
+    await expect(accessRow).toContainText('No database access')
     await expect(dialog.getByRole('button', { name: 'Revoke explicit access' })).toBeDisabled()
     expect(await verifySelectAccess(currentPassword)).toBe(false)
 

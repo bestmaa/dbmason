@@ -110,7 +110,7 @@ jobs:
 
   browser:
     name: ${{ matrix.engine }} Chromium
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
       fail-fast: false
@@ -144,9 +144,10 @@ jobs:
       - name: Install Chromium runtime
         run: pnpm exec playwright install --with-deps chromium
       - name: Prepare isolated test environment
+        id: prepare
         run: cp "${{ matrix.env_example }}" "${{ matrix.env_file }}"
       - name: Run browser workflow
         run: ${{ matrix.test_command }}
       - name: Stop isolated database harness
-        if: always()
+        if: always() && steps.prepare.outcome == 'success'
         run: ${{ matrix.down_command }}
