@@ -14,6 +14,7 @@ pub struct Reference {
 #[derive(serde::Deserialize)]
 #[serde(tag = "action", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Command {
+    Lifecycle(Box<super::lifecycle::Request>),
     List,
     Save(Box<Edit>),
     Check(Reference),

@@ -11,7 +11,7 @@ import {
   copyFor,
 } from './connections.logic'
 import type { Saved, Draft } from './connections.logic'
-type View = 'empty' | 'detail' | 'edit' | 'review' | 'remove' | 'copy'
+type View = 'manage' | 'empty' | 'detail' | 'edit' | 'review' | 'remove' | 'copy'
 export function useConnections() {
   const [rows, setRows] = useState<Saved[]>([])
   const [truncated, setTruncated] = useState(false)
@@ -150,6 +150,7 @@ export function useConnections() {
     names,
     message,
     busy,
+    setBusy,
     modes,
     show,
     preview,

@@ -1,3 +1,4 @@
+import { LifecycleConnector } from './slots/lifecycle/Lifecycle.connector'
 import { EditorConnector } from './slots/editor/Editor.connector'
 import { ConnectionsUI } from './Connections.ui'
 import { useConnections } from './useConnections'
@@ -77,6 +78,10 @@ function Content({
   canCreate: boolean
 }) {
   const { row, view, draft, busy, show } = state
+  if (view === 'manage' && manage && row?.target)
+    return (
+      <LifecycleConnector row={row} busy={busy} setBusy={state.setBusy} onClose={() => show(row)} />
+    )
   if (view === 'edit') return <EditorConnector state={state} manage={manage} />
   if (view === 'copy') return <Templates state={state} />
   if (view === 'remove')
@@ -159,6 +164,9 @@ function Content({
         )}
         {manage && row.target && (
           <>
+            <button disabled={busy} onClick={() => show(row, 'manage')}>
+              Databases and logins
+            </button>
             <button disabled={busy} onClick={() => show(row, 'edit')}>
               Edit connection
             </button>

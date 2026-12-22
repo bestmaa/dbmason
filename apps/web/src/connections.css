@@ -108,3 +108,25 @@
   gap: 12px;
   min-width: 0;
 }
+
+.lifecycle .once {
+  display: block;
+  user-select: all;
+  overflow-wrap: anywhere;
+  padding: 16px;
+  background: #101419;
+  border-radius: 8px;
+  color: var(--accent);
+}
+.lifecycle strong,
+.lifecycle li {
+  overflow-wrap: anywhere;
+}
+
+.lifecycle > button:last-child {
+  margin-top: 18px;
+  color: var(--subtle);
+  border: 0;
+  padding-inline: 0;
+  background: transparent;
+}

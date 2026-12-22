@@ -70,3 +70,28 @@ export async function principals(row: Saved) {
 export function copy(text: string) {
   return navigator.clipboard.writeText(text)
 }
+
+const changeSchema = z.strictObject({
+  kind: z.enum(['createDatabase', 'createLogin', 'enable', 'disable', 'rotate', 'dropLogin']),
+  name: z.string(),
+  host: z.string().nullable(),
+  owner: z.string().nullable(),
+  connect: z.array(z.string()),
+})
+const outcome = z.discriminatedUnion('status', [
+  z.strictObject({ status: z.literal('preview'), proof: z.string(), change: changeSchema }),
+  z.strictObject({ status: z.literal('blocked'), dependencies: z.array(z.string()) }),
+  z.strictObject({ status: z.literal('verified'), oneTimePassword: z.string().nullable() }),
+])
+export type Change = z.infer<typeof changeSchema>
+export type Outcome = z.infer<typeof outcome>
+export async function lifecycle(row: Saved, change: Change, confirm?: string) {
+  return outcome.parse(
+    await call({
+      action: 'lifecycle',
+      connection: reference(row),
+      change,
+      confirm: confirm ?? null,
+    }),
+  )
+}

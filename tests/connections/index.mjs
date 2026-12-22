@@ -1,3 +1,4 @@
+import { lifecycle } from './lifecycle.mjs'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { createServer } from 'node:net'
@@ -182,6 +183,7 @@ export async function verifyConnections(browser, binary, targets, fixtures) {
       const saved = []
       for (const fixture of fixtures) {
         saved.push(await exercise(db, file, fixture, sessions))
+        await lifecycle(request, db, file, fixture, saved.at(-1), sessions)
         console.log(
           fixture.engine + ' verified TLS, rollback, concurrent edits and role boundaries passed.',
         )

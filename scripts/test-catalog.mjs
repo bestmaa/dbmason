@@ -87,6 +87,7 @@ function launch(engine, pair) {
   provision(execute, database, user, password)
   configureTLS(execute, pg, pair)
   fixtures.push({
+    execute,
     engine: pg ? 'postgresql' : 'mysql',
     username: pg ? 'db_control_test_admin' : 'root',
     secret: admin,

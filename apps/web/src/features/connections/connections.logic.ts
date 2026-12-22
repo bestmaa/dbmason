@@ -1,7 +1,7 @@
 import { Profile, copy } from './connections.api'
-import type { Saved, Draft } from './connections.api'
-export { check, list, save, remove, principals, modes } from './connections.api'
-export type { Saved, Draft } from './connections.api'
+import type { Saved, Draft, Change } from './connections.api'
+export { lifecycle, check, list, save, remove, principals, modes } from './connections.api'
+export type { Saved, Draft, Change, Outcome } from './connections.api'
 
 export function proposal(fields: FormData, row?: Saved) {
   const value = (key: string) => String(fields.get(key) ?? '').trim()
@@ -73,4 +73,28 @@ export function copyFor(row: Saved, names: string[], fields: FormData, template:
   const tls = row.engine === 'postgresql' ? '?sslmode=' + encoded(endpoint.sslMode) : ''
   const prefix = row.engine + '://' + encoded(name) + ':' + encoded(password) + '@'
   return copy(prefix + host + ':' + endpoint.port + '/' + encoded(database) + tls)
+}
+
+export function changeFrom(fields: FormData, kind: Change['kind']): Change {
+  const field = (key: string) => String(fields.get(key) ?? '').trim()
+  return {
+    kind,
+    name: field('name'),
+    host: field('host') || null,
+    owner: field('owner') || null,
+    connect: field('connect')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+  }
+}
+export function describeFailure(error: unknown) {
+  const code = error instanceof Error ? error.message : ''
+  if (code === '400') return 'Check the engine, name, owner, host and database list.'
+  if (code === '403')
+    return 'The account or database is protected, or your role does not allow this operation.'
+  if (code === '409')
+    return 'Target missing, already present or changed. Check the exact identity and preview again.'
+  if (code === '401' || code === '429') return messageFor(error)
+  return 'Could not verify the outcome. Inspect live accounts and databases before retrying.'
 }
