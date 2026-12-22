@@ -30,7 +30,7 @@ export function redacted(text) {
   )
 }
 
-async function legacy(source) {
+async function legacy(source, seed) {
   const db = new DatabaseSync(source)
   try {
     await installLegacy(db, 4)
@@ -53,6 +53,7 @@ async function legacy(source) {
       )
       db.prepare('INSERT INTO users_roles ("order",parent_id,value) VALUES (1,?,?)').run(id, role)
     }
+    seed?.(db)
     const envelope = encryptTotpSecret('user:5', secret)
     const digest = hashRecoveryCode(recovery)
     protect(envelope, digest)
@@ -64,7 +65,7 @@ async function legacy(source) {
   }
 }
 
-export async function run(binary, targets, fresh, verify) {
+export async function run(binary, targets, fresh, verify, seed) {
   const folder = mkdtempSync(join(tmpdir(), 'dbmason-account-'))
   const output = join(folder, 'candidate')
   const source = join(folder, 'previous.sqlite')
@@ -73,7 +74,7 @@ export async function run(binary, targets, fresh, verify) {
   let db
   let logs = ''
   try {
-    if (!fresh) await legacy(source)
+    if (!fresh) await legacy(source, seed)
     await migrate(fresh ? { fresh, output } : { source, output })
     db = new DatabaseSync(file, { readOnly: true })
     const env = {
@@ -107,7 +108,7 @@ export async function run(binary, targets, fresh, verify) {
       )
         break
     }
-    await verify(db)
+    await verify(db, file)
   } finally {
     if (server && server.exitCode === null && server.signalCode === null) {
       const closed = once(server, 'close')

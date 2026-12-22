@@ -9,7 +9,7 @@ an explicit v1 test store. Stopping it restores the previous development workflo
 
 ## Reproduce on Linux or WSL
 
-Use Rust 1.97.1 with rustfmt and Clippy, OpenSSL development headers, pkg-config,
+Use Rust 1.97.1 with rustfmt and Clippy, OpenSSL CLI and development headers, pkg-config,
 Node 22.22.1 or 24.18.0, pnpm 11.10.0, local Docker and Compose v2.
 Reserve loopback ports 25450, 23350 and 39150. From the repository root run
 
@@ -25,7 +25,8 @@ node scripts/test-catalog.mjs
 The test creates private Compose projects with random credentials. It provisions
 two disposable catalogs with a visible table and a hidden table each, starts
 the API, exercises the UI and removes the verified fixtures. It also exercises
-account mode against fresh and migrated SQLite fixtures using both readers. Inspect any
+account mode against fresh and migrated SQLite fixtures using both readers. The [connection rehearsal](SAVED_CONNECTIONS.md)
+uses dedicated TLS certificates and tests saved credentials and rollback. Inspect any
 incomplete setup before retrying. Never point this at an installed server.
 
 ## Boundaries and decision

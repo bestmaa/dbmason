@@ -13,9 +13,11 @@ import {
   legacyCatalog,
   rejectUnsupported,
 } from '../tests/catalog-contract.mjs'
+import { certificates, configureTLS } from '../tests/connections/tls.mjs'
 import { mysqlFixture } from '../tests/mysql/catalogFixture.mjs'
 import { postgresFixture } from '../tests/postgres/catalogFixture.mjs'
 
+const fixtures = []
 const id = randomBytes(8).toString('hex')
 const key = randomBytes(32).toString('hex')
 const origin = 'http://127.0.0.1:39150'
@@ -26,7 +28,7 @@ const legacy = new Map()
 const docker = (args, input) =>
   execFileSync('docker', args, { encoding: 'utf8', input, stdio: ['pipe', 'pipe', 'pipe'] }).trim()
 
-function launch(engine) {
+function launch(engine, pair) {
   const pg = engine === 'postgres'
   const config = [
     'compose',
@@ -83,6 +85,16 @@ function launch(engine) {
   const execute = (args, sql) => docker(['exec', '-i', container, ...args], sql)
   const provision = pg ? postgresFixture : mysqlFixture
   provision(execute, database, user, password)
+  configureTLS(execute, pg, pair)
+  fixtures.push({
+    engine: pg ? 'postgresql' : 'mysql',
+    username: pg ? 'db_control_test_admin' : 'root',
+    secret: admin,
+    user,
+    password,
+    database,
+    port,
+  })
   legacy.set(
     pg ? 'postgresql' : 'mysql',
     legacyCatalog(
@@ -162,7 +174,11 @@ try {
       socket.listen(port, '127.0.0.1', () => socket.close(resolve))
     })
   }
-  for (const engine of files) launch(engine)
+  const pair = certificates()
+  started.push(pair.cleanup)
+  for (const engine of files) launch(engine, pair)
+  env.DBMASON_DATABASE_CA = pair.ca
+  env.DATABASE_HOST_ALLOWLIST = 'localhost,127.0.0.1'
   const binary = resolve(process.env.CARGO_TARGET_DIR || 'apps/api/target', 'debug/dbmason-api')
   server = spawn(binary, [], { env, stdio: 'inherit' })
   server.on('error', () => {
@@ -185,6 +201,8 @@ try {
   server.kill()
   await stopped
   server = undefined
+  const { verifyConnections } = await import('../tests/connections/index.mjs')
+  await verifyConnections(browser, binary, env, fixtures)
   const { verifyIdentity } = await import('../tests/identity/index.mjs')
   await verifyIdentity(browser, binary, env)
 } catch (error) {

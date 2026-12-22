@@ -1,9 +1,12 @@
+import { ConnectionsConnector } from '../connections/Connections.connector'
 import { CatalogConnector } from '../catalog/Catalog.connector'
 import { IdentityUI } from './Identity.ui'
 import { useIdentity } from './useIdentity'
 
 export function IdentityConnector() {
   const {
+    connections,
+    showConnections,
     action,
     label,
     title,
@@ -30,6 +33,14 @@ export function IdentityConnector() {
     )
   if (state.mode === 'pilot') return <CatalogConnector />
   const { user, setup } = state
+  if (user && connections)
+    return (
+      <ConnectionsConnector
+        manage={user.manage}
+        canCreate={user.catalog}
+        onBack={() => showConnections(false)}
+      />
+    )
   if (user?.catalog && catalog)
     return (
       <>
@@ -93,6 +104,9 @@ export function IdentityConnector() {
           <>
             {user && !editing && !creating && (
               <div className="account-list">
+                <button disabled={pending} onClick={() => showConnections(true)}>
+                  Saved connections
+                </button>
                 {user.catalog ? (
                   <button disabled={pending} onClick={() => showCatalog(true)}>
                     Browse catalog

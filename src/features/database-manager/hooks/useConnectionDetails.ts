@@ -22,6 +22,8 @@ import type {
 import { clipboardClient } from '../services/clipboardClient'
 import { databaseManagerClient } from '../services/databaseManagerClient'
 
+import { useConnectionPassword } from './useConnectionPassword'
+
 interface Options {
   canEditExternal: boolean
   connection: ConnectionSummary | null
@@ -44,7 +46,13 @@ export function useConnectionDetails({
   const [externalPort, setExternalPort] = useState('')
   const [externalSslMode, setExternalSslMode] = useState<SslMode>('verify-full')
   const [open, setOpen] = useState(false)
-  const [password, setPassword] = useState('')
+  const { password, setPassword, pendingPassword } = useConnectionPassword(connection, currentUser)
+  const [previousId, setPreviousId] = useState(connection?.id)
+  if (connection?.id !== previousId) {
+    setPreviousId(connection?.id)
+    setOpen(false)
+    setCopied('')
+  }
   const [selectedPrincipal, setSelectedPrincipal] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const principalOptions = useMemo(
@@ -78,10 +86,11 @@ export function useConnectionDetails({
       )
       return
     }
-    if (!template && !password) {
+    if (!template && (!password || pendingPassword.current !== password)) {
       setError('Enter that database account password to copy a complete URL.')
       return
     }
+    setPassword('')
     const uri = buildConnectionUri({
       database,
       endpoint,

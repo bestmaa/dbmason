@@ -5,7 +5,8 @@ HTTP surface. See [setup and constraints](RUST_WORKSPACE.md) before use.
 The two fixed readers on disposable servers are available with a one-time
 operator session or an authorized [native account](NATIVE_ACCOUNTS.md).
 Each server accepts only the session type for its configured mode.
-The native API does not accept remote credentials, SQL or a connection ID.
+The catalog route accepts no remote credentials, SQL or connection ID.
+Account mode has a separate [saved connection API](SAVED_CONNECTIONS.md).
 The production application keeps its own session, access checks and audit.
 
 ## Compatibility
@@ -16,8 +17,8 @@ Never redirect a saved credential or a session cookie across these boundaries.
 
 | Current method and suffix | Native support |
 | --- | --- |
-| GET or POST on collection, DELETE /:id | Saved connection lifecycle remains on the current server |
-| PATCH /:id/endpoint, POST /:id/test | Current endpoint settings and health checks |
+| GET or POST on collection, DELETE /:id | Native account mode has separate list, save and remove actions |
+| PATCH /:id/endpoint, POST /:id/test | Native save and check actions include endpoint settings and verification |
 | GET /:id/snapshot, GET /:id/observability | Current inventory and activity views |
 | POST /:id/workspace/catalog | GET /api/v1/workspace/{engine}/catalog for a preconfigured reader |
 | POST /:id/workspace/rows or /query | Current restricted workspace only |

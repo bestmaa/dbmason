@@ -1,0 +1,116 @@
+import assert from 'node:assert/strict'
+import { randomBytes } from 'node:crypto'
+import { credentials } from '../identity/client.mjs'
+import { origin, password, protect, redacted } from '../identity/fixture.mjs'
+
+async function signedIn(browser, index) {
+  const page = await browser.newPage({ viewport: { width: 1150, height: 860 } })
+  page.setDefaultTimeout(10000)
+  const logs = []
+  page.on('console', (line) => logs.push(line.text()))
+  page.on('request', (request) => logs.push(request.url()))
+  await page.addInitScript(() => {
+    const copied = []
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (value) => {
+          copied.push(value)
+        },
+        readText: async () => copied.at(-1),
+      },
+    })
+  })
+  const field = (name) => page.getByLabel(name, { exact: true })
+  const button = (name) => page.getByRole('button', { name, exact: true })
+  await page.goto(origin)
+  await field('Email').fill(credentials(index).email)
+  await field('Password').fill(password)
+  await button('Sign in').click()
+  await button('Saved connections').click()
+  const choose = (engine) =>
+    page.getByRole('button', { name: new RegExp('^' + engine + ' fixture') }).click()
+  const finish = async () => {
+    await page.close()
+    redacted(logs.join('\n'))
+  }
+  return { page, field, button, choose, finish }
+}
+
+export async function screens(browser, fixtures) {
+  const { page, field, button, choose, finish } = await signedIn(browser, 1)
+  const restricted = 'a&bc:' + randomBytes(18).toString('hex')
+  protect(restricted)
+  const sent = []
+  page.on('request', (request) => sent.push(request.postData() ?? ''))
+  for (const { engine, port, database, user, secret } of fixtures) {
+    await choose(engine)
+    await button('Edit connection').click()
+    await field('Management password').fill(secret)
+    await field('Host').fill('127.0.0.1')
+    assert.ok((await field('Management password').inputValue()) === '')
+    await button('Review changes').click()
+    await page.getByText(/Enter a fresh management password/).waitFor()
+    await field('Host').fill('localhost')
+    await field('Management password').fill(secret)
+    await button('Review changes').click()
+    await page.getByRole('columnheader', { name: 'After' }).waitFor()
+    assert.equal(await page.locator('input[type=password]').count(), 0)
+    redacted(await page.locator('main').innerText())
+    await button('Verify and save').click()
+    await page.getByText('Verified and saved. The remote login is unchanged.').waitFor()
+    await button('Connection URLs').click()
+    await page.getByRole('combobox', { name: 'Standard login' }).selectOption(user)
+    await field('Login password').fill(restricted)
+    await page.getByRole('combobox', { name: 'Destination' }).selectOption('external')
+    assert.ok((await field('Login password').inputValue()) === '')
+    await button('Copy template').click()
+    const clip = () => page.evaluate(() => navigator.clipboard.readText())
+    const suffix = engine === 'postgresql' ? '?sslmode=verify-full' : ''
+    assert.ok(
+      (await clip()) ===
+        engine + '://' + user + ':PASSWORD@external.invalid:' + port + '/' + database + suffix,
+    )
+    await page.getByRole('combobox', { name: 'Destination' }).selectOption('internal')
+    await field('Login password').fill(restricted)
+    await button('Copy URL once').click()
+    assert.ok(
+      (await clip()) ===
+        engine +
+          '://' +
+          user +
+          ':' +
+          encodeURIComponent(restricted) +
+          '@localhost:' +
+          port +
+          '/' +
+          database +
+          suffix,
+    )
+    assert.ok((await field('Login password').inputValue()) === '')
+    await field('Login password').fill(restricted)
+    await choose(engine === 'mysql' ? 'postgresql' : 'mysql')
+    assert.equal(await page.locator('input[type=password]').count(), 0)
+    await choose(engine)
+    await button('Connection URLs').click()
+    assert.ok((await field('Login password').inputValue()) === '')
+    await button('Close').click()
+    await button('Remove locally').click()
+    await button('Cancel').click()
+  }
+  assert.ok(sent.every((body) => !body.includes(restricted)))
+  await page.setViewportSize({ width: 375, height: 820 })
+  await button('Edit connection').click()
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+  await finish()
+  for (const id of [3, 4]) {
+    const role = await signedIn(browser, id)
+    await role.choose('postgresql')
+    assert.equal(await role.button('Edit connection').count(), 0)
+    assert.equal(await role.button('Connection URLs').count(), 0)
+    assert.equal(await role.button('Remove locally').count(), 0)
+    assert.equal(await role.button('Check login').count(), id === 3 ? 1 : 0)
+    assert.equal(await role.button('Add connection').count(), id === 3 ? 1 : 0)
+    assert.ok(!(await role.page.locator('main').innerText()).includes('external.invalid'))
+    await role.finish()
+  }
+}

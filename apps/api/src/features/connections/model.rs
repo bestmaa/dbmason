@@ -1,0 +1,22 @@
+mod address;
+mod edit;
+mod validate;
+pub use address::{Destination, Endpoint};
+pub use edit::{Edit, Profile, Secret};
+
+#[derive(serde::Deserialize, Clone)]
+#[serde(deny_unknown_fields)]
+pub struct Reference {
+    pub id: String,
+    pub revision: String,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(tag = "action", rename_all = "camelCase", deny_unknown_fields)]
+pub enum Command {
+    List,
+    Save(Box<Edit>),
+    Check(Reference),
+    Remove(Reference),
+    Principals(Reference),
+}

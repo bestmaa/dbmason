@@ -172,6 +172,32 @@ describe('transient connection-details credentials', () => {
         'postgresql://reader:p%40ss%20word@postgres.internal:5432/customer%20data?sslmode=verify-full',
       )
       expect(result.current.model.copied).toBe('Internal URL copied.')
+      expect(result.current.model.password).toBe('')
+    })
+    act(() => result.current.actions.copyInternal())
+    expect(mocks.copy).toHaveBeenCalledTimes(1)
+  })
+
+  it('forgets a typed password when the selected server changes', () => {
+    const { result, rerender } = renderHook(
+      (selected: ConnectionSummary) =>
+        useConnectionDetails({
+          canEditExternal: true,
+          connection: selected,
+          currentUser: 'postgres',
+          onConnectionUpdated: vi.fn(),
+          principals,
+        }),
+      { initialProps: connection },
+    )
+    act(() => result.current.actions.openDatabase(databaseEvent('app')))
+    act(() => result.current.actions.onPasswordChange(inputEvent('fixture')))
+    rerender({ ...connection, id: 'other', host: 'other.example.test' })
+    expect(result.current.model.open).toBe(false)
+    expect(result.current.model.password).toBe('')
+    act(() => {
+      result.current.actions.copyExternal()
+      expect(mocks.copy).not.toHaveBeenCalled()
     })
   })
 })

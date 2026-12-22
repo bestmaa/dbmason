@@ -1,3 +1,4 @@
+mod authorized;
 use super::{Action, Arc, Error, Reply, Result, Store};
 use openssl::sha::sha256;
 use rusqlite::TransactionBehavior;

@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { IdentityConnector } from './features/identity/Identity.connector'
 import './styles.css'
+import './connections.css'
 
 const root = document.getElementById('root')
 if (root)

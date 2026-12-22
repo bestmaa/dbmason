@@ -1,0 +1,22 @@
+mod check;
+use super::{Arc, Command, Error, Result, Store, Value, json, save, storage};
+
+pub async fn execute(store: &Arc<Store>, token: &str, command: Command) -> Result<Value> {
+    match command {
+        Command::List => store.authorized(token, |db, actor| storage::list(db, actor.manage)).await,
+        Command::Remove(reference) => {
+            store
+                .authorized(token, move |db, actor| {
+                    if !actor.manage {
+                        return Err(Error::Forbidden);
+                    }
+                    storage::remove(db, &reference)?;
+                    Ok(json!({"deleted":true,"remoteServerChanged":false}))
+                })
+                .await
+        }
+        Command::Save(edit) => save::apply(store, token, *edit).await,
+        Command::Check(reference) => check::run(store, token, reference, false).await,
+        Command::Principals(reference) => check::run(store, token, reference, true).await,
+    }
+}
