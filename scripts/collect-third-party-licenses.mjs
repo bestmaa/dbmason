@@ -45,9 +45,9 @@ const nextCompiledPolicies = new Map([
     },
   ],
   [
-    'next@16.2.11',
+    'next@16.5.3',
     {
-      expectedLegalFileCount: 137,
+      expectedLegalFileCount: 140,
       fallbackCoverage: new Map([
         ['@edge-runtime/cookies', ['LICENSE-edge-runtime-MIT.txt']],
         ['@edge-runtime/ponyfill', ['LICENSE-edge-runtime-MIT.txt']],

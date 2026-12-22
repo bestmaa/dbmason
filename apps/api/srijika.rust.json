@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "edges": [
+    { "file": "src/main.rs", "line": 6, "targets": [] },
+    { "file": "src/features/catalog/mod.rs", "line": 6, "targets": [] }
+  ]
+}

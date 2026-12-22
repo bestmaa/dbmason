@@ -51,6 +51,7 @@
     ".next-e2e-mysql/dev/types/**/*.ts"
   ],
   "exclude": [
+    "apps/web",
     "node_modules"
   ]
 }

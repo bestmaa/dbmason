@@ -12,3 +12,7 @@ coverage
 *.db
 *.db-shm
 *.db-wal
+
+apps/api/target
+apps/web/dist
+apps/web/node_modules
