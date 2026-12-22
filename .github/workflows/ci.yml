@@ -41,6 +41,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Run architectural quality gate
         run: pnpm check
+      - name: Verify offline control store upgrades
+        run: node --import tsx --test tests/control-store.test.mjs
       - name: Verify generated files are committed
         run: |
           changes="$(git status --porcelain --untracked-files=all)"
