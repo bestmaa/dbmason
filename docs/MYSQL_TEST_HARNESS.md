@@ -45,7 +45,7 @@ With the example settings, DBMason connects using:
 | Port | `53306` |
 | Maintenance database | `dbmason_manager_test` |
 | Administrator | `root` |
-| TLS mode | Disabled (local test only) |
+| TLS mode | Require (local test certificate) |
 
 Read the password from your local `.env.mysql-test`; documentation and test output must not print it.
 
@@ -94,3 +94,12 @@ Required browser coverage:
 - Port `53306` in use: choose another unprivileged `MYSQL_TEST_PORT` in `.env.mysql-test`.
 - Health timeout: inspect `pnpm mysql:test:logs`; a first image pull or initialization may take longer on a slow connection.
 - Stale initialization settings: run `pnpm mysql:test:reset` only after confirming that the dedicated test data can be discarded.
+
+### MySQL 8.4 authentication
+
+The disposable server supplies a self-signed certificate. Use Require for this
+loopback fixture so a fresh login works without trusting an unauthenticated
+server key. The updated driver can reject a first login over plaintext even if
+a previously cached login succeeded. Before upgrading an installed connection
+that uses disabled TLS, provision a trusted certificate and test Verify Full
+with the expected hostname and a fresh login.

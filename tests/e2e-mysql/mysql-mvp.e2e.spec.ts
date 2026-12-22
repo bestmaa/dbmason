@@ -87,7 +87,7 @@ test.describe.serial('MySQL MVP through Chromium', () => {
     await dialog.getByLabel('Port').fill(String(mysql.port))
     await dialog.getByLabel('Maintenance database').fill(mysql.database)
     await dialog.getByLabel('Admin username').fill(mysql.user)
-    await dialog.getByLabel('TLS mode').selectOption('disable')
+    await dialog.getByLabel('TLS mode').selectOption('require')
     await dialog.getByLabel('Admin password').fill(mysql.password)
 
     const responsePromise = page.waitForResponse(

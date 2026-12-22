@@ -109,6 +109,7 @@ describe.sequential('MysqlEngine against MySQL 8.4', () => {
       await admin.end()
     }
     const restricted = await createConnection({
+      ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: false },
       database,
       host: config.host,
       password: created.oneTimePassword,
@@ -134,6 +135,7 @@ describe.sequential('MysqlEngine against MySQL 8.4', () => {
     })
     await expect(
       createConnection({
+        ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: false },
         database: lookalikeDatabase,
         host: config.host,
         password: created.oneTimePassword,
@@ -161,6 +163,7 @@ describe.sequential('MysqlEngine against MySQL 8.4', () => {
     await engine.setPrincipalLogin(config, { enabled: false, principal: reader })
     await expect(
       createConnection({
+        ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: false },
         database,
         host: config.host,
         password: rotated.oneTimePassword,
@@ -170,6 +173,7 @@ describe.sequential('MysqlEngine against MySQL 8.4', () => {
     ).rejects.toMatchObject({ code: 'ER_ACCOUNT_HAS_BEEN_LOCKED' })
     await engine.setPrincipalLogin(config, { enabled: true, principal: reader })
     const connection = await createConnection({
+      ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: false },
       database,
       host: config.host,
       password: rotated.oneTimePassword,
@@ -239,6 +243,7 @@ describe.sequential('MysqlEngine against MySQL 8.4', () => {
     ).toMatchObject({ directPreset: 'none', effectivePreset: 'none', sources: [] })
     await expect(
       createConnection({
+        ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: false },
         database,
         host: config.host,
         password: created.oneTimePassword,
@@ -299,6 +304,7 @@ describe.sequential('MysqlEngine against MySQL 8.4', () => {
       await inspection.end()
     }
     const stillBroad = await createConnection({
+      ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: false },
       database: lookalikeDatabase,
       host: config.host,
       password: 'test-only-legacy',
