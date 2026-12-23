@@ -1,10 +1,7 @@
-use super::super::{Arc, Error, Operation, Request, Result, Store, json, storage};
+mod validate;
+use super::super::{Arc, Error, Request, Result, Store, json, storage};
 use crate::shared::identity::Event;
-
-pub fn query(request: &Request, engine: &str) -> Result<()> {
-    request.validate(engine)?;
-    matches!(request.operation, Operation::Query { .. }).then_some(()).ok_or(Error::Invalid)
-}
+pub use validate::query;
 
 pub async fn actor(store: &Arc<Store>, token: &str, request: &Request) -> Result<i64> {
     let reference = request.connection.clone();
@@ -21,6 +18,6 @@ pub async fn actor(store: &Arc<Store>, token: &str, request: &Request) -> Result
 
 pub async fn audit(store: &Arc<Store>, token: &str, engine: &str, request: &Request) -> Result<Event> {
     let target = json!([request.connection.id, request.database, request.user, request.host]).to_string();
-    let event = Event::new("workspace.query", &target, engine)?;
+    let event = Event::new(request.operation.action(), &target, engine)?;
     event.start(store, token, Some(request.connection.id.clone())).await
 }

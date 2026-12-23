@@ -4,7 +4,7 @@ export type { ReadResult } from './reader.api'
 export type Source = { name: string; id: string; revision: string; engine: 'mysql' | 'postgresql' }
 export type Mode = Exclude<
   ReadRequest['operation']['kind'],
-  'confirm' | 'page' | 'cell' | 'search' | 'inspect' | 'related' | 'completion'
+  'confirm' | 'page' | 'cell' | 'search' | 'inspect' | 'related' | 'completion' | 'reportFields'
 >
 export type ReaderTarget = { database: string; user: string; host: string }
 export const emptyTarget: ReaderTarget = { database: '', user: '', host: '' }
@@ -40,7 +40,7 @@ function explore(source: Source, branch: Branch, cursor: Cursor): ReadRequest['o
 export function run(
   source: Source,
   form: FormData,
-  mode: Exclude<Mode, 'query'>,
+  mode: Exclude<Mode, 'query' | 'report'>,
   signal: AbortSignal,
   branch: Branch,
   cursor: Cursor,

@@ -5,9 +5,11 @@ import { FiltersConnector } from './parts/filters/Filters.connector'
 import { GridConnector } from './parts/grid/Grid.connector'
 import { BranchConnector } from './parts/branch/Branch.connector'
 import { QueryConnector } from './parts/query/Query.connector'
+import { ReportConnector } from './parts/report/Report.connector'
+import { QueryResultConnector } from '../../../../shared/widgets/query-result/QueryResult.connector'
 import { ReaderUI } from './Reader.ui'
 import { useReader } from './useReader'
-import type { Source, Mode, ReadResult } from './useReader'
+import type { Source, Mode } from './useReader'
 type Props = {
   actor: (signal: AbortSignal) => Promise<boolean>
   source: Source
@@ -16,35 +18,6 @@ type Props = {
   onBack: () => void
 }
 type State = ReturnType<typeof useReader>
-function Result({ data }: { data: ReadResult }) {
-  return (
-    <>
-      <p role="status">
-        {data.rows.length} rows{data.truncated ? ' · Result truncated' : ''}
-      </p>
-      <div className="read-grid">
-        <table>
-          <thead>
-            <tr>
-              {data.columns.map((name, i) => (
-                <th key={i}>{name}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {data.rows.map((row, i) => (
-              <tr key={i}>
-                {row.map((value, j) => (
-                  <td key={j}>{value ?? <em>NULL</em>}</td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </>
-  )
-}
 function ModeSelector({ state }: { state: State }) {
   return (
     <label>
@@ -58,6 +31,7 @@ function ModeSelector({ state }: { state: State }) {
         <option value="explore">Explore objects</option>
         <option value="rows">Browse rows</option>
         <option value="query">SQL query</option>
+        <option value="report">Report builder</option>
       </select>
     </label>
   )
@@ -129,17 +103,25 @@ export function ReaderConnector({ actor, source, onBack, initial, identify }: Pr
   const state = useReader(source, initial, identify)
   const paged = state.mode === 'rows' || (state.mode === 'explore' && state.branch.table)
   const mysql = source.engine === 'mysql'
-  if (state.mode === 'query')
+  if (state.mode === 'query' || state.mode === 'report')
     return (
       <ReaderUI
         engine={mysql ? 'MySQL' : 'PostgreSQL'}
-        hint="Run independent read-only SQL queries using an explicitly selected database login."
+        hint={
+          state.mode === 'report'
+            ? 'Build a read-only report from authorized fields and explicit relationships.'
+            : 'Run independent read-only SQL queries using an explicitly selected database login.'
+        }
         onBack={onBack}
         message=""
         formSlot={
           <>
             <ModeSelector state={state} />
-            <QueryConnector source={source} seed={state.target} onTarget={state.onQueryTarget} />
+            {state.mode === 'report' ? (
+              <ReportConnector source={source} seed={state.target} onTarget={state.onQueryTarget} />
+            ) : (
+              <QueryConnector source={source} seed={state.target} onTarget={state.onQueryTarget} />
+            )}
           </>
         }
         resultSlot={null}
@@ -242,7 +224,7 @@ export function ReaderConnector({ actor, source, onBack, initial, identify }: Pr
           !('page' in state.result) &&
           !('inspection' in state.result) &&
           (state.mode !== 'explore' || state.branch.table) ? (
-          <Result data={state.result} />
+          <QueryResultConnector result={state.result} partial={false} elapsed={null} />
         ) : null
       }
     />

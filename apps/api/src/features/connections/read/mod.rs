@@ -6,6 +6,7 @@ mod input;
 pub(super) mod inspection;
 mod output;
 mod plan;
+pub(super) mod report;
 mod service;
 mod stream;
 use super::{Arc, Error, Reference, Result, Secret, Store, Value, json, mysql, network, postgresql, storage};

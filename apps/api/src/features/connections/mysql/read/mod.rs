@@ -10,6 +10,7 @@ mod metadata;
 
 mod preflight;
 mod query;
+mod report;
 mod stream;
 use super::{
     super::{

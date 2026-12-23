@@ -8,6 +8,7 @@ mod fetch;
 mod key;
 mod metadata;
 mod query;
+mod report;
 mod session;
 mod stream;
 pub use buffered::run;

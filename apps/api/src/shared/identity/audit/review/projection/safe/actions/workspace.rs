@@ -12,6 +12,8 @@ pub fn valid(area: &str, op: &str) -> bool {
             | "cell"
             | "explore"
             | "query"
+            | "report"
+            | "reportFields"
             | "catalog"
             | "completion"
             | "rows"

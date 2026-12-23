@@ -148,6 +148,61 @@ For a successful streamed query, the optional terminal field
 `historyWarning: true` reports that an enabled history write failed. The
 query's completion and truncation result remain valid.
 
+## Typed read-only reports
+
+Use `reportFields` in the restricted read envelope to discover the authorized
+columns of one exact schema and table. The result has `column` and `type`
+columns, with types `text`, `number`, `date`, `instant` and `other`. The
+response is limited to 200 approved fields. Discovery uses the transient
+login and does not confer permission to execute a report.
+
+Submit `report` through the same read envelope or its streaming endpoint.
+The report contains one to three sources from the selected connection, up
+to two equality joins, one to sixteen output fields, up to six AND filters
+and a preview limit of 1–100 rows. Source indices are zero-based. Each join
+connects the next source to an earlier source, and is either `inner` or `left`.
+PostgreSQL schemas belong to the selected database. MySQL schemas may be
+different databases on the selected server.
+
+```json
+{
+  "kind": "report",
+  "sources": [
+    { "schema": "sales", "table": "orders" },
+    { "schema": "lookup", "table": "customers" }
+  ],
+  "joins": [
+    { "kind": "inner", "left": { "source": 0, "column": "customer_id" }, "right": { "source": 1, "column": "id" } }
+  ],
+  "fields": [
+    { "kind": "day", "field": { "source": 0, "column": "ordered_at" } },
+    { "kind": "count", "field": { "source": 0, "column": "id" } },
+    { "kind": "sum", "field": { "source": 0, "column": "amount" } }
+  ],
+  "filters": [
+    { "field": { "source": 0, "column": "amount" }, "op": "gte", "value": "10" }
+  ],
+  "limit": 100
+}
+```
+
+`value` projects a field, `day` derives its UTC date, `count` counts
+non-null values, and `sum` adds exact numeric values. When any aggregate is
+selected, `value` and `day` fields are grouping keys. Joins can multiply rows,
+which affects both counts and sums. The result column labels identify their
+source and operation, such as `sum(s1.amount)`. Null values are retained.
+
+Filters support `eq`, `ne`, `lt`, `lte`, `gt`, `gte`, `isNull` and `notNull`.
+Use strings for scalar values and null for the two null operators. The engine
+validates compatible field types and binds values as parameters.
+
+Report execution rechecks every referenced field and each source's approved
+column metadata. The same bounded reader, cancellation job, and read-only
+database session apply. The preview is withheld until the data and source
+checks succeed. Results use the usual read or NDJSON response shapes. An
+incomplete stream must be discarded. Reports do not create query-history
+entries. Audit records retain the action and its opaque target fingerprint.
+
 ## Regeneration and testing
 
 From the repository root run `node scripts/generate-workspace.mjs` after a

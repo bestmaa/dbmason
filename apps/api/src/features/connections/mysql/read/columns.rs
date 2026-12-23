@@ -4,8 +4,8 @@ const COLUMNS: &str = include_str!("columns.sql");
 pub type Column = (String, String, String, String);
 
 pub async fn visible(db: &mut Db, p: &Plan) -> Result<Vec<Column>> {
-    let mut rows: Vec<Column> =
-        query_as(COLUMNS).bind(&p.table).fetch_all(db).await.map_err(super::failure::map)?;
+    let query = query_as(COLUMNS).bind(&p.schema).bind(&p.table);
+    let mut rows: Vec<Column> = query.fetch_all(db).await.map_err(super::failure::map)?;
     if rows.len() > 512 {
         return Err(Error::Invalid);
     }
