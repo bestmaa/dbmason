@@ -1,3 +1,4 @@
+mod allowed;
 mod scope;
 use super::{Error, Request, Result, Right, Scope, Step};
 mod names;
@@ -16,8 +17,7 @@ impl Request {
             return Err(Error::Invalid);
         }
         for (i, s) in self.steps.iter().enumerate() {
-            if (s.scope == Scope::Database && database.len() + database.matches('_').count() > 64)
-                || !s.valid()
+            if !s.accepted(self.profile.is_some(), &database)
                 || self.steps[..i].iter().any(|earlier| earlier.conflicts(s))
             {
                 return Err(Error::Invalid);

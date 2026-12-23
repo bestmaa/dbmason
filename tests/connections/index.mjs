@@ -1,3 +1,5 @@
+import { profiles } from './profiles.mjs'
+import { legacyProfiles, seedProfiles } from './profileLegacy.mjs'
 import { schemas } from '../postgres/schemas.mjs'
 import { mysqlScoped } from '../mysql/scoped.mjs'
 import { scoped } from '../postgres/scoped.mjs'
@@ -173,10 +175,12 @@ async function exercise(db, file, fixture, [owner, admin, operator, viewer]) {
 }
 
 export async function verifyConnections(browser, binary, targets, fixtures) {
+  const compare = await legacyProfiles(fixtures)
   const baseline = fixtures[0]
   const fingerprint = 'original-fixture'
   const local = { ...targets }
   const seed = (db) => {
+    seedProfiles(db)
     const { target } = profile(baseline)
     const envelope = encryptConnectionSecret(fingerprint, { ...target, password: baseline.secret })
     const imported = { name: 'Imported', engine: baseline.engine, target, external: null }
@@ -212,6 +216,7 @@ export async function verifyConnections(browser, binary, targets, fixtures) {
       assert.equal(original.environment, 'production')
       await request(owner, operation('check', original))
       const sealed = encrypted(db, fingerprint)
+      await compare()
       const saved = []
       const verifyReaders = []
       const expired = []
@@ -225,6 +230,7 @@ export async function verifyConnections(browser, binary, targets, fixtures) {
           await scoped(request, db, fixture, saved.at(-1), sessions)
         else await mysqlScoped(request, db, file, fixture, saved.at(-1), sessions)
         await schemas(request, db, fixture, saved.at(-1), sessions, profile)
+        await profiles(request, file, fixture, saved.at(-1), sessions)
         if (verifyExpiry) expired.push(verifyExpiry)
         verifyReaders.push(
           await workspace({ fixture, record: saved.at(-1), sessions, db, pid, request }),
@@ -240,6 +246,7 @@ export async function verifyConnections(browser, binary, targets, fixtures) {
       )
       for (const record of saved) await request(owner, operation('check', record))
       for (const check of expired) await check()
+      await compare()
       await screens(browser, fixtures, db, file)
       for (const verify of verifyReaders) await verify()
       console.log('Redacted previews and one-time URLs passed in Chromium.')

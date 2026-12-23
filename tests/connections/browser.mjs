@@ -1,3 +1,4 @@
+import { profileScreen } from './profileScreen.mjs'
 import { schemaScreen } from '../postgres/schemaScreen.mjs'
 import { mysqlGrantScreen } from '../mysql/scopedScreen.mjs'
 import { scopedScreen } from '../postgres/scopedScreen.mjs'
@@ -60,6 +61,7 @@ export async function screens(browser, fixtures, db, file) {
   await scopedScreen({ page, button, choose }, fixtures)
   await schemaScreen({ page, choose }, fixtures)
   await mysqlGrantScreen({ page, choose }, db, file)
+  await profileScreen({ page, choose }, fixtures, file)
   const restricted = 'a&bc:' + randomBytes(18).toString('hex')
   protect(restricted)
   const sent = []

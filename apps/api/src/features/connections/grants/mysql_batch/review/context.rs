@@ -5,7 +5,9 @@ impl Context<'_> {
         if fresh.actor != self.session.actor || fresh.engine != "mysql" {
             return Err(Error::Conflict);
         }
-        Ok(())
+        let r = self.request;
+        super::super::super::profiles::check(self.store, self.token, &fresh.engine, &r.profile, &r.steps)
+            .await
     }
     pub fn digest(&self, state: &scoped::Inventory) -> [u8; 32] {
         let r = self.request;
@@ -14,12 +16,11 @@ impl Context<'_> {
             self.token,
             self.session.actor,
             self.ip,
-            r.connection.id,
-            r.connection.revision,
+            (&r.connection.id, &r.connection.revision),
             r.database,
             r.user,
             r.host,
-            r.steps,
+            (&r.profile, &r.steps),
             state
         ]);
         openssl::sha::sha256(fields.to_string().as_bytes())

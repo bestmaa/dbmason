@@ -13,6 +13,7 @@ pub struct Request {
     pub connection: Reference,
     pub database: String,
     pub user: String,
+    pub profile: Option<super::profiles::Binding>,
     pub steps: Vec<Step>,
     pub confirm: Option<String>,
     pub allow_create: bool,

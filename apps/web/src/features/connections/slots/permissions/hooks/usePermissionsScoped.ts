@@ -1,6 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
 import type { Saved } from '../../../connections.logic'
 import {
+  profiles,
+  fromProfile,
+  type Binding,
   empty,
   scopes,
   options,
@@ -27,6 +30,8 @@ export function usePermissionsScoped(row: Saved) {
     database: row.target?.database ?? '',
     steps: [empty(mysql)],
   })
+  const [menu, setMenu] = useState<Awaited<ReturnType<typeof profiles>>>()
+  const item = menu?.profiles.find((p) => p.key === batch.profile?.key)
   const [result, show] = useState<Report>()
   const [allow, acknowledge] = useState(false)
   const [busy, working] = useState(false)
@@ -40,11 +45,41 @@ export function usePermissionsScoped(row: Saved) {
     acknowledge(false)
     setBatch({ ...batch, ...values })
   }
+  function pick(key: string) {
+    const entry = menu?.profiles.find((p) => p.key === key)
+    edit(entry ? fromProfile(entry) : { profile: undefined, steps: [empty(mysql)] })
+  }
+  function fill(patch: Partial<Pick<Binding, 'schema' | 'table' | 'sequence' | 'creator'>>) {
+    if (item && batch.profile) edit(fromProfile(item, { ...batch.profile, ...patch }))
+  }
+  async function load() {
+    if (active.current) return
+    if (batch.profile) pick('')
+    else edit({})
+    const controller = new AbortController()
+    active.current = controller
+    working(true)
+    try {
+      const list = await profiles(row, controller.signal)
+      if (!controller.signal.aborted) setMenu(list)
+    } catch {
+      setMenu(undefined)
+      fail('Cannot load access profiles. Check your session and refresh.')
+    } finally {
+      active.current = null
+      working(false)
+    }
+  }
   function change(index: number, fields: Partial<Delta>) {
     edit({ steps: batch.steps.map((s, i) => (i === index ? { ...s, ...fields } : s)) })
   }
   async function run(apply: boolean) {
-    if (active.current || (apply && (!result?.proof || (result.create && !allow)))) return
+    if (
+      !batch.steps.length ||
+      active.current ||
+      (apply && (!result?.proof || (result.create && !allow)))
+    )
+      return
     const controller = new AbortController()
     active.current = controller
     working(true)
@@ -64,7 +99,9 @@ export function usePermissionsScoped(row: Saved) {
       const code = reason instanceof Error ? reason.message : ''
       fail(
         code === '409'
-          ? 'Review expired or permissions changed. Preview again.'
+          ? item
+            ? 'Profile or permissions changed, or review expired. Refresh profiles and preview again.'
+            : 'Review expired or permissions changed. Preview again.'
           : code === '403'
             ? mysql
               ? 'Cannot verify the account, grant authority or exact scope. Check wider grants and role links.'
@@ -82,10 +119,19 @@ export function usePermissionsScoped(row: Saved) {
       working(false)
     }
   }
-  const single = batch.steps.some(
-    (s) => s.scope === 'database' && s.right === 'CREATE' && s.operation === 'grant',
-  )
+  const single =
+    !mysql &&
+    batch.steps.some(
+      (s) => s.scope === 'database' && s.right === 'CREATE' && s.operation === 'grant',
+    )
   return {
+    invalid: !batch.steps.length || (single && batch.steps.length > 1),
+    blocked: busy || (result?.create && !allow),
+    menu,
+    item,
+    pick,
+    fill,
+    load,
     batch,
     title: result ? titles[result.status] : '',
     result,

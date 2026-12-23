@@ -11,17 +11,5 @@ pub enum Scope {
     Procedure,
     Function,
 }
-#[derive(Serialize, Deserialize, PartialEq, Eq, Clone, Copy, Debug)]
-#[serde(rename_all = "UPPERCASE")]
-pub enum Right {
-    Select,
-    Insert,
-    Update,
-    Delete,
-    Execute,
-}
-impl Right {
-    pub fn name(self) -> String {
-        format!("{self:?}").to_ascii_uppercase()
-    }
-}
+mod right;
+pub use right::Right;

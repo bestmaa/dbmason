@@ -11,6 +11,7 @@ pub async fn execute(store: &Arc<Store>, token: &str, r: &Request) -> Result<Val
     let _permit = service::inspection(true).await?;
     let ip = network::resolve(&session.secret.target.host, session.secret.target.port).await?;
     let ctx = Context { store, token, ip, session, request: r };
+    ctx.check().await?;
     let (db, state) = scoped::prepare(&ctx).await?;
     ctx.check().await?;
     let digest = ctx.digest(&state);
