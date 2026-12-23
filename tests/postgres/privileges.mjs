@@ -53,6 +53,14 @@ export async function privileges(
  GRANT CREATE ON DATABASE ${database} TO create_group;
  ${bulk.map((name) => 'CREATE ROLE ' + name + ';').join('\n')}
  GRANT ${bulk.join(',')} TO crowded;`)
+  assert.equal(
+    sql(`SELECT has_database_privilege('app_runtime',current_database(),'CREATE'),
+   pg_has_role('app_runtime','switch_role','SET'),pg_has_role('app_runtime','switch_role','USAGE'),
+   has_database_privilege('switch_role',current_database(),'CREATE'),
+   has_database_privilege('app_runtime',current_database(),'CONNECT'),
+   (SELECT nspowner='app_migration'::regrole FROM pg_namespace WHERE nspname='app_data');`),
+    'f|t|f|t|t|t',
+  )
   protect('inventory_group_63', 'create_group', 'switch_role')
   const inspect = (fields = {}, code = 200) => request(admin, { ...base, ...fields }, code)
   await inspect({ connection: { id, revision: 'expired' } }, 409)

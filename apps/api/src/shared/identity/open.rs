@@ -2,7 +2,7 @@ use super::{Arc, Connection, Error, Mutex, Result, Store, Vault, fresh, policy};
 
 use rusqlite::OpenFlags;
 impl Store {
-    pub fn open(path: std::ffi::OsString) -> Result<Self> {
+    pub fn open(path: std::ffi::OsString, preflight: super::Preflight) -> Result<Self> {
         let db = Connection::open_with_flags(
             path,
             OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NOFOLLOW,
@@ -14,6 +14,7 @@ impl Store {
             return Err(Error::Store);
         }
         let vault = Vault::new(&std::env::var("CONNECTION_ENCRYPTION_KEY").map_err(|_| Error::Store)?)?;
+        preflight(&db)?;
         let setup = if fresh(&db)? {
             Some(super::bootstrap::setup_key()?)
         } else {

@@ -43,16 +43,43 @@ export async function postgresCases(f) {
     ),
     '||1|f',
   )
+  const snapshot = () =>
+    sql(
+      `SELECT current_setting('server_version_num')::int / 10000,
+    has_database_privilege('startup_user',current_database(),'CONNECT'),
+    has_database_privilege('startup_user',current_database(),'CREATE'),
+    has_schema_privilege('startup_user','public','CREATE'),
+    has_sequence_privilege('startup_user','startup_counter','USAGE');
+    SELECT datacl FROM pg_database WHERE datname='startup_denied';
+    SELECT nspacl FROM pg_namespace WHERE nspname='public';
+    SELECT relacl FROM pg_class WHERE oid='startup_counter'::regclass;`,
+      dbName,
+    )
+  const before = snapshot()
+  assert.ok(before.startsWith('17|t|f|t|t\n') && before.includes('startup_user'))
   console.log(
     'Startup reproduced. Login and public table creation succeeded, new schema denied, transaction rolled back.',
   )
+  return () => assert.ok(snapshot() === before, 'PostgreSQL startup grants changed')
 }
 export function mysqlCases(f) {
-  f.execute(
-    ['sh', '-ec', 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql --user=root --batch'],
-    `CREATE DATABASE ${dbName};
+  const sql = (text) =>
+    f.execute(
+      ['sh', '-ec', 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql --user=root --batch'],
+      text,
+    )
+  sql(`CREATE DATABASE ${dbName};
  CREATE DATABASE startup_denied;
  CREATE USER '${account}'@'%' IDENTIFIED BY '${f.password}';
- GRANT CREATE,ALTER,INSERT,INDEX ON \`startup\\_test\`.* TO '${account}'@'%';`,
+ GRANT CREATE,ALTER,INSERT,INDEX ON \`startup\\_test\`.* TO '${account}'@'%';`)
+  const snapshot = () => sql("SELECT VERSION(); SHOW GRANTS FOR 'startup_user'@'%';")
+  const before = snapshot()
+  assert.match(before, /\n8\.4\./)
+  assert.ok(
+    before.includes('INSERT') &&
+      before.includes('CREATE') &&
+      before.includes('INDEX') &&
+      before.includes('ALTER'),
   )
+  return () => assert.ok(snapshot() === before, 'MySQL startup grants changed')
 }

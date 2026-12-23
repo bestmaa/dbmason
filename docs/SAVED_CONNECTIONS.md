@@ -5,6 +5,17 @@ connections** on the account screen. See the [workspace guide](WORKSPACE_SHELL.m
 fixed readers. The native editor does not switch an installed service or
 redirect the catalog to a management login.
 
+## Startup after migration
+
+Before opening the listener, the native service checks each saved credential
+against its public ID and management endpoint. This uses the local control
+store without contacting the database servers. A wrong encryption key,
+missing credential or mismatched endpoint stops startup with a generic
+configuration error. Check that the store and original key belong together.
+Keep the source intact and repeat the offline migration from a verified copy
+if necessary. A store without encrypted credentials or enrolled factors
+cannot confirm that a well-formed key belongs to an earlier installation.
+
 ## Editing or replacing a password
 
 1. Select an entry and choose **Edit connection**. The engine and public ID

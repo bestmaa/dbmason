@@ -148,7 +148,7 @@
     { "file": "src/features/connections/service/privileges/matrix.rs", "line": 19, "targets": [] },
     { "file": "src/features/connections/service/privileges/matrix/row.rs", "line": 10, "targets": [] },
     { "file": "src/features/connections/service/remove.rs", "line": 8, "targets": [] },
-    { "file": "src/features/connections/storage/read.rs", "line": 25, "targets": [] },
+    { "file": "src/features/connections/storage/read.rs", "line": 27, "targets": [] },
     { "file": "src/features/connections/storage/view.rs", "line": 7, "targets": [] },
     { "file": "src/features/connections/storage/view.rs", "line": 8, "targets": [] },
     { "file": "src/features/connections/storage/view.rs", "line": 9, "targets": [] },

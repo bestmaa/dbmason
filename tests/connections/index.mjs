@@ -1,3 +1,4 @@
+import { passed } from '../release/matrix.mjs'
 import { doctor } from './doctor.mjs'
 import { profiles } from './profiles.mjs'
 import { legacyProfiles, seedProfiles } from './profileLegacy.mjs'
@@ -33,9 +34,8 @@ const request = async (session, command, expected = 200) => {
   })
   const text = await response.text()
   redacted(text)
-  assert.equal(
-    response.status,
-    expected,
+  assert.ok(
+    [expected].flat().includes(response.status),
     command.action + ' expected ' + expected + ' received ' + response.status,
   )
   return response.ok || (response.status === 503 && text) ? JSON.parse(text) : null
@@ -175,16 +175,21 @@ async function exercise(db, file, fixture, [owner, admin, operator, viewer]) {
   return restored
 }
 
-export async function verifyConnections(browser, binary, targets, fixtures) {
+export async function verifyConnections(browser, binary, targets, fixtures, migrations) {
   const compare = await legacyProfiles(fixtures)
   const baseline = fixtures[0]
   const fingerprint = 'original-fixture'
   const local = { ...targets }
   const seed = (db) => {
     seedProfiles(db)
-    const { target } = profile(baseline)
+    const { target, external } = profile(baseline)
     const envelope = encryptConnectionSecret(fingerprint, { ...target, password: baseline.secret })
-    const imported = { name: 'Imported', engine: baseline.engine, target, external: null }
+    const imported = {
+      name: 'Imported',
+      engine: baseline.engine,
+      target,
+      external: migrations >= 3 ? external : null,
+    }
     const revision = createHash('sha256')
       .update(JSON.stringify([fingerprint, imported, envelope]))
       .digest('hex')
@@ -203,6 +208,11 @@ export async function verifyConnections(browser, binary, targets, fixtures) {
       target.sslMode,
       envelope,
     )
+    if (migrations >= 3) {
+      db.prepare(
+        'UPDATE database_connections SET external_host=?,external_port=?,external_ssl_mode=? WHERE public_id=?',
+      ).run(external.host, external.port, external.sslMode, fingerprint)
+    }
   }
   await run(
     binary,
@@ -215,6 +225,7 @@ export async function verifyConnections(browser, binary, targets, fixtures) {
       const original = (await request(owner, { action: 'list' })).connections[0]
       assert.equal(original.id, fingerprint)
       assert.equal(original.environment, 'production')
+      assert.deepEqual(original.external, migrations >= 3 ? profile(baseline).external : null)
       await request(owner, operation('check', original))
       const sealed = encrypted(db, fingerprint)
       await compare()
@@ -223,6 +234,7 @@ export async function verifyConnections(browser, binary, targets, fixtures) {
       const expired = []
       for (const fixture of fixtures) {
         saved.push(await exercise(db, file, fixture, sessions))
+        await doctor(request, db, file, fixture, saved.at(-1), sessions, logs)
         await lifecycle(request, db, file, fixture, saved.at(-1), sessions)
         await privileges(request, fixture, saved.at(-1), sessions, db)
         await mysqlPrivileges(request, fixture, saved.at(-1), sessions, profile)
@@ -232,20 +244,37 @@ export async function verifyConnections(browser, binary, targets, fixtures) {
         else await mysqlScoped(request, db, file, fixture, saved.at(-1), sessions)
         await schemas(request, db, fixture, saved.at(-1), sessions, profile)
         await profiles(request, file, fixture, saved.at(-1), sessions)
-        await doctor(request, db, file, fixture, saved.at(-1), sessions, logs)
         if (verifyExpiry) expired.push(verifyExpiry)
         verifyReaders.push(
           await workspace({ fixture, record: saved.at(-1), sessions, db, pid, request }),
         )
+        passed(fixture.engine)
         console.log(
           fixture.engine + ' verified TLS, rollback, concurrent edits and role boundaries passed.',
         )
       }
-      execFileSync(
+      const protocols = execFileSync(
         'cargo',
-        ['+1.97.1', 'test', '--locked', 'workspace_protocol', '--', '--ignored'],
-        { cwd: 'apps/api', env: { ...process.env, ...targets }, stdio: 'inherit' },
+        [
+          '+1.97.1',
+          'test',
+          '--locked',
+          'workspace_protocol',
+          '--',
+          '--ignored',
+          '--format',
+          'pretty',
+          '--color',
+          'never',
+        ],
+        { cwd: 'apps/api', env: { ...process.env, ...targets }, encoding: 'utf8' },
       )
+      for (const engine of ['postgresql', 'mysql']) {
+        assert.ok(
+          protocols.includes('::' + engine + '::protocol::workspace_protocol ... ok'),
+          engine + ' protocol missing',
+        )
+      }
       for (const record of saved) await request(owner, operation('check', record))
       for (const check of expired) await check()
       await compare()
@@ -277,5 +306,6 @@ export async function verifyConnections(browser, binary, targets, fixtures) {
       console.log('Local removal retained both remote databases, logins and the imported entry.')
     },
     seed,
+    migrations,
   )
 }
