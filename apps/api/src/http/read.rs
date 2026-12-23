@@ -1,5 +1,5 @@
 mod input;
-use super::{Error, identity, verify};
+use super::{Error, identity};
 use crate::{features::connections, shared::App};
 use axum::{
     Json,
@@ -17,7 +17,7 @@ pub async fn handle(
     if op != "read" {
         return Err(StatusCode::METHOD_NOT_ALLOWED);
     }
-    verify::check(&app, &headers).await?;
+    input::session(&headers)?;
     input::validate(&headers, &engine)?;
     let request = serde_json::from_slice(&body).map_err(|_| StatusCode::BAD_REQUEST)?;
     connections::workspace(&app, &identity::token(&headers), &engine, request)

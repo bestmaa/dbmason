@@ -64,7 +64,7 @@ sessions only.
 
 PostgreSQL rolls back a failed login transaction, including earlier CONNECT
 grants. Database creation and MySQL DDL have independent commit boundaries.
-After a timeout, disconnect or missing terminal audit event, inspect live
+After a timeout, disconnect or [missing terminal audit event](AUDIT_TRAIL.md), inspect live
 state before doing anything else. If the account exists but its password
 was lost, verify its identity and rotate the password. Never delete an existing
 account or database as an automatic retry. Reverting the application leaves

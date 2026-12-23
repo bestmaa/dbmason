@@ -1,3 +1,4 @@
+import { AuditConnector } from '../audit/Audit.connector'
 import { ConnectionsConnector } from '../connections/Connections.connector'
 import { CatalogConnector } from '../catalog/Catalog.connector'
 import { IdentityUI } from './Identity.ui'
@@ -5,8 +6,8 @@ import { useIdentity } from './useIdentity'
 
 export function IdentityConnector() {
   const {
-    connections,
-    showConnections,
+    screen,
+    open,
     action,
     label,
     title,
@@ -15,8 +16,6 @@ export function IdentityConnector() {
     message,
     pending,
     submit,
-    catalog,
-    showCatalog,
     challenge,
     codes,
     directory,
@@ -33,19 +32,20 @@ export function IdentityConnector() {
     )
   if (state.mode === 'pilot') return <CatalogConnector />
   const { user, setup } = state
-  if (user && connections)
+  if (user?.manage && screen === 'audit') return <AuditConnector onBack={() => open('account')} />
+  if (user && screen === 'connections')
     return (
       <ConnectionsConnector
         manage={user.manage}
         canCreate={user.catalog}
-        onBack={() => showConnections(false)}
+        onBack={() => open('account')}
       />
     )
-  if (user?.catalog && catalog)
+  if (user?.catalog && screen === 'catalog')
     return (
       <>
         <div className="back">
-          <button onClick={() => showCatalog(false)}>My account</button>
+          <button onClick={() => open('account')}>My account</button>
         </div>
         <CatalogConnector onExit={() => void submit('logout')} />
         {message && <p role="alert">{message}</p>}
@@ -104,11 +104,16 @@ export function IdentityConnector() {
           <>
             {user && !editing && !creating && (
               <div className="account-list">
-                <button disabled={pending} onClick={() => showConnections(true)}>
+                <button disabled={pending} onClick={() => open('connections')}>
                   Saved connections
                 </button>
+                {user.manage && (
+                  <button disabled={pending} onClick={() => open('audit')}>
+                    Audit trail
+                  </button>
+                )}
                 {user.catalog ? (
-                  <button disabled={pending} onClick={() => showCatalog(true)}>
+                  <button disabled={pending} onClick={() => open('catalog')}>
                     Browse catalog
                   </button>
                 ) : (

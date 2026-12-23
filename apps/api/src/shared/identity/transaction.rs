@@ -10,11 +10,8 @@ impl Store {
             let _permit = permit;
             let mut db = store.db.lock().map_err(|_| Error::Store)?;
             let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
-            let result = store.dispatch(&tx, sha256(token.as_bytes()), action);
-            // Only an explicitly counted authentication failure may persist on error.
-            if matches!(result, Ok(_) | Err(Error::Attempt)) {
-                tx.commit()?;
-            }
+            let result = store.audited(&tx, sha256(token.as_bytes()), action)?;
+            tx.commit()?;
             result
         })
         .await

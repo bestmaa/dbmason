@@ -10,3 +10,10 @@ pub fn validate(headers: &HeaderMap, engine: &str) -> Result<(), StatusCode> {
     }
     Ok(())
 }
+
+pub fn session(headers: &HeaderMap) -> Result<(), StatusCode> {
+    if super::identity::token(headers).is_empty() {
+        return Err(StatusCode::UNAUTHORIZED);
+    }
+    Ok(())
+}

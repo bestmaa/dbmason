@@ -1,3 +1,4 @@
+import { audit } from './audit.mjs'
 import { execFileSync } from 'node:child_process'
 import { workspace } from '../workspace/index.mjs'
 import { lifecycle } from './lifecycle.mjs'
@@ -28,7 +29,7 @@ const request = async (session, command, expected = 200) => {
     expected,
     command.action + ' expected ' + expected + ' received ' + response.status,
   )
-  return response.ok ? JSON.parse(text) : null
+  return response.ok || (response.status === 503 && text) ? JSON.parse(text) : null
 }
 const reference = ({ id, revision }) => ({ id, revision })
 const operation = (action, record) => ({ action, ...reference(record) })
@@ -174,7 +175,7 @@ export async function verifyConnections(browser, binary, targets, fixtures) {
     binary,
     targets,
     false,
-    async (db, file, pid) => {
+    async (db, file, pid, logs) => {
       const sessions = await Promise.all([1, 2, 3, 4].map((i) => send(credentials(i))))
       const owner = sessions[0]
       await request('', { action: 'list' }, 401)
@@ -224,6 +225,7 @@ export async function verifyConnections(browser, binary, targets, fixtures) {
       }
       assert.ok(encrypted(db, fingerprint) === sealed)
       await request(owner, operation('check', original))
+      await audit(db, file, sessions, logs())
       console.log('Local removal retained both remote databases, logins and the imported entry.')
     },
     seed,

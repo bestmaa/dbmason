@@ -20,6 +20,7 @@ pub async fn apply(db: &mut Db, ctx: &Context<'_>, c: &Change) -> Result<Value> 
         return Ok(preview);
     }
     let password = mutate::apply(db, c).await?;
+    ctx.stage.applied();
     let after = check::account(db, c).await?;
     verify::result(c.kind, before, after)?;
     Ok(plan::verified(password))

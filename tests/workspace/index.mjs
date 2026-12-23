@@ -27,6 +27,10 @@ export async function workspace({ fixture, record, sessions, db, pid, request })
   if (!pg) await read(catalog, 403, { host: 'localhost' })
   await read(catalog, 409, { connection: { id: record.id, revision: 'stale' } })
   await read(query('SELECT id FROM read_items LIMIT 1'.padEnd(32768, ' ')))
+  const sentinel = 'SELECT value FROM secret_' + randomBytes(10).toString('hex') + ';'
+  protect(sentinel, sentinel.split(' ')[3].slice(0, -1))
+  await read(query(sentinel), 403)
+  await read(query(sentinel + ' SELECT id FROM read_items'), 400)
   await read(query('x'.repeat(32769)), 400)
   await read(query('x'.repeat(262145)), 413)
   await read({ ...catalog, sql: 'unexpected' }, 400)
@@ -87,6 +91,7 @@ export async function workspace({ fixture, record, sessions, db, pid, request })
   const events = db.prepare("SELECT * FROM audit_events WHERE action LIKE 'workspace.%'").all()
   assert.ok(events.some((e) => e.outcome === 'succeeded'))
   assert.ok(!JSON.stringify(events).includes('SELECT label'))
+  assert.ok(!JSON.stringify(events).includes('item_19'))
   redacted(JSON.stringify(events))
   console.log(
     fixture.engine +

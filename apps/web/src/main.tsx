@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { IdentityConnector } from './features/identity/Identity.connector'
 import './styles.css'
 import './connections.css'
+import './features/audit/audit.css'
 
 const root = document.getElementById('root')
 if (root)

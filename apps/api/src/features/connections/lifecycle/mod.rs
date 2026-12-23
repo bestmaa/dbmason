@@ -7,6 +7,7 @@ use super::{Arc, Error, Reference, Result, Secret, Store, Value, json, mysql, ne
 pub use request::{Change, Kind, Request};
 pub use run::execute;
 pub struct Context<'a> {
+    pub stage: &'a audit::Stage,
     pub store: &'a Arc<Store>,
     pub secret: &'a Secret,
     pub ip: std::net::IpAddr,

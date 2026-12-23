@@ -20,6 +20,7 @@ pub async fn create(db: &mut Db, ctx: &Context<'_>, c: &Change) -> Result<Value>
     }
     let name = c.name.replace('`', "``");
     db.execute(AssertSqlSafe(format!("CREATE DATABASE `{name}` CHARACTER SET utf8mb4"))).await?;
+    ctx.stage.applied();
     if find(db, &c.name).await?.as_deref() != Some("utf8mb4") {
         return Err(Error::Remote);
     }

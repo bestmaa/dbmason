@@ -1,5 +1,6 @@
 pub enum Error {
     Invalid,
+    Incomplete(String),
     Denied,
     Forbidden,
     Conflict,

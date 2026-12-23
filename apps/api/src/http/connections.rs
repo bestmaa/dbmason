@@ -1,13 +1,14 @@
+mod result;
 use super::{Error, identity};
 use crate::{features::connections, shared::App};
+use axum::response::Response;
 use axum::{
     Json,
     body::Bytes,
     extract::State,
     http::{HeaderMap, StatusCode, header},
 };
-use serde_json::Value;
-pub async fn handle(State(app): State<App>, headers: HeaderMap, body: Bytes) -> Result<Json<Value>, Error> {
+pub async fn handle(State(app): State<App>, headers: HeaderMap, body: Bytes) -> Result<Response, Error> {
     let store = app.store.ok_or(StatusCode::UNAUTHORIZED)?;
     let token = identity::token(&headers);
     if token.is_empty() {
@@ -20,5 +21,5 @@ pub async fn handle(State(app): State<App>, headers: HeaderMap, body: Bytes) -> 
     }
     let command = serde_json::from_slice(&body).map_err(|_| StatusCode::BAD_REQUEST)?;
     let _permit = app.slots.try_acquire().map_err(|_| StatusCode::TOO_MANY_REQUESTS)?;
-    connections::execute(&store, &token, command).await.map(Json).map_err(identity::status)
+    Ok(result::render(connections::execute(&store, &token, command).await))
 }

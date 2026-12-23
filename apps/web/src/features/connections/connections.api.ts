@@ -29,6 +29,16 @@ async function call(command: object, signal?: AbortSignal) {
     body: JSON.stringify(command),
     signal: signal ?? null,
   })
+  if (response.status === 503) {
+    const incomplete = z.strictObject({
+      error: z.strictObject({
+        code: z.literal('AUDIT_INCOMPLETE'),
+        requestId: z.string().regex(/^[0-9a-f]{32}$/),
+      }),
+    })
+    const parsed = incomplete.safeParse(await response.json().catch(() => null))
+    if (parsed.success) throw new Error('audit/' + parsed.data.error.requestId)
+  }
   if (!response.ok) throw new Error(String(response.status))
   const data: unknown = await response.json()
   return data

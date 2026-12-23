@@ -1,0 +1,26 @@
+pub fn action(s: &str) -> &str {
+    let Some((area, op)) = s.split_once('.') else { return "historical" };
+    let allowed = match area {
+        "identity" => matches!(
+            op,
+            "login" | "setup" | "logout" | "members" | "create" | "access" | "prepare" | "enable" | "disable"
+        ),
+        "connections" => matches!(op, "list" | "save" | "remove" | "principals" | "check"),
+        "lifecycle" => {
+            matches!(op, "CreateDatabase" | "CreateLogin" | "DropLogin" | "Rotate" | "Enable" | "Disable")
+        }
+        "workspace" => {
+            matches!(op, "query" | "catalog" | "rows" | "catalog.read" | "data.read" | "query.read")
+        }
+        "account" => matches!(op, "two-factor.enable" | "two-factor.disable"),
+        "connection" => matches!(op, "create" | "delete.saved" | "endpoint.update"),
+        "database" => op == "create",
+        "principal" => {
+            matches!(op, "create" | "drop" | "access.set" | "access.revoke")
+                || matches!(op, "login.enable" | "login.disable" | "password.rotate")
+        }
+        "inventory" => op == "catalog",
+        _ => false,
+    };
+    if allowed { s } else { "historical" }
+}
