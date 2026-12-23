@@ -38,6 +38,7 @@ export function IdentityConnector() {
         roles={user.roles.join(', ')}
         manage={user.manage}
         canCreate={user.catalog}
+        canExport={user.canExport}
         onBack={() => open('account')}
       />
     )

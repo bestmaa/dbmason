@@ -8,6 +8,8 @@ pub struct Actor {
     pub enrolled: bool,
     pub catalog: bool,
     pub manage: bool,
+    #[serde(rename = "canExport")]
+    pub can_export: bool,
 }
 
 pub fn known(role: &str) -> bool {

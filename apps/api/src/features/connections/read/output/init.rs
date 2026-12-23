@@ -10,6 +10,8 @@ impl Output {
             cap: 32768,
             page: None,
             cell: false,
+            export_kinds: vec![],
+            first_clipped: None,
             search: None,
         }
     }

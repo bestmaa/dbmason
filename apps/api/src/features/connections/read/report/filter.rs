@@ -2,7 +2,7 @@ mod checked;
 use super::ReportColumn;
 use serde::{Deserialize, Deserializer};
 
-#[derive(Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ReportFilterOp {
     Eq,

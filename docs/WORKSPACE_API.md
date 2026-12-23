@@ -203,6 +203,46 @@ checks succeed. Results use the usual read or NDJSON response shapes. An
 incomplete stream must be discarded. Reports do not create query-history
 entries. Audit records retain the action and its opaque target fingerprint.
 
+## Explicit bounded exports
+
+Send the `export` operation through the restricted streaming endpoint using
+the same saved connection, target and transient login envelope. Only an actor
+with the `canExport` capability is authorized. The `source` is a `page`,
+`search` or `report` operation with explicit output fields. Its limit must
+equal `maxRows`. Current filtered page offsets and cursor values are honored.
+
+```json
+{
+  "kind": "export",
+  "format": "csv",
+  "maxRows": 50,
+  "maxBytes": 1048576,
+  "source": {
+    "kind": "page",
+    "schema": "public",
+    "table": "orders",
+    "columns": ["id", "name"],
+    "describe": false,
+    "limit": 50,
+    "offset": 0
+  }
+}
+```
+
+Export streams return `job`, one or more `chunk` events containing UTF-8
+`text`, and a `complete` event with `rows`, `bytes` and `truncated`, or an
+`error` event. Each chunk is at most 16 KiB of file content. Assemble the
+chunks in order and accept the file only after the terminal byte count
+matches. `maxBytes` must be between 1,024 and 1,048,576. A limited file is
+identified by the terminal truncation flag. JSON additionally contains
+`columns`, `rows` and `truncated` in its document. Cancel by the same job ID
+used for read streams. Buffered `/read` requests do not support `export`.
+
+No download link or temporary file is stored. Server validation and source
+authorization run again at execution, with an additional grant recheck
+before the file is released. The audit review reports completed export
+row and byte counts alongside its scope fingerprint and outcome.
+
 ## Regeneration and testing
 
 From the repository root run `node scripts/generate-workspace.mjs` after a

@@ -10,7 +10,7 @@ impl StreamJob {
         self.publish(json!({"kind":"rows", "rows": [row]})).await
     }
 
-    async fn publish(&self, event: Value) -> Result<()> {
+    pub(super) async fn publish(&self, event: Value) -> Result<()> {
         let bytes = encode(event)?;
         let permit = tokio::select! {
             biased;

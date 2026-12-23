@@ -4,6 +4,7 @@ import { QueryResultConnector } from '../../../../../../shared/widgets/query-res
 import { ReportSourcesConnector } from '../../../../../../shared/widgets/report-sources/ReportSources.connector'
 import { ReportFieldsConnector } from '../../../../../../shared/widgets/report-fields/ReportFields.connector'
 import { ReportFiltersConnector } from '../../../../../../shared/widgets/report-filters/ReportFilters.connector'
+import { BoundedExportConnector } from '../../../../../../shared/widgets/bounded-export/BoundedExport.connector'
 import { ReportUI } from './Report.ui'
 import { useReport } from './hooks/useReport'
 import './report.css'
@@ -12,8 +13,9 @@ type Props = {
   source: Source
   seed: ReaderTarget
   onTarget: (target: ReaderTarget, confirmed: boolean) => void
+  canExport: boolean
 }
-export function ReportConnector({ source, seed, onTarget }: Props) {
+export function ReportConnector({ source, seed, onTarget, canExport }: Props) {
   const state = useReport(source, seed, onTarget)
   const { work, draft } = state
   const busy = work.phase !== 'idle'
@@ -111,6 +113,9 @@ export function ReportConnector({ source, seed, onTarget }: Props) {
           {work.phase === 'preview' && <p role="status">Preparing report preview…</p>}
           <p role="alert">{work.message}</p>
           <QueryResultConnector result={work.result} partial={false} elapsed={work.elapsed} />
+          {canExport && state.exportReview && (
+            <BoundedExportConnector review={state.exportReview} />
+          )}
         </>
       }
     />

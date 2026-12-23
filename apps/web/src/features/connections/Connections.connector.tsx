@@ -16,6 +16,7 @@ type Props = {
   roles: string
   manage: boolean
   canCreate: boolean
+  canExport: boolean
   onBack: () => void
 }
 type State = ReturnType<typeof useConnections>
@@ -27,13 +28,8 @@ function Content({
   canCreate,
   roles,
   actor,
-}: {
-  state: State
-  actor: (signal: AbortSignal) => Promise<boolean>
-  roles: string
-  manage: boolean
-  canCreate: boolean
-}) {
+  canExport,
+}: { state: State } & Pick<Props, 'actor' | 'roles' | 'manage' | 'canCreate' | 'canExport'>) {
   const { row, view, draft, busy, show } = state
   if (row && view === 'activity' && row.capabilities.activity)
     return <ActivityConnector row={row} />
@@ -47,6 +43,7 @@ function Content({
         actor={actor}
         identify={state.setReader}
         source={row}
+        canExport={canExport}
         onBack={() => show(row)}
       />
     )
@@ -239,6 +236,7 @@ export function ConnectionsConnector(props: Props) {
             state={state}
             manage={access.manage}
             canCreate={access.read}
+            canExport={props.canExport}
             roles={props.roles}
             actor={props.actor}
           />

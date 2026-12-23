@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { firstPage, advance, restart } from './reader.logic'
+import { firstPage, advance, restart } from '../reader.logic'
 import {
   run,
   failure,
@@ -9,17 +9,10 @@ import {
   identityText,
   targetFields,
   emptyTarget,
-} from './reader.logic'
-import type {
-  ReadResult,
-  Mode,
-  Source,
-  Criteria,
-  Branch,
-  Cursor,
-  PageData,
-  ReaderTarget,
-} from './reader.logic'
+} from '../reader.logic'
+import type { ReadResult, Mode, Source, Criteria, ReaderTarget } from '../reader.logic'
+import { useReaderRecord } from './useReaderRecord'
+import { useReaderExport } from './useReaderExport'
 
 export function useReader(source: Source, initial: Mode, identify: (value: string) => void) {
   const [offset, setOffset] = useState('0')
@@ -27,12 +20,6 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
   const [mode, setMode] = useState<Mode>(initial)
   const [target, setTarget] = useState(emptyTarget)
   const [branch, setBranch] = useState(root)
-  const [record, setRecord] = useState<ReturnType<typeof snapshot>>()
-  function inspect(row: number, origin: HTMLButtonElement) {
-    if (result && 'page' in result && origin.form) {
-      setRecord(snapshot(source, new FormData(origin.form), branch, cursor, result, row, origin))
-    }
-  }
   function invalidate(expired = false) {
     clear()
     setMessage(
@@ -42,6 +29,8 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
     )
   }
   const [result, setResult] = useState<ReadResult>()
+  const { record, setRecord, inspect } = useReaderRecord(source, branch, cursor, result)
+  const exports = useReaderExport(source)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const active = useRef<AbortController | null>(null)
@@ -58,6 +47,7 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
     setBusy(false)
   }
   function clear() {
+    exports.clear()
     setOffset('0')
     setCursor(firstPage)
     setBranch(root)
@@ -79,6 +69,7 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
     setBranch({ ...root, path: branch.path, search: text })
   }
   function revise(criteria: Criteria) {
+    exports.clear()
     setOffset('0')
     setMessage('')
     setCursor(restart(cursor, criteria))
@@ -87,6 +78,7 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
   }
   function reset(form: HTMLFormElement, field: string) {
     setRecord(undefined)
+    if (field !== 'password') exports.clear()
     if (field === 'criteria' || field === 'pick' || field === 'password' || field === 'search')
       return
     if (field === 'limit' || field === 'offset') {
@@ -116,6 +108,7 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
   async function submit(form: HTMLFormElement, submitter: HTMLElement | null) {
     if (mode === 'query' || mode === 'report') return
     stop()
+    exports.clear()
     const fields = new FormData(form, submitter)
     const step = String(fields.get('step') ?? '')
     const next =
@@ -139,11 +132,12 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
     active.current = controller
     setBusy(true)
     try {
-      const data = await run(source, fields, mode, controller.signal, next, move)
+      const { data, scope } = await run(source, fields, mode, controller.signal, next, move)
       if (!controller.signal.aborted) {
         if ('search' in data) setCursor({ ...move, fields: data.search.fields })
         setMessage('')
         setResult(data)
+        exports.capture(scope, data)
       }
     } catch (error) {
       if (!controller.signal.aborted) {
@@ -176,6 +170,7 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
     target,
     onQueryTarget,
     result,
+    exportReview: exports.review,
     message,
     busy,
     cancel,
@@ -184,63 +179,6 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
     search,
   }
 }
-export type { ReadResult, Mode, Source, Criteria } from './reader.logic'
+export type { ReadResult, Mode, Source, Criteria } from '../reader.logic'
 
-function snapshot(
-  source: Source,
-  form: FormData,
-  branch: Branch,
-  cursor: Cursor,
-  data: PageData,
-  row: number,
-  origin: HTMLButtonElement,
-) {
-  const values = data.rows[row]
-  if (!values || values.length !== data.columns.length) return
-  const field = (name: string) => String(form.get(name) ?? '')
-  const database = branch.path[0] ?? field('database')
-  const schema = source.engine === 'mysql' ? database : (branch.path[1] ?? field('schema'))
-  const table = branch.table ?? field('table')
-  const { columns } = data
-  const clipped = columns
-    .map((_, i) => i)
-    .filter((i) => data.page.clipped.includes(row * columns.length + i))
-  const fields = columns.map((name, i) => ({
-    name,
-    value: values[i] ?? null,
-    partial: clipped.includes(i),
-  }))
-  const json = JSON.stringify(
-    {
-      values: Object.fromEntries(fields.filter((f) => !f.partial).map((f) => [f.name, f.value])),
-      truncated: fields.filter((f) => f.partial).map((f) => f.name),
-    },
-    null,
-    2,
-  )
-  const request = {
-    connection: { id: source.id, revision: source.revision },
-    database,
-    user: field('user').trim(),
-    host: field('host').trim() || null,
-    operation: {
-      kind: 'confirm' as const,
-      schema,
-      table,
-      columns,
-      values,
-      clipped,
-      relation: cursor.link?.id ?? '',
-    },
-  }
-  return {
-    engine: source.engine,
-    table: cursor.link?.table ?? table,
-    request,
-    fields,
-    json,
-    origin,
-    number: cursor.offset + row + 1,
-  }
-}
-export type Snapshot = NonNullable<ReturnType<typeof snapshot>>
+export type { Snapshot } from './useReaderRecord'

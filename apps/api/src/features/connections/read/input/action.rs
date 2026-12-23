@@ -13,6 +13,7 @@ impl Operation {
             Self::Query { .. } => "workspace.query",
             Self::Report(_) => "workspace.report",
             Self::ReportFields(_) => "workspace.reportFields",
+            Self::Export(_) => "workspace.export",
             Self::Search { .. } => "workspace.search",
             Self::Page(_) => "workspace.page",
             Self::Cell(_) => "workspace.cell",

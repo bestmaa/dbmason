@@ -1,6 +1,6 @@
 import { readWorkspace } from '../../reader.api'
 import { copy } from '../../../../connections.api'
-import type { Snapshot } from '../../useReader'
+import type { Snapshot } from '../../hooks/useReader'
 export type { Snapshot }
 export type Actor = (signal: AbortSignal) => Promise<boolean>
 export type Props = {

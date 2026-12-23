@@ -6,6 +6,12 @@ connection number when available, duration and plan fingerprint. Compare
 the plan on a successful preview with the matching confirmation and
 verification. The fingerprint cannot confirm a change.
 
+Completed `workspace.export` entries also show the exported row and byte
+counts and whether the file was limited. The target fingerprint covers the
+selected export scope, including the approved projection and filter operators.
+It excludes filter literals and exported values. A failed or cancelled
+export records its outcome without a completed-file count.
+
 **Missing completion** lists requests that have no later terminal record
 for the same action and request ID. A running operation also appears here.
 Choose **Refresh latest** after allowing time for the operation to finish.

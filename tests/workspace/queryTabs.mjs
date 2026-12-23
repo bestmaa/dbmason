@@ -224,11 +224,32 @@ async function formatsAndPermissions(screen, fixture) {
   await field('SQL').press('End')
   await scoped.getByRole('button', { name: 'id', exact: true }).click()
   assert.match(await field('SQL').inputValue(), /^SELECT\s+id/)
+  await page.waitForFunction(() => document.activeElement?.matches('textarea[name="sql"]'))
+
+  await field('SQL').fill('SELECT ')
+  await field('SQL').press('End')
+  const suggestion = await scoped.getByRole('button', { name: 'id', exact: true }).elementHandle()
+  const searchInput = await field('Find relations').elementHandle()
+  assert.ok(suggestion && searchInput)
+  await page.evaluate(
+    ({ suggestion, searchInput }) => {
+      suggestion.focus()
+      suggestion.click()
+      searchInput.focus()
+    },
+    { suggestion, searchInput },
+  )
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  )
+  assert.ok(await field('Find relations').evaluate((input) => input === document.activeElement))
+  assert.match(await field('SQL').inputValue(), /^SELECT\s+id/)
 
   const invalidPassword = randomBytes(24).toString('hex')
   protect(invalidPassword)
   await field('Find relations').fill('read_items')
   await field('Temporary password').fill(invalidPassword)
+  assert.ok((await field('Temporary password').inputValue()) === invalidPassword)
   const [refused] = await Promise.all([
     page.waitForResponse((response) => response.url().endsWith('/' + fixture.engine + '/read')),
     button('Load suggestions').click(),

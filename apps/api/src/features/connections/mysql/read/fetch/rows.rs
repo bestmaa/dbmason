@@ -1,5 +1,5 @@
 mod emit;
-use super::super::{AssertSqlSafe, Db, Output, Plan, Result, Value, failure};
+use super::super::{AssertSqlSafe, Db, Output, Plan, Result, failure};
 use super::StreamJob;
 use futures_util::TryStreamExt;
 
@@ -9,7 +9,7 @@ pub(super) async fn read(
     mut output: Output,
     (sql, args): (String, Vec<String>),
     job: Option<&StreamJob>,
-) -> Result<Value> {
+) -> Result<Output> {
     if let Some(job) = job {
         job.columns(output.names()).await?;
     }
@@ -22,5 +22,5 @@ pub(super) async fn read(
             break;
         }
     }
-    output.finish()
+    Ok(output)
 }

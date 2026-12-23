@@ -46,8 +46,9 @@ Browse, previews and SELECT * return only the approved projection. Naming
 an excluded field in a projection, filter or sort denies the request.
 The browser receives only those cells and discards results on a login
 change. Ordinary selection can copy visible text. The grid supports bounded
-cell reads. The record drawer supports individual field copies. Bulk copy
-and export remain unavailable. Responses use no-store. Grant changes
+cell reads. The record drawer supports individual field copies. Owner and
+admin accounts can separately confirm bounded exports from a filtered grid
+or typed report. Responses use no-store. Grant changes
 take effect on the next request. Clear any displayed result before sharing
 a browser and treat copied data as independent of the session.
 
@@ -324,6 +325,36 @@ before publishing it. Cancellation terminates the dedicated database session.
 Changing or losing an approved source grant denies the preview. The browser
 displays the result only after successful completion and clears it when the
 target or report definition changes. Reports and their results are ephemeral.
+
+### Explicit CSV and JSON exports
+
+An export is bound to the exact saved connection revision. Its review displays
+the target connection, restricted database login, relation or report sources,
+selected columns, filters, current page scope, format and row/byte limits.
+Export permission is separate from ordinary
+browsing. Owners and administrators receive the `canExport` capability;
+operators can continue browsing without that capability. A fresh restricted
+login password is required for each export.
+
+An export reuses the authorized page/search or report operation, with limits
+up to 200 rows (100 for a report) and 1 MiB. Its reader repeats the account
+and source grant checks after buffering, then streams the file content with
+the same job cancellation path. Grid cells that reach the clipping boundary
+are identified and the export stops before an incomplete row. No server-side
+file or public download link is created. The browser offers the bounded file
+only after validating a successful terminal frame and the exact byte count.
+Files from a limited result have a `-truncated` filename suffix.
+
+CSV escapes embedded quotes and preserves newlines and Unicode. Text or
+header cells that could begin a spreadsheet formula receive a leading
+apostrophe. Genuine numeric cells retain their numeric value. SQL nulls
+have an empty CSV field. JSON preserves native null, boolean, JSON and exact
+numeric values, including large integers. Dates and text remain strings;
+database-specific non-finite numbers are represented as strings.
+
+The same sensitive-column exclusion applies to projections, filters, join
+keys and report aggregates. Audit entries retain actor, scope fingerprint,
+outcome and completed export row/byte counts without file content or literals.
 
 ## Session boundaries
 

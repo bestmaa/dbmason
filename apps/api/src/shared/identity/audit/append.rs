@@ -6,7 +6,10 @@ impl Event {
         let sql = "INSERT INTO audit_events
         (request_id,action,outcome,target,actor_id,connection_id,message,duration_ms,created_at,updated_at)
         VALUES(?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)";
-        let message = json!({"engine":self.engine,"reason":reason,"plan":self.plan}).to_string();
+        let mut message = json!({"engine":self.engine,"reason":reason,"plan":self.plan});
+        if let Some(stats) = &self.export {
+            message["export"] = json!(stats);
+        }
         let elapsed = self.start.elapsed().as_secs_f64() * 1000.;
         let args = params![
             self.id,
@@ -15,7 +18,7 @@ impl Event {
             self.target,
             self.actor,
             self.connection,
-            message,
+            message.to_string(),
             elapsed
         ];
         (db.execute(sql, args)? == 1).then_some(()).ok_or(Error::Store)

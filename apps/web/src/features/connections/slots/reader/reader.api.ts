@@ -41,6 +41,65 @@ export const ReadReportFieldsSchema = z.strictObject({
   table: z.string().max(64),
 })
 export type ReadReportFields = z.infer<typeof ReadReportFieldsSchema>
+export const ReadPageSchema = z.strictObject({
+  kind: z.enum(['page']),
+  schema: z.string(),
+  table: z.string(),
+  limit: z.number().int().min(1).max(200),
+  offset: z.number().int().min(0).max(100000),
+  columns: z.array(z.string()).max(32),
+  describe: z.boolean(),
+})
+export type ReadPage = z.infer<typeof ReadPageSchema>
+export const ReadSearchSchema = z.strictObject({
+  kind: z.enum(['search']),
+  page: z.strictObject({
+    schema: z.string(),
+    table: z.string(),
+    limit: z.number().int().min(1).max(200),
+    offset: z.number().int().min(0).max(100000),
+    columns: z.array(z.string().max(32)).max(32),
+    describe: z.boolean(),
+  }),
+  criteria: z.strictObject({
+    filters: z
+      .array(
+        z.strictObject({
+          field: z.string().max(32),
+          op: z.enum([
+            'eq',
+            'ne',
+            'lt',
+            'lte',
+            'gt',
+            'gte',
+            'between',
+            'contains',
+            'isNull',
+            'notNull',
+            'day',
+          ]),
+          values: z.array(z.string().max(256)).max(2),
+        }),
+      )
+      .max(6),
+    sort: z
+      .array(z.strictObject({ field: z.string().max(32), direction: z.enum(['asc', 'desc']) }))
+      .max(3),
+    after: z.array(z.string().nullable()).max(7),
+  }),
+})
+export type ReadSearch = z.infer<typeof ReadSearchSchema>
+export const ReadExportSourceSchema = z.union([ReadPageSchema, ReadSearchSchema, ReadReportSchema])
+export type ReadExportSource = z.infer<typeof ReadExportSourceSchema>
+export const ReadExportSchema = z.strictObject({
+  kind: z.enum(['export']),
+  format: z.enum(['csv', 'json']),
+  maxRows: z.number().int().min(1).max(200),
+  maxBytes: z.number().int().min(1024).max(1048576),
+  source: ReadExportSourceSchema,
+})
+export type ReadExport = z.infer<typeof ReadExportSchema>
 export const ReadRequestSchema = z.strictObject({
   connection: z.strictObject({ id: z.string(), revision: z.string() }),
   database: z.string(),
@@ -50,6 +109,7 @@ export const ReadRequestSchema = z.strictObject({
   operation: z.union([
     ReadReportSchema,
     ReadReportFieldsSchema,
+    ReadExportSchema,
     z.strictObject({ kind: z.enum(['catalog']) }),
     z.strictObject({
       kind: z.enum(['rows']),
@@ -76,15 +136,7 @@ export const ReadRequestSchema = z.strictObject({
       search: z.string().max(128),
       offset: z.number().int().min(0).max(100000),
     }),
-    z.strictObject({
-      kind: z.enum(['page']),
-      schema: z.string(),
-      table: z.string(),
-      limit: z.number().int().min(1).max(200),
-      offset: z.number().int().min(0).max(100000),
-      columns: z.array(z.string()).max(32),
-      describe: z.boolean(),
-    }),
+    ReadPageSchema,
     z.strictObject({
       kind: z.enum(['cell']),
       schema: z.string(),
@@ -94,44 +146,7 @@ export const ReadRequestSchema = z.strictObject({
       value: z.string(),
       start: z.number().int().min(0).max(98304),
     }),
-    z.strictObject({
-      kind: z.enum(['search']),
-      page: z.strictObject({
-        schema: z.string(),
-        table: z.string(),
-        limit: z.number().int().min(1).max(200),
-        offset: z.number().int().min(0).max(100000),
-        columns: z.array(z.string().max(32)).max(32),
-        describe: z.boolean(),
-      }),
-      criteria: z.strictObject({
-        filters: z
-          .array(
-            z.strictObject({
-              field: z.string().max(32),
-              op: z.enum([
-                'eq',
-                'ne',
-                'lt',
-                'lte',
-                'gt',
-                'gte',
-                'between',
-                'contains',
-                'isNull',
-                'notNull',
-                'day',
-              ]),
-              values: z.array(z.string().max(256)).max(2),
-            }),
-          )
-          .max(6),
-        sort: z
-          .array(z.strictObject({ field: z.string().max(32), direction: z.enum(['asc', 'desc']) }))
-          .max(3),
-        after: z.array(z.string().nullable()).max(7),
-      }),
-    }),
+    ReadSearchSchema,
     z.strictObject({ kind: z.enum(['inspect']), schema: z.string(), table: z.string() }),
     z.strictObject({
       kind: z.enum(['related']),

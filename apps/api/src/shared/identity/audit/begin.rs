@@ -16,6 +16,7 @@ impl Event {
             connection: None,
             start: Instant::now(),
             plan: None,
+            export: None,
         })
     }
     pub fn link(&mut self, proof: &str) {

@@ -1,6 +1,6 @@
 use super::super::{Error, Result, browse::Kind};
 
-#[derive(Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ReportFieldKind {
     Value,

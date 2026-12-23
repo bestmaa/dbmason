@@ -177,10 +177,15 @@ export function useQuery(
     const end = editor.current?.selectionEnd ?? start
     const next = tab.sql.slice(0, start) + text + tab.sql.slice(end)
     if (next.length > 32768) return
+    const focused = document.activeElement
+    const input = editor.current
     editSql(next)
     window.requestAnimationFrame(() => {
-      editor.current?.focus()
-      editor.current?.setSelectionRange(start + text.length, start + text.length)
+      const current = document.activeElement
+      if (!input || editor.current !== input) return
+      if (current !== focused && current !== input && current !== document.body) return
+      input.focus()
+      input.setSelectionRange(start + text.length, start + text.length)
     })
   }
   function start(kind: 'query' | 'completion') {

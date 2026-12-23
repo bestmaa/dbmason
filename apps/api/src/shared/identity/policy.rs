@@ -22,7 +22,7 @@ pub fn resolve(db: &Connection, digest: &[u8; 32]) -> Result<Option<Actor>> {
     }
     let manage = roles.iter().any(|role| matches!(role.as_str(), "owner" | "admin"));
     let catalog = roles.iter().any(|role| matches!(role.as_str(), "owner" | "admin" | "operator"));
-    Ok(Some(Actor { id, name, roles, enrolled, catalog, manage }))
+    Ok(Some(Actor { id, name, roles, enrolled, catalog, manage, can_export: manage }))
 }
 mod owner;
 pub use owner::require_owner;

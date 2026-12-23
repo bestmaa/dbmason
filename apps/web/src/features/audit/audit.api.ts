@@ -14,6 +14,13 @@ const entry = z.strictObject({
   durationMs: z.number().nullable(),
   outcome: z.enum(['requested', 'succeeded', 'failed']),
   reason: z.string().nullable(),
+  export: z
+    .strictObject({
+      rows: z.number().int().min(0).max(200),
+      bytes: z.number().int().min(0).max(1048576),
+      truncated: z.boolean(),
+    })
+    .nullable(),
 })
 const page = z.strictObject({ events: z.array(entry).max(50), more: z.boolean() })
 export type Page = z.infer<typeof page>

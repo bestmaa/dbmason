@@ -12,6 +12,7 @@ const actor = member.omit({ email: true, suspended: true }).extend({
   enrolled: z.boolean(),
   catalog: z.boolean(),
   manage: z.boolean(),
+  canExport: z.boolean(),
 })
 const state = z.discriminatedUnion('mode', [
   z.strictObject({ mode: z.literal('pilot') }),

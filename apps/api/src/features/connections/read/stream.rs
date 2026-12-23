@@ -17,4 +17,5 @@ pub struct StreamJob {
     token: String,
     reference: super::Reference,
     history: Option<history::Capture>,
+    export: bool,
 }

@@ -1,0 +1,38 @@
+.bounded-export {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  min-width: 0;
+}
+.export-panel {
+  display: grid;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.export-panel h3,
+.export-panel p,
+.export-review {
+  margin: 0;
+}
+.export-review {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) minmax(0, 3fr);
+  gap: 6px 12px;
+}
+.export-review dt {
+  color: var(--subtle);
+  font-weight: 600;
+}
+.export-review dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
