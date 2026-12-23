@@ -1,10 +1,13 @@
 import { AuditConnector } from '../audit/Audit.connector'
 import { ConnectionsConnector } from '../connections/Connections.connector'
 import { CatalogConnector } from '../catalog/Catalog.connector'
+import { useLocale } from '../../shared/capabilities/locale/useLocale'
 import { IdentityUI } from './Identity.ui'
+import { FormConnector } from './slots/form/Form.connector'
 import { useIdentity } from './useIdentity'
 
 export function IdentityConnector() {
+  const { t } = useLocale()
   const {
     actor,
     screen,
@@ -24,8 +27,8 @@ export function IdentityConnector() {
     creating,
     edit,
     reset,
-  } = useIdentity()
-  if (!state) return <main role="status">{message || 'Opening workspace…'}</main>
+  } = useIdentity(t)
+  if (!state) return <main role="status">{message || t('Opening workspace…')}</main>
   if (state.mode === 'pilot') return <CatalogConnector />
   const { user, setup } = state
   if (user?.manage && screen === 'audit') return <AuditConnector onBack={() => open('account')} />
@@ -46,7 +49,7 @@ export function IdentityConnector() {
     return (
       <>
         <div className="back">
-          <button onClick={() => open('account')}>My account</button>
+          <button onClick={() => open('account')}>{t('My account')}</button>
         </div>
         <CatalogConnector onExit={() => void submit('logout')} />
         {message && <p role="alert">{message}</p>}
@@ -54,13 +57,42 @@ export function IdentityConnector() {
     )
   return (
     <IdentityUI
+      workspaceCaption={t('Local workspace')}
+      accountCaption={t('Account')}
       title={title}
-      subtitle={user?.roles.join(' · ') ?? 'Workspace access'}
+      subtitle={user?.roles.join(' · ') ?? t('Workspace access')}
       message={message}
+      formSlot={
+        codes.length || (directory && !editing && !creating) ? null : (
+          <FormConnector
+            t={t}
+            action={action}
+            label={label}
+            setup={setup}
+            creating={creating}
+            hasUser={!!user}
+            enrolled={user?.enrolled ?? false}
+            editing={editing}
+            editableRoles={roles.filter(
+              (role) => role !== 'owner' || user?.roles.includes('owner'),
+            )}
+            challengeSecret={challenge?.secret ?? ''}
+            cancellable={!!(editing || challenge || creating)}
+            pending={pending}
+            onCancel={reset}
+            onSubmit={(event) => {
+              event.preventDefault()
+              const fields = new FormData(event.currentTarget)
+              event.currentTarget.reset()
+              void submit(action, fields)
+            }}
+          />
+        )
+      }
       contentSlot={
         codes.length ? (
           <div>
-            <p>Keep these one-use codes somewhere safe. They will only appear once.</p>
+            <p>{t('Keep these one-use codes somewhere safe. They will only appear once.')}</p>
             <ul>
               {codes.map((code) => (
                 <li key={code}>
@@ -69,13 +101,13 @@ export function IdentityConnector() {
               ))}
             </ul>
             <button type="button" onClick={reset}>
-              I saved my codes
+              {t('I saved my codes')}
             </button>
           </div>
         ) : directory && !editing && !creating ? (
           <div className="account-list">
             <button disabled={pending} onClick={() => edit('new')}>
-              New account
+              {t('New account')}
             </button>
             {directory.members.map((member) => (
               <button
@@ -86,7 +118,7 @@ export function IdentityConnector() {
                 }
               >
                 {member.email} · {member.roles.join(', ')}
-                {member.suspended ? ' · Suspended' : ''}
+                {member.suspended ? ` · ${t('Suspended')}` : ''}
               </button>
             ))}
             {directory.more && (
@@ -94,11 +126,11 @@ export function IdentityConnector() {
                 disabled={pending}
                 onClick={() => void submit('members', undefined, directory.members.at(-1)?.id)}
               >
-                Next accounts
+                {t('Next accounts')}
               </button>
             )}
             <button disabled={pending} onClick={reset}>
-              Back to account
+              {t('Back to account')}
             </button>
           </div>
         ) : (
@@ -106,141 +138,38 @@ export function IdentityConnector() {
             {user && !editing && !creating && (
               <div className="account-list">
                 <button disabled={pending} onClick={() => open('connections')}>
-                  Saved connections
+                  {t('Saved connections')}
                 </button>
                 {user.manage && (
                   <button disabled={pending} onClick={() => open('audit')}>
-                    Audit trail
+                    {t('Audit trail')}
                   </button>
                 )}
                 {import.meta.env.MODE === 'native' ? null : user.catalog ? (
                   <button disabled={pending} onClick={() => open('catalog')}>
-                    Browse catalog
+                    {t('Browse catalog')}
                   </button>
                 ) : (
-                  <p>Your roles do not include catalog access.</p>
+                  <p>{t('Your roles do not include catalog access.')}</p>
                 )}
                 {user.manage && (
                   <button disabled={pending} onClick={() => void submit('members')}>
-                    Manage accounts
+                    {t('Manage accounts')}
                   </button>
                 )}
                 <button disabled={pending} onClick={() => void submit('logout')}>
-                  Sign out
+                  {t('Sign out')}
                 </button>
-                <h2>Two-factor login</h2>
+                <h2>{t('Two-factor login')}</h2>
                 <p>
-                  {user.enrolled
-                    ? 'Enabled. Confirm your identity to disable it.'
-                    : 'Use an authenticator app to protect your account.'}
+                  {t(
+                    user.enrolled
+                      ? 'Enabled. Confirm your identity to disable it.'
+                      : 'Use an authenticator app to protect your account.',
+                  )}
                 </p>
               </div>
             )}
-            <form
-              key={action}
-              onSubmit={(event) => {
-                event.preventDefault()
-                const fields = new FormData(event.currentTarget)
-                event.currentTarget.reset()
-                void submit(action, fields)
-              }}
-            >
-              {setup && (
-                <>
-                  <label htmlFor="key">Setup key</label>
-                  <input id="key" name="key" type="password" autoComplete="off" required />
-                  <label htmlFor="name">Full name</label>
-                  <input id="name" name="name" required />
-                </>
-              )}
-              {creating && (
-                <fieldset>
-                  <legend>New viewer</legend>
-                  <label htmlFor="name">Full name</label>
-                  <input id="name" name="name" required />
-                  <label htmlFor="initialPassword">Initial password (12 characters minimum)</label>
-                  <input
-                    type="password"
-                    id="initialPassword"
-                    name="initialPassword"
-                    minLength={12}
-                    autoComplete="new-password"
-                    required
-                  />
-                </fieldset>
-              )}
-              {(!user || creating) && (
-                <>
-                  <label htmlFor="email">Email</label>
-                  <input id="email" type="email" name="email" autoComplete="username" required />
-                </>
-              )}
-              {editing && (
-                <>
-                  <fieldset>
-                    <legend>{editing.email}</legend>
-                    {roles
-                      .filter((role) => role !== 'owner' || user?.roles.includes('owner'))
-                      .map((role) => (
-                        <label key={role}>
-                          <input
-                            type="checkbox"
-                            name="roles"
-                            defaultChecked={editing.roles.includes(role)}
-                            value={role}
-                          />
-                          {role}
-                        </label>
-                      ))}
-                    <label>
-                      <input type="checkbox" name="suspended" defaultChecked={editing.suspended} />
-                      Suspend account
-                    </label>
-                  </fieldset>
-                  <p>Saving signs this user out on all devices.</p>
-                </>
-              )}
-              {action === 'enable' && (
-                <p>
-                  Enter this key in your authenticator within five minutes.{' '}
-                  <code>{challenge?.secret}</code>
-                </p>
-              )}
-              <label htmlFor="password">
-                {setup ? 'Password (12 characters minimum)' : user ? 'Your password' : 'Password'}
-              </label>
-              <input
-                id="password"
-                type="password"
-                name="password"
-                autoComplete={setup ? 'new-password' : 'current-password'}
-                minLength={setup ? 12 : 1}
-                required
-              />
-              {(action === 'login' || user?.enrolled || action === 'enable') && (
-                <>
-                  <label htmlFor="code">
-                    {action === 'enable' ? 'Authenticator code' : 'Authenticator or recovery code'}
-                    {action === 'login' ? ' (if enabled)' : ''}
-                  </label>
-                  <input
-                    id="code"
-                    name="code"
-                    type="password"
-                    autoComplete="one-time-code"
-                    required={action !== 'login'}
-                  />
-                </>
-              )}
-              <button type="submit" disabled={pending}>
-                {label}
-              </button>
-              {(editing || challenge || creating) && (
-                <button disabled={pending} type="button" onClick={reset}>
-                  Cancel
-                </button>
-              )}
-            </form>
           </>
         )
       }

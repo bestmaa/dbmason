@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 interface MatrixUIProps {
+  copy: { description: string }
   formSlot: ReactNode
   resultsSlot: ReactNode
   hint: string
@@ -8,10 +9,7 @@ interface MatrixUIProps {
 export function MatrixUI(props: MatrixUIProps) {
   return (
     <section>
-      <p>
-        Compare up to eight logins on one table. Each row is a separate live check. Scroll across
-        the actions and select a result to see its sources.
-      </p>
+      <p>{props.copy.description}</p>
       <p className="matrix-hint">{props.hint}</p>
       {props.formSlot}
       <p role="alert">{props.error}</p>

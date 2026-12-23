@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 export interface InspectorUIProps {
+  objectLabel: string
   summarySlot: ReactNode
   columnsSlot: ReactNode
   indexesSlot: ReactNode
@@ -7,7 +8,7 @@ export interface InspectorUIProps {
 }
 export function InspectorUI(props: InspectorUIProps) {
   return (
-    <section className="inspector" aria-label="Object details">
+    <section className="inspector" aria-label={props.objectLabel}>
       <header role="status">{props.summarySlot}</header>
       {props.columnsSlot}
       {props.indexesSlot}

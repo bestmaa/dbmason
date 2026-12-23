@@ -70,14 +70,18 @@ export function openedTab(
   return { ...createTab(id, target), sql, origin: { kind, metadata } }
 }
 
-export function targetLabel(target: ReaderTarget, confirmed: boolean) {
-  if (!target.database && !target.user && !target.host) return 'Target not selected'
+export function targetLabel(
+  target: ReaderTarget,
+  confirmed: boolean,
+  translate: (text: string) => string,
+) {
+  if (!target.database && !target.user && !target.host) return translate('Target not selected')
   const label =
-    (target.database || 'Database') +
+    (target.database || translate('Database')) +
     ' / ' +
-    (target.user || 'Login') +
+    (target.user || translate('Login')) +
     (target.host ? '@' + target.host : '')
-  return confirmed ? label : label + ' · Select target'
+  return confirmed ? label : label + ' · ' + translate('Select target')
 }
 
 export function cleared(tab: QueryTab): QueryTab {

@@ -1,8 +1,10 @@
+import { useLocale } from '../../../../../../shared/capabilities/locale/useLocale'
 import { GrantUI } from './Grant.ui'
 import type { GrantPlan } from '../../permissions.logic'
 import type { useGrantPlan } from '../../hooks/usePermissions'
 type State = ReturnType<typeof useGrantPlan>
 function Review({ plan, state }: { plan: GrantPlan; state: State }) {
+  const { t } = useLocale()
   const { user, host, database, schema, table, right, operation } = plan.change
   const headings = {
     preview: 'Proposed change',
@@ -18,8 +20,8 @@ function Review({ plan, state }: { plan: GrantPlan; state: State }) {
     ['Dependencies to check', plan.dependencies],
   ] as const
   return (
-    <section className="action-result" aria-label="Grant review">
-      <h3 role="status">{headings[plan.status]}</h3>
+    <section className="action-result" aria-label={t('Grant review')}>
+      <h3 role="status">{t(headings[plan.status])}</h3>
       <p>
         <strong>
           {operation.toUpperCase()} {right}
@@ -35,25 +37,25 @@ function Review({ plan, state }: { plan: GrantPlan; state: State }) {
       <p>
         <bdi>{[database, schema, table].filter(Boolean).join(' / ')}</bdi>
       </p>
-      <p>{plan.reason}</p>
+      <p>{t(plan.reason)}</p>
       <ul>
         {rows.map(([label, values]) => (
           <li key={label}>
-            <span>{label}</span>
-            <strong>{values.join(', ') || 'None'}</strong>
+            <span>{t(label)}</span>
+            <strong>{values.join(', ') || t('None')}</strong>
           </li>
         ))}
       </ul>
       {plan.warnings.map((note) => (
         <p className="host-warning" key={note}>
-          {note}
+          {t(note)}
         </p>
       ))}
       {plan.proof && (
         <>
-          <p>This preview expires in two minutes and can be checked once.</p>
+          <p>{t('This preview expires in two minutes and can be checked once.')}</p>
           <button type="button" disabled={state.busy} onClick={state.validate}>
-            Recheck plan
+            {t('Recheck plan')}
           </button>
         </>
       )}
@@ -61,12 +63,21 @@ function Review({ plan, state }: { plan: GrantPlan; state: State }) {
   )
 }
 export function GrantConnector({ state }: { state: State }) {
+  const { t } = useLocale()
   const { mysql, database, clear, submit, plan, busy, error } = state
   return (
     <details className="action-check">
-      <summary>Preview a table grant</summary>
+      <summary>{t('Preview a table grant')}</summary>
       <GrantUI
-        error={error}
+        copy={{
+          description: t(
+            'Review one direct table privilege. Other accounts, tables, schemas and databases stay unchanged.',
+          ),
+          recheck: t(
+            'Rechecking a preview reads current permissions again. It does not apply changes.',
+          ),
+        }}
+        error={t(error)}
         formSlot={
           <form
             method="post"
@@ -79,17 +90,17 @@ export function GrantConnector({ state }: { state: State }) {
           >
             <div className="read-pair">
               <label>
-                Grant target login
+                {t('Grant target login')}
                 <input name="user" required maxLength={mysql ? 32 : 63} />
               </label>
               {mysql && (
                 <label>
-                  Grant target host
+                  {t('Grant target host')}
                   <input name="host" required maxLength={255} />
                 </label>
               )}
               <label>
-                Grant database
+                {t('Grant database')}
                 <input
                   name="database"
                   required
@@ -101,26 +112,26 @@ export function GrantConnector({ state }: { state: State }) {
             <div className="read-pair">
               {!mysql && (
                 <label>
-                  Grant schema
+                  {t('Grant schema')}
                   <input name="schema" required maxLength={63} defaultValue="public" />
                 </label>
               )}
               <label>
-                Grant table
+                {t('Grant table')}
                 <input name="table" required maxLength={mysql ? 64 : 63} />
               </label>
             </div>
-            <small>Use letters, numbers and underscores for account and object names.</small>
+            <small>{t('Use letters, numbers and underscores for account and object names.')}</small>
             <div className="read-pair">
               <label>
-                Grant operation
+                {t('Grant operation')}
                 <select name="operation">
-                  <option value="grant">Grant</option>
-                  <option value="revoke">Revoke</option>
+                  <option value="grant">{t('Grant')}</option>
+                  <option value="revoke">{t('Revoke')}</option>
                 </select>
               </label>
               <label>
-                Table privilege
+                {t('Table privilege')}
                 <select name="right">
                   {['SELECT', 'INSERT', 'UPDATE', 'DELETE'].map((p) => (
                     <option key={p}>{p}</option>
@@ -129,11 +140,11 @@ export function GrantConnector({ state }: { state: State }) {
               </label>
             </div>
             <button type="submit" disabled={busy}>
-              {busy ? 'Reading permissions…' : 'Preview grant plan'}
+              {busy ? t('Reading permissions…') : t('Preview grant plan')}
             </button>
             {(busy || plan) && (
               <button type="button" onClick={clear}>
-                Discard preview
+                {t('Discard preview')}
               </button>
             )}
           </form>

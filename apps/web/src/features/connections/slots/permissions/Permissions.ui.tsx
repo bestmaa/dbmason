@@ -1,5 +1,13 @@
 import type { ReactNode } from 'react'
 export interface PermissionsUIProps {
+  copy: {
+    heading: string
+    roles: string
+    read: string
+    manage: string
+    activity: string
+    description: string
+  }
   grantSlot: ReactNode
   matrixSlot: ReactNode
   actionSlot: ReactNode
@@ -12,26 +20,25 @@ export interface PermissionsUIProps {
 export function PermissionsUI(props: PermissionsUIProps) {
   return (
     <section>
-      <h2>Workspace permissions</h2>
-      <p>Application roles · {props.roles}</p>
+      <h2>{props.copy.heading}</h2>
+      <p>
+        {props.copy.roles} {props.roles}
+      </p>
       <div className="rights">
         <div>
-          <span>Restricted data and metadata</span>
+          <span>{props.copy.read}</span>
           <span>{props.read}</span>
         </div>
         <div>
-          <span>Manage databases and logins</span>
+          <span>{props.copy.manage}</span>
           <span>{props.manage}</span>
         </div>
         <div>
-          <span>Server activity</span>
+          <span>{props.copy.activity}</span>
           <span>{props.activity}</span>
         </div>
       </div>
-      <p>
-        Database grants are checked separately for each login. Workspace access alone does not grant
-        access to a table.
-      </p>
+      <p>{props.copy.description}</p>
       {props.matrixSlot}
       {props.actionSlot}
       {props.grantSlot}

@@ -1,7 +1,8 @@
 import { ContextUI } from './Context.ui'
 import type { Saved } from '../../connections.logic'
-import type { View } from '../../useConnections'
+import type { View } from '../../hooks/useConnections'
 import { engineLabel, label, pages, type Access, type Page } from '../../connections.logic'
+import { useLocale } from '../../../../shared/capabilities/locale/useLocale'
 type Props = Access & {
   row: Saved
   view: View
@@ -11,6 +12,7 @@ type Props = Access & {
   select: (id: string, page?: Page) => void
 }
 export function ContextConnector(props: Props) {
+  const { t } = useLocale()
   const { row, view, select, reader } = props
   const items = pages(row, props)
   const current = items.find(([page]) => page === view)?.[0] ?? 'detail'
@@ -21,19 +23,20 @@ export function ContextConnector(props: Props) {
   const critical = ['unknown', 'production'].includes(row.environment)
   const management = row.target?.username
   const account = reading
-    ? 'Restricted login · ' + (reader || 'Not selected')
+    ? t('Restricted login') + ' · ' + (reader || t('Not selected'))
     : management
-      ? 'Saved login · ' + management + ' / ' + row.target?.database
-      : 'Saved login · Details restricted'
+      ? t('Saved login') + ' · ' + management + ' / ' + row.target?.database
+      : t('Saved login · Details restricted')
   const path = reading ? props.path : row.target?.database ? [row.target.database] : []
   return (
     <ContextUI
       engine={engineLabel(row)}
+      tabsLabel={t('Workspace sections')}
       account={account}
       pathSlot={
-        <nav aria-label="Workspace location" className="workspace-breadcrumb">
+        <nav aria-label={t('Workspace location')} className="workspace-breadcrumb">
           <ol>
-            {[row.name, label(row.environment), ...path].map((name, index) => (
+            {[row.name, t(label(row.environment)), ...path].map((name, index) => (
               <li key={index}>
                 <bdi>{name}</bdi>
               </li>
@@ -43,7 +46,7 @@ export function ContextConnector(props: Props) {
       }
       environmentSlot={
         <span className={critical ? 'environment critical' : 'environment'}>
-          <span aria-hidden="true">{critical ? '⚠' : '◇'}</span> {label(row.environment)}
+          <span aria-hidden="true">{critical ? '⚠' : '◇'}</span> {t(label(row.environment))}
         </span>
       }
       accessSlot={
@@ -61,11 +64,11 @@ export function ContextConnector(props: Props) {
               <rect x="3" y="7" width="10" height="8" rx="2" />
               <path d="M5 7V4a3 3 0 0 1 6 0v3" />
             </svg>
-            Read only
+            {t('Read only')}
           </span>
         ) : (
           <span className="environment">
-            {view === 'detail' ? 'Management available' : 'Management'}
+            {t(view === 'detail' ? 'Management available' : 'Management')}
           </span>
         )
       }
@@ -99,7 +102,7 @@ export function ContextConnector(props: Props) {
             select(row.id, item[0])
           }}
         >
-          {title}
+          {t(title)}
         </button>
       ))}
     />

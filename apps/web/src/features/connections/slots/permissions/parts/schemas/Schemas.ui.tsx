@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 interface SchemasUIProps {
+  copy: { description: string }
   formSlot: ReactNode
   inventorySlot: ReactNode
   resultSlot: ReactNode
@@ -8,10 +9,7 @@ interface SchemasUIProps {
 export function SchemasUI(props: SchemasUIProps) {
   return (
     <section>
-      <p>
-        Inspect existing schemas or create one with an explicit owner. Creating a schema does not
-        grant permission to create other schemas.
-      </p>
+      <p>{props.copy.description}</p>
       {props.formSlot}
       <p role="alert">{props.error}</p>
       {props.resultSlot}

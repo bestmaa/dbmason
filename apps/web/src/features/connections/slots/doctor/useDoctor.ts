@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Saved } from '../../connections.logic'
-import { copyReport, diagnose } from './doctor.logic'
+import { useLocale } from '../../../../shared/capabilities/locale/useLocale'
+import { copyReport, diagnose, displayReport } from './doctor.logic'
 type Result = Awaited<ReturnType<typeof diagnose>>
 export function useDoctor(row: Saved) {
+  const { locale, t } = useLocale()
   const active = useRef<AbortController | null>(null)
   const [busy, setBusy] = useState(false)
   const [application, setApplication] = useState(false)
@@ -53,11 +55,21 @@ export function useDoctor(row: Saved) {
     if (!report) return
     const current = version.current
     try {
-      await copyReport(report)
+      await copyReport(displayReport(report, locale, t), t)
       if (current === version.current) notify('Redacted report copied.')
     } catch {
       if (current === version.current) notify('Copy unavailable. Check clipboard access.')
     }
   }
-  return { busy, application, setApplication, report, error, message, copy, run, clear }
+  return {
+    busy,
+    application,
+    setApplication,
+    report: report && displayReport(report, locale, t),
+    error: t(error),
+    message: t(message),
+    copy,
+    run,
+    clear,
+  }
 }

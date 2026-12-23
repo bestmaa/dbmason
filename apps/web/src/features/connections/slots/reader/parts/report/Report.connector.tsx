@@ -1,3 +1,4 @@
+import { useLocale } from '../../../../../../shared/capabilities/locale/useLocale'
 import type { ReaderTarget, Source } from '../../reader.logic'
 import { QueryTargetConnector } from '../../../../../../shared/widgets/query-target/QueryTarget.connector'
 import { QueryResultConnector } from '../../../../../../shared/widgets/query-result/QueryResult.connector'
@@ -17,11 +18,13 @@ type Props = {
   onActivity: () => void
 }
 export function ReportConnector({ source, seed, onTarget, canExport, onActivity }: Props) {
+  const { t } = useLocale()
   const state = useReport(source, seed, onTarget, onActivity)
   const { work, draft } = state
   const busy = work.phase !== 'idle'
   return (
     <ReportUI
+      reportLabel={t('Read-only report builder')}
       formSlot={
         <form
           onSubmit={(event) => {
@@ -34,14 +37,15 @@ export function ReportConnector({ source, seed, onTarget, canExport, onActivity 
             mysql={state.mysql}
             canConfirm={state.canConfirm}
             confirmed={state.confirmed}
-            label={state.targetLabel}
+            label={state.confirmed ? state.targetLabel : t(state.targetLabel)}
             edit={state.editTarget}
             confirm={state.confirm}
             attachPassword={state.attachPassword}
           />
           <p>
-            Enter the restricted database login and a fresh password for every field load and
-            preview.
+            {t(
+              'Enter the restricted database login and a fresh password for every field load and preview.',
+            )}
           </p>
           <ReportSourcesConnector
             sources={draft.sources}
@@ -71,7 +75,7 @@ export function ReportConnector({ source, seed, onTarget, canExport, onActivity 
           />
           <div className="report-actions">
             <label className="report-limit">
-              Report row limit
+              {t('Report row limit')}
               <input
                 type="number"
                 min="1"
@@ -87,32 +91,33 @@ export function ReportConnector({ source, seed, onTarget, canExport, onActivity 
                 disabled={work.phase === 'cancelling'}
                 onClick={() => void work.cancel()}
               >
-                {work.phase === 'cancelling' ? 'Cancelling report…' : 'Cancel report'}
+                {work.phase === 'cancelling' ? t('Cancelling report…') : t('Cancel report')}
               </button>
             ) : (
               <button type="submit" disabled={!state.canPreview}>
-                Preview report
+                {t('Preview report')}
               </button>
             )}
             {work.phase === 'loading' && (
               <button type="button" onClick={() => void work.cancel()}>
-                Cancel field load
+                {t('Cancel field load')}
               </button>
             )}
             <button type="button" disabled={!work.result || busy} onClick={() => work.stop()}>
-              Clear preview
+              {t('Clear preview')}
             </button>
           </div>
           <small>
-            Preview returns at most 100 rows and 1 MiB. Review authorized fields and relationships
-            before running.
+            {t(
+              'Preview returns at most 100 rows and 1 MiB. Review authorized fields and relationships before running.',
+            )}
           </small>
         </form>
       }
       resultSlot={
         <>
-          {work.phase === 'preview' && <p role="status">Preparing report preview…</p>}
-          <p role="alert">{work.message}</p>
+          {work.phase === 'preview' && <p role="status">{t('Preparing report preview…')}</p>}
+          <p role="alert">{t(work.message)}</p>
           <QueryResultConnector result={work.result} partial={false} elapsed={work.elapsed} />
           {canExport && state.exportReview && (
             <BoundedExportConnector review={state.exportReview} onActivity={onActivity} />

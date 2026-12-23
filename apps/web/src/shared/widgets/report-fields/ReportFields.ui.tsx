@@ -1,13 +1,15 @@
 import type { ReactNode } from 'react'
 export interface ReportFieldsUIProps {
+  fieldsLabel: string
+  fieldsHint: string
   fieldSlot: ReactNode
   actionsSlot: ReactNode
 }
 export function ReportFieldsUI(props: ReportFieldsUIProps) {
   return (
-    <section className="report-section" aria-label="Report fields">
-      <h3>Report fields</h3>
-      <p>Value and day fields form groups when count or sum is selected.</p>
+    <section className="report-section" aria-label={props.fieldsLabel}>
+      <h3>{props.fieldsLabel}</h3>
+      <p>{props.fieldsHint}</p>
       {props.fieldSlot}
       {props.actionsSlot}
     </section>

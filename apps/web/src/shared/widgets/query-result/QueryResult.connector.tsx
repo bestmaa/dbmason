@@ -1,22 +1,24 @@
+import { useLocale } from '../../capabilities/locale/useLocale'
 import { QueryResultUI } from './QueryResult.ui'
 type Result = { columns: string[]; rows: (string | null)[][]; truncated: boolean }
-type Props = { result: Result | null; partial: boolean; elapsed: number | null }
+type Props = { result: Result | null; partial: boolean; elapsed: number | null; catalog?: boolean }
 
-export function QueryResultConnector({ result, partial, elapsed }: Props) {
+export function QueryResultConnector({ result, partial, elapsed, catalog }: Props) {
+  const { t, number } = useLocale()
   const status = result
-    ? result.rows.length +
-      ' rows' +
-      (partial ? ' received · Query running; partial result' : '') +
-      (elapsed !== null ? ' · ' + elapsed + ' ms' : '') +
-      (result.truncated ? ' · Result truncated' : '')
+    ? t('{count} rows', { count: number(result.rows.length) }) +
+      (partial ? ' ' + t('received · Query running; partial result') : '') +
+      (elapsed !== null ? ' · ' + t('{ms} ms', { ms: number(elapsed) }) : '') +
+      (result.truncated ? ' · ' + t('Result truncated') : '')
     : partial
-      ? 'Waiting for query rows…'
+      ? t('Waiting for query rows…')
       : elapsed !== null
-        ? elapsed + ' ms'
+        ? t('{ms} ms', { ms: number(elapsed) })
         : ''
   if (!status) return null
   return (
     <QueryResultUI
+      resultLabel={t('Query result')}
       status={status}
       gridSlot={
         result ? (
@@ -25,7 +27,9 @@ export function QueryResultConnector({ result, partial, elapsed }: Props) {
               <thead>
                 <tr>
                   {result.columns.map((name, index) => (
-                    <th key={index}>{name}</th>
+                    <th key={index} scope="col">
+                      {catalog ? t(name) : name}
+                    </th>
                   ))}
                 </tr>
               </thead>

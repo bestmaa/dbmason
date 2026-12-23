@@ -1,3 +1,4 @@
+import { useLocale } from '../../capabilities/locale/useLocale'
 import type { RefCallback } from 'react'
 import { QueryTargetUI } from './QueryTarget.ui'
 type Target = { database: string; user: string; host: string }
@@ -21,12 +22,13 @@ export function QueryTargetConnector({
   confirm,
   attachPassword,
 }: Props) {
+  const { t } = useLocale()
   return (
     <QueryTargetUI
       fieldsSlot={
         <div className="read-pair">
           <label>
-            Database
+            {t('Database')}
             <input
               name="database"
               value={target.database}
@@ -36,7 +38,7 @@ export function QueryTargetConnector({
             />
           </label>
           <label>
-            Database login
+            {t('Database login')}
             <input
               name="user"
               value={target.user}
@@ -47,7 +49,7 @@ export function QueryTargetConnector({
           </label>
           {mysql && (
             <label>
-              Account host
+              {t('Account host')}
               <input
                 name="host"
                 value={target.host}
@@ -62,17 +64,17 @@ export function QueryTargetConnector({
       actionsSlot={
         <div className="query-actions">
           <button type="button" disabled={!canConfirm} onClick={confirm}>
-            Use target
+            {t('Use target')}
           </button>
           <span>
-            {confirmed ? 'Selected target · ' : ''}
+            {confirmed ? t('Selected target ·') + ' ' : ''}
             {label}
           </span>
         </div>
       }
       passwordSlot={
         <label>
-          Temporary password
+          {t('Temporary password')}
           <input
             ref={attachPassword}
             name="password"

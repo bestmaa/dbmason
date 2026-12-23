@@ -31,10 +31,6 @@ export function describeTarget(target: LibraryTarget) {
   )
 }
 
-export function dateText(seconds: number) {
-  return new Date(seconds * 1000).toLocaleString()
-}
-
 export function retentionDefault(item: LibraryMetadata | undefined) {
   return item?.expiresAt == null
     ? ''

@@ -6,7 +6,7 @@ import type {
   LibraryListing,
   LibraryMetadata,
 } from '../../capabilities/query-library/queryLibrary.api'
-import { describeTarget, dateText, libraryFailure, retentionDefault } from './queryLibrary.logic'
+import { describeTarget, libraryFailure, retentionDefault } from './queryLibrary.logic'
 import type { LibraryContext } from './queryLibrary.types'
 
 export function useQueryLibrary(context: LibraryContext) {
@@ -158,7 +158,6 @@ export function useQueryLibrary(context: LibraryContext) {
     clearHistory,
     setHistory,
     describeTarget,
-    dateText,
     retentionDefault,
   }
 }

@@ -8,8 +8,8 @@ export type ExportReview = {
   target: string
   sources: string[]
   fields: string[]
-  filters: string[]
-  scope: string[]
+  filters: { field: string; operator: string; values: string[] }[]
+  scope: { message: string; values?: Record<string, string | number> }[]
   defaultRows: number
   maxRows: number
   body: (format: ExportFormat, maxRows: number, maxBytes: number, password: string) => string

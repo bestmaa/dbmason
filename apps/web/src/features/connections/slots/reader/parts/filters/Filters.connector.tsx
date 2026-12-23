@@ -1,9 +1,11 @@
+import { useLocale } from '../../../../../../shared/capabilities/locale/useLocale'
 import { FiltersUI } from './Filters.ui'
 import { labels, options, useFilters } from './useFilters'
 import type { Props } from './useFilters'
 type Editor = ReturnType<typeof useFilters>
 
 function Conditions({ editor: e }: { editor: Editor }) {
+  const { t } = useLocale()
   return (
     <>
       {e.filters.map((filter, i) => {
@@ -14,7 +16,7 @@ function Conditions({ editor: e }: { editor: Editor }) {
         return (
           <div className="filter-row" key={i}>
             <label>
-              Filter {i + 1}
+              {t('Filter')} {i + 1}
               <select
                 name="criteria"
                 value={filter.field}
@@ -28,7 +30,7 @@ function Conditions({ editor: e }: { editor: Editor }) {
               </select>
             </label>
             <label>
-              Operator {i + 1}
+              {t('Operator')} {i + 1}
               <select
                 name="criteria"
                 value={filter.op}
@@ -36,14 +38,14 @@ function Conditions({ editor: e }: { editor: Editor }) {
               >
                 {options(field.kind).map((op) => (
                   <option value={op} key={op}>
-                    {labels[op]}
+                    {t(labels[op])}
                   </option>
                 ))}
               </select>
             </label>
             {filter.values.map((value, j) => (
               <label key={j}>
-                {j ? 'Through' : 'Value'} {i + 1}
+                {j ? t('Through') : t('Value')} {i + 1}
                 <input
                   name="criteria"
                   type={day ? 'date' : 'text'}
@@ -58,8 +60,8 @@ function Conditions({ editor: e }: { editor: Editor }) {
                       : field.kind === 'number'
                         ? '0.00'
                         : filter.op === 'contains'
-                          ? 'Text'
-                          : 'Empty string'
+                          ? t('Text')
+                          : t('Empty string')
                   }
                   onChange={(event) => {
                     const values = filter.values.slice()
@@ -69,8 +71,12 @@ function Conditions({ editor: e }: { editor: Editor }) {
                 />
               </label>
             ))}
-            <button type="button" aria-label={'Remove filter ' + (i + 1)} onClick={() => e.drop(i)}>
-              Remove
+            <button
+              type="button"
+              aria-label={t('Remove filter {n}', { n: i + 1 })}
+              onClick={() => e.drop(i)}
+            >
+              {t('Remove')}
             </button>
           </div>
         )
@@ -79,12 +85,13 @@ function Conditions({ editor: e }: { editor: Editor }) {
   )
 }
 function Sorting({ editor: e }: { editor: Editor }) {
+  const { t } = useLocale()
   return (
     <>
       {e.sort.map((sort, i) => (
         <div className="filter-row" key={i}>
           <label>
-            Sort {i + 1}
+            {t('Sort')} {i + 1}
             <select
               name="criteria"
               value={sort.field}
@@ -98,7 +105,7 @@ function Sorting({ editor: e }: { editor: Editor }) {
             </select>
           </label>
           <label>
-            Direction {i + 1}
+            {t('Direction')} {i + 1}
             <select
               name="criteria"
               value={sort.direction}
@@ -106,12 +113,16 @@ function Sorting({ editor: e }: { editor: Editor }) {
                 e.changeSort(i, sort.field, event.currentTarget.value === 'desc' ? 'desc' : 'asc')
               }
             >
-              <option value="asc">Ascending</option>
-              <option value="desc">Descending</option>
+              <option value="asc">{t('Ascending')}</option>
+              <option value="desc">{t('Descending')}</option>
             </select>
           </label>
-          <button type="button" aria-label={'Remove sort ' + (i + 1)} onClick={() => e.unsort(i)}>
-            Remove
+          <button
+            type="button"
+            aria-label={t('Remove sort {n}', { n: i + 1 })}
+            onClick={() => e.unsort(i)}
+          >
+            {t('Remove')}
           </button>
         </div>
       ))}
@@ -119,35 +130,39 @@ function Sorting({ editor: e }: { editor: Editor }) {
   )
 }
 export function FiltersConnector(props: Props) {
+  const { t } = useLocale()
   const e = useFilters(props)
   return (
     <details className="read-filters">
       <summary>
-        Filter and sort{' '}
+        {t('Filter and sort')}{' '}
         <span>
-          {e.filters.length} of 6 filters · {e.sort.length} of 3 sorts
+          {e.filters.length} {t('of 6 filters ·')} {e.sort.length} {t('of 3 sorts')}
         </span>
       </summary>
       <FiltersUI
+        filterHint={t(
+          'Match every condition. Dates and timestamps use UTC. Ranges include both ends.',
+        )}
         conditionsSlot={<Conditions editor={e} />}
         sortsSlot={<Sorting editor={e} />}
         actionsSlot={
           <div className="filter-actions">
             <button type="button" disabled={e.filters.length >= 6} onClick={e.add}>
-              Add filter
+              {t('Add filter')}
             </button>
             <button
               type="button"
               disabled={e.sort.length >= 3 || !e.available().length}
               onClick={e.sortBy}
             >
-              Add sort
+              {t('Add sort')}
             </button>
             <button type="button" disabled={!e.filters.length && !e.sort.length} onClick={e.clear}>
-              Clear all
+              {t('Clear all')}
             </button>
             <button name="step" value="page-apply">
-              Apply filters
+              {t('Apply filters')}
             </button>
           </div>
         }

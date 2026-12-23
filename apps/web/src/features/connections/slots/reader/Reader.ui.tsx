@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
 export interface ReaderUIProps {
+  readOnlyLabel: string
+  safetyHint: string
+  backLabel: string
   engine: string
   hint: string
   formSlot: ReactNode
@@ -10,14 +13,16 @@ export interface ReaderUIProps {
 export function ReaderUI(props: ReaderUIProps) {
   return (
     <section className="reader">
-      <p className="eyebrow">{props.engine} · Read only</p>
+      <p className="eyebrow">
+        {props.engine} {props.readOnlyLabel}
+      </p>
       <p>{props.hint}</p>
-      <p>Use a restricted login. Page reads clear the password. Record checks ask separately.</p>
+      <p>{props.safetyHint}</p>
       {props.formSlot}
       <p role="alert">{props.message}</p>
       {props.resultSlot}
       <button type="button" onClick={props.onBack}>
-        Back to connection
+        {props.backLabel}
       </button>
     </section>
   )

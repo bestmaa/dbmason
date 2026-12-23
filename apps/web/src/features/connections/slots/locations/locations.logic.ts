@@ -7,7 +7,6 @@ export { requestLocations }
 export type Entry = {
   item: LocationItem
   row: Saved
-  name: string
   engine: string
   environment: string
   critical: boolean
@@ -26,7 +25,6 @@ export function entries(items: LocationItem[], rows: Saved[]): Entry[] {
       {
         item,
         row,
-        name: [row.name, item.database, engineLabel(row), label(row.environment)].join(' · '),
         engine: engineLabel(row),
         environment: label(row.environment),
         critical: row.environment === 'production' || row.environment === 'unknown',

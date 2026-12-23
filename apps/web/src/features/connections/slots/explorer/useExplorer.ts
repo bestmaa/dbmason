@@ -1,19 +1,26 @@
 import { useState } from 'react'
 import type { Saved } from '../../connections.logic'
 import { engineLabel, label, pages, type Access, type Page } from '../../connections.logic'
+import type { Translate } from '../../../../shared/capabilities/locale/locale.types'
 type Node = { key: string; row: Saved; page?: Page; name: string }
-export function useExplorer(rows: Saved[], access: Access, selected?: Saved) {
+export function useExplorer(
+  rows: Saved[],
+  access: Access,
+  selected: Saved | undefined,
+  t: Translate,
+) {
   const [search, update] = useState('')
   const [focus, setFocus] = useState('')
   const [expanded, expand] = useState('')
   const nodes: Node[] = []
   for (const row of rows) {
-    const text = [row.name, engineLabel(row), label(row.environment)].join(' ').toLowerCase()
+    const environment = label(row.environment)
+    const text = [row.name, engineLabel(row), environment, t(environment)].join(' ').toLowerCase()
     if (!text.includes(search.trim().toLowerCase())) continue
     nodes.push({ key: row.id, row, name: row.name })
     if (expanded === row.id) {
       for (const [page, name] of pages(row, access))
-        nodes.push({ key: row.id + '/' + page, row, page, name })
+        nodes.push({ key: row.id + '/' + page, row, page, name: t(name) })
     }
   }
   const current =

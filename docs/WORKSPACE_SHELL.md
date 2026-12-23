@@ -54,6 +54,23 @@ pending when the list was cleared cannot repopulate it. Locations hold only
 database references and timestamps. They contain no query text, results,
 remote login or credentials.
 
+## Language and narrow navigation
+
+Use **Language / भाषा** to switch between English and Hindi. The browser
+remembers the display preference. Switching languages keeps the selected
+server, database, account and in-progress filter or query text in place.
+Permission explanations, environment labels, confirmations, errors and
+display-only statistics use the selected language. Database identifiers,
+server-supplied role names, SQL and raw cell values keep their exact values.
+Dates in workspace actions and filters retain the API's UTC semantics and
+numeric filters continue to use their original typed values.
+
+On narrow screens, **Open navigation** opens the saved-server drawer. The
+drawer supports keyboard navigation, includes the server selector and private
+locations, and restores focus to its opener when closed with Escape or the
+close button. The workspace retains accessible table headers, explicit
+environment text, and controls that do not rely on color.
+
 ## Environment labels
 
 Owners and administrators can expand **Environment configuration** on

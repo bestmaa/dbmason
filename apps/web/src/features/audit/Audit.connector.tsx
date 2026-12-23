@@ -1,9 +1,35 @@
+import { useLocale } from '../../shared/capabilities/locale/useLocale'
 import { AuditUI } from './Audit.ui'
 import { useAudit } from './useAudit'
 export function AuditConnector({ onBack }: { onBack: () => void }) {
+  const { locale, t, number, date } = useLocale()
   const { missing, page, error, load } = useAudit()
+  const time = (value: string | null) => {
+    if (!value) return t('Time unavailable')
+    const formatted =
+      locale === 'en'
+        ? value
+        : date(value, { dateStyle: 'medium', timeStyle: 'medium', hourCycle: 'h23' })
+    return `${formatted} UTC`
+  }
+  const duration = (value: number) =>
+    t('{duration} ms', {
+      duration:
+        locale === 'en'
+          ? value.toFixed(1)
+          : number(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+    })
   return (
     <AuditUI
+      readOnlyCaption={t('Read only')}
+      accountLabel={t('My account')}
+      title={t('Audit trail')}
+      allLabel={t('All events')}
+      missingLabel={t('Missing completion')}
+      refreshLabel={t('Refresh latest')}
+      explanation={t(
+        'A missing completion can mean work is still running. Check the live server and match the request and plan before making another change.',
+      )}
       onBack={onBack}
       onRefresh={() => load(missing)}
       onAll={() => load(false)}
@@ -13,52 +39,58 @@ export function AuditConnector({ onBack }: { onBack: () => void }) {
       eventsSlot={
         <>
           {error ? (
-            <p role="alert">Audit unavailable. Check your session and review permissions.</p>
+            <p role="alert">{t('Audit unavailable. Check your session and review permissions.')}</p>
           ) : !page ? (
-            <p role="status">Loading events…</p>
+            <p role="status">{t('Loading events…')}</p>
           ) : (
             <>
-              {page.events.length === 0 && <p role="status">No matching events.</p>}
+              {page.events.length === 0 && <p role="status">{t('No matching events.')}</p>}
               {page.events.map((event) => (
                 <details key={event.id}>
                   <summary>
-                    <strong>{event.action}</strong> · {event.engine} ·{' '}
-                    {event.at ? event.at + ' UTC' : 'Time unavailable'} ·{' '}
-                    {event.actorId ? 'User ' + event.actorId : 'Unauthenticated'}
+                    <strong>{event.action}</strong> · {event.engine} · {time(event.at)} ·{' '}
+                    {event.actorId ? t('User {id}', { id: event.actorId }) : t('Unauthenticated')}
                     <span
                       className={event.missing || event.outcome === 'failed' ? 'attention' : ''}
                     >
-                      {event.missing ? 'Missing completion' : (event.reason ?? event.outcome)}
+                      {t(event.missing ? 'Missing completion' : (event.reason ?? event.outcome))}
                     </span>
                   </summary>
                   <div>
                     <p>
-                      Request <code>{event.requestId}</code>
+                      {t('Request')} <code>{event.requestId}</code>
                     </p>
-                    {event.connectionId !== null && <p>Connection {event.connectionId}</p>}
+                    {event.connectionId !== null && (
+                      <p>{t('Connection {id}', { id: event.connectionId })}</p>
+                    )}
                     <p>
-                      Target <code>{event.target}</code>
+                      {t('Target')} <code>{event.target}</code>
                     </p>
                     {event.plan && (
                       <p>
-                        Plan <code>{event.plan}</code>
+                        {t('Plan')} <code>{event.plan}</code>
                       </p>
                     )}
                     <p>
-                      {event.outcome}
-                      {event.durationMs !== null ? ' · ' + event.durationMs.toFixed(1) + ' ms' : ''}
+                      {t(event.outcome)}
+                      {event.durationMs !== null ? ' · ' + duration(event.durationMs) : ''}
                     </p>
                     {event.export && (
                       <p>
-                        {event.export.rows} rows · {event.export.bytes} bytes
-                        {event.export.truncated ? ' · Limited export' : ''}
+                        {t('{rows} rows · {bytes} bytes', {
+                          rows: number(event.export.rows, { useGrouping: locale === 'hi' }),
+                          bytes: number(event.export.bytes, { useGrouping: locale === 'hi' }),
+                        })}
+                        {event.export.truncated ? ` · ${t('Limited export')}` : ''}
                       </p>
                     )}
                   </div>
                 </details>
               ))}
               {page.more && (
-                <button onClick={() => load(missing, page?.events.at(-1)?.id)}>Older events</button>
+                <button onClick={() => load(missing, page?.events.at(-1)?.id)}>
+                  {t('Older events')}
+                </button>
               )}
             </>
           )}

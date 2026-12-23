@@ -15,7 +15,9 @@ export function useRecord({ record, actor, close, invalidate }: Props) {
   const [ready, setReady] = useState(false)
   const [json, setJson] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState<string | { name: string; values: Record<string, string> }>(
+    '',
+  )
   function stop() {
     current.current?.abort()
     current.current = null

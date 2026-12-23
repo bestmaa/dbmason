@@ -26,15 +26,25 @@ function reviewRows(source: Source, scope: Scope, data: ReadResult): ExportRevie
       (scope.host ? '@' + scope.host : ''),
     sources: [page.schema + '.' + page.table],
     fields: data.columns,
-    filters: criteria.filters.map((filter) =>
-      [nameFor(filter.field), filter.op, ...filter.values].join(' '),
-    ),
+    filters: criteria.filters.map((filter) => ({
+      field: nameFor(filter.field),
+      operator: filter.op,
+      values: filter.values,
+    })),
     scope: [
       criteria.sort.length
-        ? 'Order: ' +
-          criteria.sort.map((sort) => nameFor(sort.field) + ' ' + sort.direction).join(', ')
-        : 'Current page order',
-      criteria.after.length ? 'Current page cursor retained' : 'Offset ' + page.offset,
+        ? {
+            message: 'Order: {order}',
+            values: {
+              order: criteria.sort
+                .map((sort) => nameFor(sort.field) + ' ' + sort.direction)
+                .join(', '),
+            },
+          }
+        : { message: 'Current page order' },
+      criteria.after.length
+        ? { message: 'Current page cursor retained' }
+        : { message: 'Offset {offset}', values: { offset: page.offset } },
     ],
     defaultRows: page.limit,
     maxRows: 200,

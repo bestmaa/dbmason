@@ -1,10 +1,13 @@
 import { TemplatesUI } from './Templates.ui'
 import type { TemplateState as State } from '../../Connections.connector'
+import { useLocale } from '../../../../shared/capabilities/locale/useLocale'
 export function TemplatesConnector({ state }: { state: State }) {
+  const { t } = useLocale()
   const { row, names, copy, show, clearPassword } = state
   if (!row?.target) return null
   return (
     <TemplatesUI
+      title={t('Build a login URL')}
       formSlot={
         <form
           onSubmit={(event) => {
@@ -17,7 +20,7 @@ export function TemplatesConnector({ state }: { state: State }) {
           }}
         >
           <label>
-            Standard login
+            {t('Standard login')}
             <select name="principal">
               {names.map((name) => (
                 <option key={name}>{name}</option>
@@ -25,27 +28,29 @@ export function TemplatesConnector({ state }: { state: State }) {
             </select>
           </label>
           <label>
-            Database
+            {t('Database')}
             <input name="database" required defaultValue={row.target.database} />
           </label>
           <label>
-            Destination
+            {t('Destination')}
             <select name="destination">
               <option value="internal">
-                Internal · {row.target.host}:{row.target.port}
+                {t('Internal')} · {row.target.host}:{row.target.port}
               </option>
               {row.external && (
                 <option value="external">
-                  External · {row.external.host}:{row.external.port}
+                  {t('External')} · {row.external.host}:{row.external.port}
                 </option>
               )}
             </select>
           </label>
           <label>
-            Login password
+            {t('Login password')}
             <input type="password" name="password" autoComplete="off" required />
           </label>
-          <p>The password stays in this browser. A complete URL puts it on your clipboard.</p>
+          <p>
+            {t('The password stays in this browser. A complete URL puts it on your clipboard.')}
+          </p>
           <div className="server-actions">
             <button
               type="button"
@@ -53,11 +58,11 @@ export function TemplatesConnector({ state }: { state: State }) {
                 if (event.currentTarget.form) void copy(event.currentTarget.form, true)
               }}
             >
-              Copy template
+              {t('Copy template')}
             </button>
-            <button type="submit">Copy URL once</button>
+            <button type="submit">{t('Copy URL once')}</button>
             <button type="button" onClick={() => show(row)}>
-              Close
+              {t('Close')}
             </button>
           </div>
         </form>
