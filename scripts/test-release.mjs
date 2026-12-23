@@ -1,3 +1,4 @@
+import { createInterface } from 'node:readline'
 import { fork } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
@@ -17,7 +18,16 @@ async function check(name) {
   console.log('Upgrade from ' + name)
   const child = fork('scripts/test-catalog.mjs', [name], {
     env: { ...process.env, CONNECTION_ENCRYPTION_KEY: randomBytes(32).toString('hex') },
-    stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
+    stdio: ['ignore', 'ignore', 'pipe', 'ipc'],
+  })
+  // Keep database values and credentials out of reports, even on assertion failures.
+  const locations = new Set()
+  const frames = createInterface({ input: child.stderr })
+  frames.on('line', (line) => {
+    const frame = line.match(
+      /^\s+at .+\/tests\/(workspace|connections|mysql|postgres)\/([a-zA-Z]+)\.mjs:(\d{1,4}):\d+\)?$/,
+    )
+    if (frame && locations.size < 4) locations.add(frame[1] + '/' + frame[2] + '.mjs:' + frame[3])
   })
   child.on('message', (id) => {
     if (id === 'cleanup' && next < required.length - 1) {
@@ -33,6 +43,7 @@ async function check(name) {
   })
   const [code] = await once(child, 'close')
   if (valid && code === 0 && next === required.length) return true
+  for (const frame of locations) console.error('Test location · ' + frame)
   const status = next === 0 || !valid || code === 0 || code === null ? 'Blocked' : 'Failed'
   console.error(status + ' · ' + (stages[required[next]] ?? 'process exit'))
   for (const id of required.slice(next + 1)) {

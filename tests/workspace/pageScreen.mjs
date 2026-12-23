@@ -1,3 +1,4 @@
+import { delayedRead } from './delayed.mjs'
 import assert from 'node:assert/strict'
 import { redacted } from '../identity/fixture.mjs'
 
@@ -14,9 +15,7 @@ export async function pageScreen({ page, field, button, choose }, fixtures) {
     const grid = page.locator('.windowed')
     const read = async (name = 'Run read') => {
       await field('Temporary password').fill(password)
-      const completed = page.waitForResponse(match)
-      await button(name).click()
-      const response = await completed
+      const [response] = await Promise.all([page.waitForResponse(match), button(name).click()])
       assert.equal(response.status(), 200, engine + ' ' + name)
       redacted(await response.text())
       await button('Cancel read').waitFor({ state: 'hidden' })
@@ -122,43 +121,23 @@ export async function pageScreen({ page, field, button, choose }, fixtures) {
 
 async function stale({ page, field, button, grid, match, password }) {
   for (const switchLogin of [false, true]) {
-    let release
-    const held = new Promise((resolve) => {
-      release = resolve
-    })
-    let intercepted
-    const sent = new Promise((resolve) => {
-      intercepted = resolve
-    })
-    await page.route(
-      match,
-      async (route) => {
-        intercepted()
-        await held
-        await route.fulfill({
-          json: {
-            columns: ['id'],
-            rows: [['obsolete']],
-            truncated: false,
-            page: { key: 'id', more: false, clipped: [], choices: ['id'] },
-          },
-        })
-      },
-      { times: 1 },
-    )
     await field('Temporary password').fill(password)
-    const stopped = page.waitForEvent('requestfailed', (r) => r.url().endsWith('/read'))
-    await button('Refresh page').click()
-    await sent
-    assert.equal(await grid.count(), 0)
-    if (switchLogin) await field('Database login').fill('new_login')
-    else {
-      await field('Temporary password').fill(password)
-      await button('Refresh page').click()
-      await grid.getByText('entry_1', { exact: true }).waitFor()
+    const start = () => button('Refresh page').click()
+    const replace = async () => {
+      assert.equal(await grid.count(), 0)
+      if (switchLogin) await field('Database login').fill('new_login')
+      else {
+        await field('Temporary password').fill(password)
+        await button('Refresh page').click()
+        await grid.getByText('entry_1', { exact: true }).waitFor()
+      }
     }
-    release()
-    await stopped
+    await delayedRead(page, match, start, replace, {
+      columns: ['id'],
+      rows: [['obsolete']],
+      truncated: false,
+      page: { key: 'id', more: false, clipped: [], choices: ['id'] },
+    })
     assert.equal(await page.getByText('obsolete').count(), 0)
   }
   assert.equal(await grid.count(), 0)

@@ -12,9 +12,10 @@ export async function readScreen({ page, field, button, choose }, fixtures) {
     const mode = page.getByRole('combobox', { name: 'Read mode' })
     const read = async (expected = 200) => {
       await field('Temporary password').fill(password)
-      const response = page.waitForResponse((r) => r.url().endsWith('/' + engine + '/read'))
-      await button('Run read').click()
-      const payload = await response
+      const [payload] = await Promise.all([
+        page.waitForResponse((r) => r.url().endsWith('/' + engine + '/read')),
+        button('Run read').click(),
+      ])
       assert.equal(payload.status(), expected)
       assert.equal(payload.headers()['cache-control'], 'no-store')
       if (expected === 200) {

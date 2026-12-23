@@ -1,3 +1,4 @@
+import { delayedRead } from './delayed.mjs'
 import assert from 'node:assert/strict'
 import { redacted } from '../identity/fixture.mjs'
 import { hideSchema } from '../postgres/explorer.mjs'
@@ -13,9 +14,10 @@ export async function treeScreen({ page, button, field, choose }, fixture) {
   if (!pg) await field('Account host').fill('%')
   const step = async (name) => {
     await field('Temporary password').fill(password)
-    const done = page.waitForResponse((r) => r.url().endsWith('/' + engine + '/read'))
-    await button(name).click()
-    const response = await done
+    const [response] = await Promise.all([
+      page.waitForResponse((r) => r.url().endsWith('/' + engine + '/read')),
+      button(name).click(),
+    ])
     assert.equal(response.status(), 200, engine + ' ' + name)
     await button('Cancel read').waitFor({ state: 'hidden' })
     assert.equal(await field('Temporary password').inputValue(), '')
@@ -60,30 +62,17 @@ export async function treeScreen({ page, button, field, choose }, fixture) {
     assert.equal(await page.locator('.read-grid').count(), 0)
   }
   const url = '**/workspace/' + engine + '/read'
-  let release
-  const hold = new Promise((resolve) => {
-    release = resolve
-  })
-  await page.route(url, async (route) => {
-    await hold
-    await route.fulfill({
-      json: { columns: ['name', 'kind'], rows: [['late_result', 'database']], truncated: false },
-    })
-  })
   await field('Temporary password').fill(password)
-  const sent = page.waitForRequest(url)
-  const cancelled = page.waitForEvent('requestfailed', (req) =>
-    req.url().endsWith('/' + engine + '/read'),
-  )
-  await page
-    .locator('.object-browser')
-    .getByRole('button', { name: pg ? 'Load databases' : 'Refresh', exact: true })
-    .click()
-  await sent
-  await choose(pg ? 'mysql' : 'postgresql')
-  release()
-  await cancelled
-  await page.unroute(url)
+  const start = () =>
+    page
+      .locator('.object-browser')
+      .getByRole('button', { name: pg ? 'Load databases' : 'Refresh', exact: true })
+      .click()
+  await delayedRead(page, url, start, () => choose(pg ? 'mysql' : 'postgresql'), {
+    columns: ['name', 'kind'],
+    rows: [['late_result', 'database']],
+    truncated: false,
+  })
   assert.equal(await page.locator('.object-browser,.read-grid').count(), 0)
   assert.ok(!(await page.locator('main').innerText()).includes('late_result'))
   console.log(

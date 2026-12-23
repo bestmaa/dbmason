@@ -55,9 +55,11 @@ export async function searchScreen({ page, field, button, choose }, fixtures) {
     assert.deepEqual(sorted.rows[0].slice(0, 3), ['2', '3', 'run'])
     assert.deepEqual(sorted.search.order, ['score DESC', 'team ASC', 'seq ASC'])
     await page.getByText(/Next by cursor/).waitFor()
-    const sent = page.waitForRequest('**/workspace/' + engine + '/read')
-    const last = await read('Next page')
-    const op = (await sent).postDataJSON().operation
+    const [sent, last] = await Promise.all([
+      page.waitForRequest('**/workspace/' + engine + '/read'),
+      read('Next page'),
+    ])
+    const op = sent.postDataJSON().operation
     assert.deepEqual(op.criteria.after, sorted.search.after)
     assert.ok(op.criteria.after.length === 3)
     assert.deepEqual(last.rows[0].slice(0, 3), ['1', '2', 'run'])
