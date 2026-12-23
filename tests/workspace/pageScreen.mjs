@@ -126,9 +126,14 @@ async function stale({ page, field, button, grid, match, password }) {
     const held = new Promise((resolve) => {
       release = resolve
     })
+    let intercepted
+    const sent = new Promise((resolve) => {
+      intercepted = resolve
+    })
     await page.route(
       match,
       async (route) => {
+        intercepted()
         await held
         await route.fulfill({
           json: {
@@ -142,7 +147,6 @@ async function stale({ page, field, button, grid, match, password }) {
       { times: 1 },
     )
     await field('Temporary password').fill(password)
-    const sent = page.waitForRequest(match)
     const stopped = page.waitForEvent('requestfailed', (r) => r.url().endsWith('/read'))
     await button('Refresh page').click()
     await sent

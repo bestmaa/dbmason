@@ -3,6 +3,7 @@ impl Plan {
     pub(super) fn new(schema: String, table: String) -> Self {
         Self {
             window: Window::Legacy,
+            criteria: None,
             schema,
             table,
             columns: vec![],

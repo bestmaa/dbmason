@@ -4,6 +4,7 @@ use super::{Explore, window};
 pub enum Operation {
     Catalog {},
     Page(window::Page),
+    Search { page: window::Page, criteria: super::super::browse::Criteria },
     Cell(window::Cell),
     Explore(Explore),
     Structure { schema: String, table: String },

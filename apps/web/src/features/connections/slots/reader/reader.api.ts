@@ -45,6 +45,44 @@ export const ReadRequestSchema = z.strictObject({
       value: z.string(),
       start: z.number().int().min(0).max(98304),
     }),
+    z.strictObject({
+      kind: z.enum(['search']),
+      page: z.strictObject({
+        schema: z.string(),
+        table: z.string(),
+        limit: z.number().int().min(1).max(200),
+        offset: z.number().int().min(0).max(100000),
+        columns: z.array(z.string().max(32)).max(32),
+        describe: z.boolean(),
+      }),
+      criteria: z.strictObject({
+        filters: z
+          .array(
+            z.strictObject({
+              field: z.string().max(32),
+              op: z.enum([
+                'eq',
+                'ne',
+                'lt',
+                'lte',
+                'gt',
+                'gte',
+                'between',
+                'contains',
+                'isNull',
+                'notNull',
+                'day',
+              ]),
+              values: z.array(z.string().max(256)).max(2),
+            }),
+          )
+          .max(6),
+        sort: z
+          .array(z.strictObject({ field: z.string().max(32), direction: z.enum(['asc', 'desc']) }))
+          .max(3),
+        after: z.array(z.string().nullable()).max(7),
+      }),
+    }),
   ]),
 })
 export type ReadRequest = z.infer<typeof ReadRequestSchema>
@@ -63,6 +101,31 @@ export const ReadResultSchema = z.union([
       clipped: z.array(z.number().int().min(0).max(6399)).max(6400),
       key: z.string().nullable(),
       choices: z.array(z.string()).max(512),
+    }),
+  }),
+  z.strictObject({
+    columns: z.array(z.string()).max(32),
+    rows: z.array(z.array(z.string().nullable()).max(32)).max(500),
+    truncated: z.boolean(),
+    page: z.strictObject({
+      more: z.boolean(),
+      clipped: z.array(z.number().int().min(0).max(6399)).max(6400),
+      key: z.string().nullable(),
+      choices: z.array(z.string()).max(512),
+    }),
+    search: z.strictObject({
+      fields: z
+        .array(
+          z.strictObject({
+            id: z.string().max(32),
+            name: z.string(),
+            kind: z.enum(['text', 'number', 'date', 'instant', 'other']),
+          }),
+        )
+        .max(512),
+      stable: z.boolean(),
+      order: z.array(z.string()).max(7),
+      after: z.array(z.string().nullable()).max(7),
     }),
   }),
 ])

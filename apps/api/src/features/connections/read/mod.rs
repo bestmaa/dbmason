@@ -1,4 +1,5 @@
 mod audit;
+pub(super) mod browse;
 mod dispatch;
 mod input;
 mod output;

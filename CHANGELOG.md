@@ -7,6 +7,9 @@ All notable changes to DBMason are recorded here. The project follows
 
 ### Changed
 
+- Filter and sort approved fields on the database server. The grid uses
+  UTC dates, appends visible primary key columns to break ties and warns
+  when order can change. See [filter and sort](docs/RESTRICTED_READS.md#filter-and-sort).
 - Browse approved tables and views in pages of 50 rows by default. Choose
   columns, resize them and inspect bounded text segments when a supported
   primary key is visible. See the [reader guide](docs/RESTRICTED_READS.md#browse-rows).

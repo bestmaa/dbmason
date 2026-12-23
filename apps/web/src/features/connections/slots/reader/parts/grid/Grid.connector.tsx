@@ -190,8 +190,14 @@ function Pager({ data, cursor }: Props) {
       {data.page.clipped.length > 0 && (
         <p>Preview cells stop at 1,024 characters. Select a cell to inspect it.</p>
       )}
-      {!data.page.key && (
-        <small>No visible integer primary key. Row order can change between pages.</small>
+      {'search' in data && data.search.order.length > 0 && (
+        <small className="read-order">
+          Order · <bdi>{data.search.order.join(', ')}</bdi> · NULL last
+          {data.page.more && (data.search.after.length ? ' · Next by cursor' : ' · Next by offset')}
+        </small>
+      )}
+      {('search' in data ? !data.search.stable : !data.page.key) && (
+        <small>No complete supported primary key. Row order can change between pages.</small>
       )}
     </>
   )

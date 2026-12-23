@@ -11,6 +11,7 @@ import { permissionsScreen } from '../postgres/permissionsScreen.mjs'
 import { workspaceShell } from '../workspace/shell.mjs'
 import { auditScreen } from './audit.mjs'
 import { pageScreen } from '../workspace/pageScreen.mjs'
+import { searchScreen } from '../workspace/searchScreen.mjs'
 import { readScreen } from '../workspace/browser.mjs'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
@@ -156,6 +157,7 @@ export async function screens(browser, fixtures, db, file) {
     if (id === 3) {
       await readScreen(role, fixtures)
       await pageScreen(role, fixtures)
+      await searchScreen(role, fixtures)
     }
     if (id === 3) await actionScreen(role, fixtures)
     await matrixScreen(role, fixtures, id === 4)

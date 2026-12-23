@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { firstPage, advance } from './reader.logic'
+import { firstPage, advance, restart } from './reader.logic'
 import { run, failure, navigate, root, level } from './reader.logic'
-import type { ReadResult, Mode, Source } from './reader.logic'
+import type { ReadResult, Mode, Source, Criteria } from './reader.logic'
 export function useReader(source: Source, initial: Mode, identify: (value: string) => void) {
+  const [offset, setOffset] = useState('0')
   const [cursor, setCursor] = useState(firstPage)
   const [mode, setMode] = useState<Mode>(initial)
   const [branch, setBranch] = useState(root)
@@ -17,6 +18,7 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
     [],
   )
   function clear() {
+    setOffset('0')
     setCursor(firstPage)
     setBranch(root)
     active.current?.abort()
@@ -31,25 +33,25 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
     setMessage('')
     setBranch({ ...root, path: branch.path, search: text })
   }
+  function revise(criteria: Criteria) {
+    setOffset('0')
+    setMessage('')
+    setCursor(restart(cursor, criteria))
+    setResult(undefined)
+  }
   function reset(form: HTMLFormElement, field: string) {
-    if (field === 'pick' || field === 'password' || field === 'search') return
+    if (field === 'criteria' || field === 'pick' || field === 'password' || field === 'search')
+      return
     if (field === 'limit' || field === 'offset') {
       active.current?.abort()
       active.current = null
       setBusy(false)
       setResult(undefined)
       const limit = form.querySelector<HTMLInputElement>('[name=limit]')
-      setCursor({ ...firstPage, limit: Number(limit?.value ?? 50), columns: cursor.columns })
+      setCursor({ ...restart(cursor), limit: Number(limit?.value ?? 50) })
       setMessage('')
-      if (field === 'limit') {
-        const offset = form.querySelector<HTMLInputElement>('[name=offset]')
-        if (offset) offset.value = '0'
-      }
+      if (field === 'limit') setOffset('0')
       return
-    }
-    if (['user', 'database', 'host', 'mode', 'table', 'schema'].includes(field)) {
-      const offset = form.querySelector<HTMLInputElement>('[name=offset]')
-      if (offset) offset.value = '0'
     }
     clear()
     if (['user', 'database', 'host', 'mode'].includes(field)) {
@@ -77,8 +79,7 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
     const move = advance(cursor, result, fields, step)
     const password = form.querySelector<HTMLInputElement>('input[name=password]')
     if (password) password.value = ''
-    const input = form.querySelector<HTMLInputElement>('[name=offset]')
-    if (input) input.value = String(move.offset)
+    setOffset(String(move.offset))
     setMessage('')
     setResult(undefined)
     setCursor(move)
@@ -94,9 +95,13 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
     setBusy(true)
     try {
       const data = await run(source, fields, mode, controller.signal, next, move)
-      if (!controller.signal.aborted) setResult(data)
+      if (!controller.signal.aborted) {
+        if ('search' in data) setCursor({ ...move, fields: data.search.fields })
+        setResult(data)
+      }
     } catch (error) {
       if (!controller.signal.aborted) {
+        setOffset('0')
         setBranch(root)
         setCursor(firstPage)
         identify('')
@@ -111,6 +116,9 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
     }
   }
   return {
+    offset,
+    setOffset,
+    revise,
     cursor,
     branch,
     level: level(branch.path, source.engine === 'mysql'),
@@ -128,4 +136,4 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
     },
   }
 }
-export type { ReadResult, Mode, Source } from './reader.logic'
+export type { ReadResult, Mode, Source, Criteria } from './reader.logic'

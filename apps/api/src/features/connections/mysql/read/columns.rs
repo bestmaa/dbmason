@@ -20,6 +20,9 @@ pub async fn resolve(db: &mut Db, p: &Plan) -> Result<Output> {
     visible(db, p).await?;
     let lock = format!("SELECT 1 FROM {}.{} LIMIT 0", query::quote(&p.schema), query::quote(&p.table));
     sqlx::query(AssertSqlSafe(lock)).execute(&mut *db).await.map_err(super::failure::map)?;
-    let names = visible(db, p).await?.into_iter().map(|row| row.0).collect();
-    Output::projection(p, names, super::key::single(db, p).await?)
+    let columns = visible(db, p).await?;
+    let keys = super::key::primary(db, p).await?;
+    let search = super::browse::Search::resolve(p, &columns, &keys)?;
+    let names = columns.into_iter().map(|row| row.0).collect();
+    Output::projection(p, names, super::key::single(db, p).await?, search)
 }

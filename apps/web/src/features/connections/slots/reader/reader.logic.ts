@@ -2,7 +2,7 @@ import { readWorkspace } from './reader.api'
 import type { ReadRequest, ReadResult } from './reader.api'
 export type { ReadResult } from './reader.api'
 export type Source = { name: string; id: string; revision: string; engine: 'mysql' | 'postgresql' }
-export type Mode = Exclude<ReadRequest['operation']['kind'], 'page' | 'cell'>
+export type Mode = Exclude<ReadRequest['operation']['kind'], 'page' | 'cell' | 'search'>
 export type Branch = { path: string[]; search: string; offset: number; table?: string }
 export const root: Branch = { path: [], search: '', offset: 0 }
 export function navigate(branch: Branch, action: string, data?: ReadResult): Branch {
@@ -90,15 +90,37 @@ export function failure(error: unknown) {
 type Operation = ReadRequest['operation']
 type Cell = Omit<Extract<Operation, { kind: 'cell' }>, 'kind' | 'schema' | 'table'>
 export type PageData = Extract<ReadResult, { page: unknown }>
+export type Criteria = Extract<Operation, { kind: 'search' }>['criteria']
+export type Fields = Extract<ReadResult, { search: unknown }>['search']['fields']
+type Anchor = { offset: number; after: Criteria['after'] }
 export type Cursor = {
   offset: number
   limit: number
-  previous: number[]
+  previous: Anchor[]
   columns: string[]
+  fields: Fields
+  criteria: Criteria
   cell?: Cell | undefined
 }
-export const firstPage: Cursor = { offset: 0, limit: 50, previous: [], columns: [] }
+export const empty: Criteria = { filters: [], sort: [], after: [] }
+export const firstPage: Cursor = {
+  offset: 0,
+  limit: 50,
+  previous: [],
+  columns: [],
+  fields: [],
+  criteria: empty,
+}
 
+export function restart(current: Cursor, criteria = current.criteria): Cursor {
+  return {
+    ...current,
+    offset: 0,
+    previous: [],
+    cell: undefined,
+    criteria: { ...criteria, after: [] },
+  }
+}
 export function advance(
   current: Cursor,
   data: ReadResult | undefined,
@@ -106,26 +128,38 @@ export function advance(
   step: string,
 ): Cursor {
   const limit = Number(fields.get('limit') ?? 50)
-  if (!step.startsWith('page-'))
-    return {
-      ...firstPage,
-      limit,
-      columns: step === '' ? current.columns : [],
-      offset: Number(fields.get('offset') ?? 0),
-    }
-  if (step === 'page-columns')
-    return { ...firstPage, limit, columns: fields.getAll('pick').map(String) }
+  const { offset, previous, cell, criteria } = current
+  if (!step.startsWith('page-')) {
+    const base = step === '' && fields.has('offset') ? restart(current) : firstPage
+    return { ...base, limit, offset: Number(fields.get('offset') ?? 0) }
+  }
+  if (step === 'page-columns') {
+    const picked = fields.getAll('pick').map(String)
+    const columns = picked.map((name) => current.fields.find((f) => f.name === name)?.id ?? '')
+    return { ...restart(current), limit, columns }
+  }
+  if (step === 'page-apply') return { ...restart(current), limit }
   if (step === 'page-return') return { ...current, cell: undefined }
   if (!data || !('page' in data)) return current
-  const { offset, previous, cell } = current
-  if (step === 'page-next' && data.page.more && data.rows.length)
-    return { ...current, previous: [...previous, offset], offset: offset + data.rows.length }
-  if (step === 'page-back')
+  if (step === 'page-next' && data.page.more && data.rows.length) {
+    const after = 'search' in data ? data.search.after : []
+    const history = [...previous.slice(-63), { offset, after: criteria.after }]
+    return {
+      ...current,
+      previous: history,
+      offset: offset + data.rows.length,
+      criteria: { ...criteria, after },
+    }
+  }
+  if (step === 'page-back') {
+    const last = previous.at(-1)
     return {
       ...current,
       previous: previous.slice(0, -1),
-      offset: previous.at(-1) ?? Math.max(0, offset - limit),
+      offset: last?.offset ?? Math.max(0, offset - limit),
+      criteria: { ...criteria, after: last?.after ?? [] },
     }
+  }
   if (step.startsWith('page-cell-') && data.page.key) {
     const [, , i, j] = step.split('-')
     const key = data.page.key
@@ -143,5 +177,9 @@ export function advance(
 export function pageRequest(schema: string, table: string, cursor: Cursor): Operation {
   const { offset, limit, columns, cell } = cursor
   if (cell) return { kind: 'cell', schema, table, ...cell }
-  return { kind: 'page', schema, table, columns, limit, offset, describe: true }
+  return {
+    kind: 'search',
+    page: { schema, table, columns, limit, offset, describe: true },
+    criteria: cursor.criteria,
+  }
 }

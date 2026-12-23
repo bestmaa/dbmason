@@ -1,3 +1,4 @@
+import { FiltersConnector } from './parts/filters/Filters.connector'
 import { GridConnector } from './parts/grid/Grid.connector'
 import { BranchConnector } from './parts/branch/Branch.connector'
 import { ReaderUI } from './Reader.ui'
@@ -93,7 +94,15 @@ function Fields({ state, mysql }: { state: State; mysql: boolean }) {
               </label>
               <label>
                 Offset
-                <input name="offset" type="number" min="0" max="100000" defaultValue="0" required />
+                <input
+                  value={state.offset}
+                  onChange={(event) => state.setOffset(event.currentTarget.value)}
+                  name="offset"
+                  type="number"
+                  min="0"
+                  max="100000"
+                  required
+                />
               </label>
             </>
           )}
@@ -178,6 +187,13 @@ export function ReaderConnector({ source, onBack, initial, identify }: Props) {
               </label>
             )}
           </fieldset>
+          {paged && !state.busy && !state.cursor.cell && state.cursor.fields.length > 0 && (
+            <FiltersConnector
+              fields={state.cursor.fields}
+              criteria={state.cursor.criteria}
+              onEdit={state.revise}
+            />
+          )}
           {paged && (state.mode === 'explore' || state.busy || state.result) && (
             <button name="step" value="page-refresh">
               Refresh page
