@@ -47,3 +47,15 @@
     font-size: 12px;
   }
 }
+
+.server-panel .host-warning {
+  color: #ffcf8b;
+}
+
+.mysql-evidence .read-grid tbody th {
+  overflow-wrap: anywhere;
+  min-width: 80px;
+}
+.mysql-evidence .read-grid td {
+  white-space: normal;
+}

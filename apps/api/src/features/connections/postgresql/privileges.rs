@@ -1,5 +1,5 @@
 mod read;
-use super::super::{Value, json, model::Privileges};
+use super::super::{Value, json, model::Postgres as Privileges};
 use super::{Connection, IpAddr, PgConnection, Secret, options};
 use tokio::time::{Duration, timeout};
 pub async fn inspect(ip: IpAddr, secret: &Secret, req: &Privileges) -> Value {

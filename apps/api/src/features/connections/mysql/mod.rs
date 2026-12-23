@@ -4,6 +4,7 @@ pub(super) mod read;
 pub use change::apply;
 mod options;
 mod principals;
+pub(super) mod privileges;
 use super::Secret;
 use sqlx::{Connection, MySqlConnection};
 use std::net::IpAddr;

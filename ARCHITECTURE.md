@@ -165,6 +165,17 @@ booleans, source categories and coverage leave the adapter. The audit trail
 records the connection reference and outcome without role or object names.
 The transient reader and the shipped inventory keep their own access rules.
 
+The native MySQL inspection accepts a user and exact account host separately.
+It uses a dedicated one-active, four-waiter limit and a seven-second database
+deadline. Fixed queries in a read-only transaction check CURRENT_USER() and
+the management database independently of the named grant target. The server
+returns direct privileges, scope and role indicators, and the resolved
+inspection identity. Object names and raw grant rows stay out of responses.
+Only owners and admins have access to this command. One database and up to
+256 database grant rows are inspected. An extra row signals incomplete
+coverage. Unreadable metadata and unsupported case-folding modes fail closed.
+No inspection can enable lifecycle actions or substitute for a reader login.
+
 Per-database URL templates combine this non-secret endpoint metadata with a
 selected standard login from the live snapshot. The saved administrator secret
 is not decrypted. A restricted account password may be entered transiently in

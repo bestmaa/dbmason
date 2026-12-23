@@ -3,6 +3,7 @@ import type { Saved, Draft, Change } from './connections.api'
 export {
   activity,
   inspectPrivileges,
+  inspectMysql,
   lifecycle,
   check,
   list,

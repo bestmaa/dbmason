@@ -1,3 +1,4 @@
+import { mysqlPermissionsScreen } from '../mysql/permissionsScreen.mjs'
 import { permissionsScreen } from '../postgres/permissionsScreen.mjs'
 import { workspaceShell } from '../workspace/shell.mjs'
 import { auditScreen } from './audit.mjs'
@@ -48,6 +49,7 @@ export async function screens(browser, fixtures) {
     { page, field, button, choose },
     fixtures.find((f) => f.engine === 'postgresql'),
   )
+  await mysqlPermissionsScreen({ page, field, button, choose })
   const restricted = 'a&bc:' + randomBytes(18).toString('hex')
   protect(restricted)
   const sent = []
