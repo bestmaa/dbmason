@@ -1,0 +1,33 @@
+.audit details {
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  padding: 12px 0;
+}
+.audit summary {
+  cursor: pointer;
+  color: var(--subtle);
+}
+.audit strong {
+  color: #edf3f9;
+}
+.audit summary span {
+  display: inline-block;
+  color: var(--accent);
+  margin-left: 12px;
+}
+.audit summary span.attention {
+  color: #ffd38a;
+}
+.audit details div {
+  padding: 0 16px;
+}
+.audit code {
+  color: var(--subtle);
+}
+.audit button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.audit {
+  padding-bottom: 48px;
+}

@@ -3,9 +3,8 @@ import { send, readIdentity, roles } from './identity.logic'
 import type { Identity, Member } from './identity.logic'
 
 export function useIdentity() {
-  const [connections, showConnections] = useState(false)
+  const [screen, open] = useState<'account' | 'connections' | 'audit' | 'catalog'>('account')
   const [state, setState] = useState<Identity | null>(null)
-  const [catalog, showCatalog] = useState(false)
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState('')
   const [challenge, setChallenge] = useState<{ secret: string; challenge: string } | null>(null)
@@ -32,8 +31,7 @@ export function useIdentity() {
     edit(null)
     setChallenge(null)
     setCodes([])
-    showCatalog(false)
-    showConnections(false)
+    open('account')
   }
   async function submit(action: string, fields?: FormData, after = 0) {
     if (pending) return
@@ -114,8 +112,8 @@ export function useIdentity() {
           ? 'Accounts'
           : (user?.name ?? (setup ? 'Create the first owner' : 'Sign in'))
   return {
-    connections,
-    showConnections,
+    screen,
+    open,
     action,
     label,
     title,
@@ -124,8 +122,6 @@ export function useIdentity() {
     pending,
     message,
     submit,
-    catalog,
-    showCatalog,
     challenge,
     codes,
     directory,

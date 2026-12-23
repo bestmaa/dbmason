@@ -23,7 +23,7 @@ completion and issues a session. Losing the owner cannot reopen setup.
 Use the exact loopback origin from the rehearsal. A browser must accept
 Secure cookies on that origin. Keep this service private. Public deployments
 still require HTTPS, configured public origin handling, connection scoping,
-audit integration and a separate cutover review.
+[audit review](AUDIT_TRAIL.md) and a separate cutover review.
 
 ## Identity boundary
 

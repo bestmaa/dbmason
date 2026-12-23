@@ -13,3 +13,15 @@ pub async fn open(store: &Arc<Store>, token: &str, request: &Request) -> Result<
         })
         .await
 }
+pub async fn recheck(store: &Arc<Store>, token: &str, request: &Request) -> Result<()> {
+    let reference = request.connection.clone();
+    store
+        .authorized(token, move |db, actor| {
+            if !actor.manage {
+                return Err(Error::Forbidden);
+            }
+            storage::load(db, &reference)?;
+            Ok(())
+        })
+        .await
+}

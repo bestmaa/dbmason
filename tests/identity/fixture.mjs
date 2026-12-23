@@ -108,7 +108,7 @@ export async function run(binary, targets, fresh, verify, seed) {
       )
         break
     }
-    await verify(db, file, server.pid)
+    await verify(db, file, server.pid, () => logs)
   } finally {
     if (server && server.exitCode === null && server.signalCode === null) {
       const closed = once(server, 'close')

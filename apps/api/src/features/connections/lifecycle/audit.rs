@@ -1,25 +1,28 @@
-use super::{Context, Error, Result, storage};
-use rusqlite::params;
-pub async fn write(ctx: &Context<'_>, id: &str, status: &'static str) -> Result<()> {
-    let request = ctx.request;
-    let reference = request.connection.clone();
-    let target = serde_json::to_string(&request.change).map_err(|_| Error::Invalid)?;
-    let action = format!("lifecycle.{:?}", request.change.kind);
-    let request_id = id.to_owned();
-    let sql = "INSERT INTO audit_events
-        (request_id,action,outcome,target,actor_id,connection_id,created_at,updated_at)
-        SELECT ?,?,?,?,?,id,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP FROM connections WHERE public_id=?";
-    ctx.store
-        .authorized(ctx.token, move |db, actor| {
-            if !actor.manage {
-                return Err(Error::Forbidden);
+#[cfg(test)]
+mod tests;
+use super::{Result, Value};
+use crate::shared::identity::{Event, Reason};
+use std::sync::atomic::{AtomicU8, Ordering::Relaxed};
+#[derive(Default)]
+pub struct Stage(AtomicU8);
+impl Stage {
+    pub fn dispatched(&self) {
+        self.0.store(1, Relaxed);
+    }
+    pub fn applied(&self) {
+        self.0.store(2, Relaxed);
+    }
+    pub fn reason(&self, event: &mut Event, result: &Result<Value>) -> Reason {
+        match result {
+            Ok(data) if data["status"] == "verified" => Reason::Verified,
+            Ok(data) if data["proof"].is_string() => {
+                event.link(data["proof"].as_str().unwrap_or_default());
+                Reason::Preview
             }
-            storage::load(db, &reference)?;
-            let args = params![request_id, action, status, target, actor.id, reference.id];
-            if db.execute(sql, args)? != 1 {
-                return Err(Error::Conflict);
-            }
-            Ok(())
-        })
-        .await
+            Ok(_) => Reason::Blocked,
+            Err(_) if self.0.load(Relaxed) == 2 => Reason::Partial,
+            Err(_) if self.0.load(Relaxed) == 1 => Reason::Uncertain,
+            Err(_) => Reason::from_result(result),
+        }
+    }
 }

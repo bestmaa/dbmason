@@ -17,4 +17,5 @@ use serde_json::{Value, json};
 use std::sync::Arc;
 type Result<T> = std::result::Result<T, Error>;
 pub use model::Command;
-pub use service::execute;
+mod audit;
+pub use audit::execute;

@@ -1,26 +1,12 @@
-use super::{Arc, Error, Request, Result, Store, storage};
-use rusqlite::params;
-pub async fn record(
-    store: &Arc<Store>,
-    token: &str,
-    r: &Request,
-    id: &str,
-    outcome: &'static str,
-) -> Result<()> {
-    let reference = r.connection.clone();
-    let target = format!("{}/{}@{}", r.database, r.user, r.host.as_deref().unwrap_or(""));
-    let (key, action) = (id.to_owned(), r.operation.action());
-    let sql = "INSERT INTO audit_events
- (request_id,action,outcome,target,actor_id,connection_id,created_at,updated_at)
- SELECT ?,?,?,?,?,id,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP FROM connections WHERE public_id=?";
-    store
-        .authorized(token, move |db, actor| {
-            if !actor.catalog {
-                return Err(Error::Forbidden);
-            }
-            storage::load(db, &reference)?;
-            let args = params![key, action, outcome, target, actor.id, reference.id];
-            (db.execute(sql, args)? == 1).then_some(()).ok_or(Error::Conflict)
-        })
-        .await
+use super::{App, Error, Request, Result, Value, json, service};
+use crate::shared::identity::{Event, Reason};
+pub async fn execute(app: &App, token: &str, engine: &str, request: Request) -> Result<Value> {
+    let store = app.store.as_ref().ok_or(Error::Denied)?;
+    let id = &request.connection.id;
+    let target = json!([id, request.database, request.user, request.host]).to_string();
+    let event = Event::new(request.operation.action(), &target, engine)?;
+    let event = event.start(store, token, Some(id.clone())).await?;
+    let result = service::execute(app, token, engine, request).await;
+    event.finish(store, Reason::from_result(&result)).await?;
+    result
 }

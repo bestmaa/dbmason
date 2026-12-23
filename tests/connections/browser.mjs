@@ -1,3 +1,4 @@
+import { auditScreen } from './audit.mjs'
 import { readScreen } from '../workspace/browser.mjs'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
@@ -27,6 +28,7 @@ async function signedIn(browser, index) {
   await field('Email').fill(credentials(index).email)
   await field('Password').fill(password)
   await button('Sign in').click()
+  await auditScreen(page, button, index)
   await button('Saved connections').click()
   const choose = (engine) =>
     page.getByRole('button', { name: new RegExp('^' + engine + ' fixture') }).click()

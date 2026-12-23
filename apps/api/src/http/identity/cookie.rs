@@ -17,7 +17,7 @@ pub fn status(error: Error) -> StatusCode {
         Error::Invalid => StatusCode::BAD_REQUEST,
         Error::Denied | Error::Attempt => StatusCode::UNAUTHORIZED,
         Error::Forbidden => StatusCode::FORBIDDEN,
-        Error::Store => StatusCode::SERVICE_UNAVAILABLE,
+        Error::Store | Error::Incomplete(_) => StatusCode::SERVICE_UNAVAILABLE,
         Error::Conflict => StatusCode::CONFLICT,
         Error::Busy => StatusCode::TOO_MANY_REQUESTS,
         Error::Remote => StatusCode::BAD_GATEWAY,

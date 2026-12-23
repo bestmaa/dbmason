@@ -1,10 +1,11 @@
+import { DatabaseSync } from 'node:sqlite'
 import assert from 'node:assert/strict'
 import { generateTotpCode } from '../../src/auth/two-factor/totp.ts'
-import { endpoint, origin, key, password, recovery, secret, run } from './fixture.mjs'
+import { redacted, endpoint, origin, key, password, recovery, secret, run } from './fixture.mjs'
 import { credentials, catalog, current, send } from './client.mjs'
 import { roleScreens, enrollment } from './browser.mjs'
 
-async function setup(db) {
+async function setup(db, file) {
   const command = { action: 'setup', name: 'First', email: 'first@fixture.test', password, key }
   await send({ ...command, key: 'invalid' }, '', origin, 401)
   await send(command, '', 'https://example.invalid', 403)
@@ -26,6 +27,21 @@ async function setup(db) {
     .headers.get('set-cookie')
     .split(';')[0]
   assert.ok((await current(session)).manage)
+  const writer = new DatabaseSync(file)
+  try {
+    writer.exec(
+      "CREATE TRIGGER interrupt_logout BEFORE INSERT ON audit_events WHEN NEW.action='identity.logout' AND NEW.outcome='succeeded' BEGIN SELECT RAISE(ABORT,'fixture'); END",
+    )
+    await send({ action: 'logout' }, session, origin, 503)
+    assert.ok((await current(session)).manage)
+    assert.equal(
+      db.prepare("SELECT count(*) n FROM audit_events WHERE action='identity.logout'").get().n,
+      0,
+    )
+  } finally {
+    writer.exec('DROP TRIGGER IF EXISTS interrupt_logout')
+    writer.close()
+  }
   await send({ action: 'logout' }, session)
   assert.equal(await current(session), null)
 }
@@ -149,6 +165,26 @@ export async function verifyIdentity(browser, binary, targets) {
     for (let i = 0; i < 5; i++)
       await send({ ...credentials(3), password: 'incorrect' }, '', origin, 401)
     await send(credentials(3), '', origin, 401)
+    const events = db.prepare('SELECT * FROM audit_events').all()
+    redacted(JSON.stringify(events))
+    for (const action of [
+      'identity.create',
+      'identity.login',
+      'identity.access',
+      'identity.enable',
+      'identity.disable',
+      'inventory.catalog',
+    ]) {
+      assert.ok(
+        events.some((e) => e.action === action && e.outcome === 'succeeded' && e.actor_id > 0),
+        action,
+      )
+    }
+    assert.ok(
+      events.some(
+        (e) => e.action === 'identity.login' && JSON.parse(e.message).reason === 'denied',
+      ),
+    )
     console.log('Enrollment, recovery and factor removal passed.')
   })
 }

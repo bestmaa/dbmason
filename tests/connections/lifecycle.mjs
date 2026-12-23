@@ -1,4 +1,4 @@
-import { DatabaseSync } from 'node:sqlite'
+import { failures } from './audit.mjs'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { protect, redacted } from '../identity/fixture.mjs'
@@ -66,18 +66,7 @@ export async function lifecycle(
   await sql.login(name, password, false)
   await sql.login(name, next, true)
   await sql.safety({ name, schema, call, apply, rotate, remove, create, request, admin })
-  const finalPlan = await call({ kind: 'disable', ...login })
-  const writer = new DatabaseSync(file)
-  try {
-    writer.exec(
-      "CREATE TRIGGER stop_terminal BEFORE INSERT ON audit_events WHEN NEW.outcome='succeeded' BEGIN SELECT RAISE(ABORT,'fixture'); END",
-    )
-    await call({ kind: 'disable', ...login }, finalPlan.proof, 503)
-  } finally {
-    writer.exec('DROP TRIGGER IF EXISTS stop_terminal')
-    writer.close()
-  }
-  await sql.login(name, next, false)
+  await failures({ file, db, call, sql, next, login, admin, engine })
   await apply({ kind: 'enable', ...login })
   await sql.login(name, next, true)
   await apply(remove)
@@ -87,6 +76,19 @@ export async function lifecycle(
   const events = db.prepare("SELECT * FROM audit_events WHERE action LIKE 'lifecycle.%'").all()
   assert.ok(events.some((e) => e.outcome === 'succeeded'))
   assert.ok(events.some((e) => e.outcome === 'failed'))
+  const records = events.filter((e) => JSON.parse(e.message).engine === engine)
+  const reasons = records.map((e) => JSON.parse(e.message).reason)
+  for (const reason of ['denied', 'stale', 'verified', 'blocked', 'preview', 'remote'])
+    assert.ok(reasons.includes(reason), reason)
+  for (const e of records.filter((e) => JSON.parse(e.message).reason === 'verified')) {
+    const plan = JSON.parse(e.message).plan
+    assert.ok(
+      plan &&
+        records.some(
+          (p) => JSON.parse(p.message).reason === 'preview' && JSON.parse(p.message).plan === plan,
+        ),
+    )
+  }
   redacted(JSON.stringify(events))
   console.log(engine + ' lifecycle, exact identity, dependencies and grant preservation passed.')
 }

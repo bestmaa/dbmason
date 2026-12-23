@@ -2,7 +2,7 @@ mod lookup;
 use super::{
     AssertSqlSafe, Change, Context, Db, Error, Result, Value, check, ident, json, plan, query, query_scalar,
 };
-use lookup::owner;
+
 pub async fn create(db: &mut Db, ctx: &Context<'_>, c: &Change) -> Result<Value> {
     lookup::available(db, &c.name).await?;
     let mut state = json!(null);
@@ -20,8 +20,9 @@ pub async fn create(db: &mut Db, ctx: &Context<'_>, c: &Change) -> Result<Value>
         return Ok(preview);
     }
     query(AssertSqlSafe(sql)).execute(&mut *db).await?;
+    ctx.stage.applied();
     let expected = c.owner.as_ref().unwrap_or(&ctx.secret.target.username);
-    if owner(db, &c.name).await?.as_ref() != Some(expected) {
+    if lookup::owner(db, &c.name).await?.as_ref() != Some(expected) {
         return Err(Error::Remote);
     }
     Ok(plan::verified(None))

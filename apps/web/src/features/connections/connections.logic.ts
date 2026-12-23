@@ -32,6 +32,13 @@ export function proposal(fields: FormData, row?: Saved) {
 }
 
 export function messageFor(error: unknown) {
+  if (error instanceof Error && /^audit\/[0-9a-f]{32}$/u.test(error.message)) {
+    return (
+      'Completion record missing for request ' +
+      error.message.slice(6) +
+      '. Check the audit trail and live state before another change.'
+    )
+  }
   const messages: Record<string, string> = {
     replace: 'Enter a fresh management password for the new destination or login.',
     '400': 'Check the fields and provide a new password for any destination change.',
@@ -95,6 +102,6 @@ export function describeFailure(error: unknown) {
     return 'The account or database is protected, or your role does not allow this operation.'
   if (code === '409')
     return 'Target missing, already present or changed. Check the exact identity and preview again.'
-  if (code === '401' || code === '429') return messageFor(error)
+  if (code === '401' || code === '429' || code.startsWith('audit/')) return messageFor(error)
   return 'Could not verify the outcome. Inspect live accounts and databases before retrying.'
 }
