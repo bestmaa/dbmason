@@ -5,7 +5,10 @@ HTTP surface. See [setup and constraints](RUST_WORKSPACE.md) before use.
 The two fixed readers on disposable servers are available with a one-time
 operator session or an authorized [native account](NATIVE_ACCOUNTS.md).
 Each server accepts only the session type for its configured mode.
-The catalog route accepts no remote credentials, SQL or connection ID.
+The GET catalog route accepts no remote credentials, SQL or connection ID.
+Account mode also supports POST /api/v1/workspace/{engine}/read with a saved
+connection reference, transient database login and a typed operation.
+See [restricted reads](RESTRICTED_READS.md) for SQL scope and limits.
 Account mode has a separate [saved connection API](SAVED_CONNECTIONS.md).
 The production application keeps its own session, access checks and audit.
 
@@ -20,12 +23,12 @@ Never redirect a saved credential or a session cookie across these boundaries.
 | GET or POST on collection, DELETE /:id | Native account mode has separate list, save and remove actions |
 | PATCH /:id/endpoint, POST /:id/test | Native save and check actions include endpoint settings and verification |
 | GET /:id/snapshot, GET /:id/observability | Current inventory and activity views |
-| POST /:id/workspace/catalog | GET /api/v1/workspace/{engine}/catalog for a preconfigured reader |
-| POST /:id/workspace/rows or /query | Current restricted workspace only |
-| POST /:id/databases, POST /:id/principals | Current management routes only |
+| POST /:id/workspace/catalog | GET /api/v1/workspace/{engine}/catalog for a preconfigured reader or POST read with catalog |
+| POST /:id/workspace/rows or /query | POST read with rows or query |
+| POST /:id/databases, POST /:id/principals | [Native lifecycle](DATABASE_LIFECYCLE.md) |
 | GET, POST or DELETE /:id/principals/:principal/access | Current grant workflows only |
-| PATCH /:id/principals/:principal/login, POST /:id/principals/:principal/password | Current account management only |
-| DELETE /:id/principals/:principal | Current account deletion only |
+| PATCH /:id/principals/:principal/login, POST /:id/principals/:principal/password | Native lifecycle |
+| DELETE /:id/principals/:principal | Native lifecycle |
 
 The original pilot GET /api/v1/catalog/{engine} keeps its tuple format.
 New clients use named fields and the current manager's relation kinds.
@@ -50,7 +53,7 @@ Auth failures on the older tuple route retain their empty response.
 ## Regeneration and testing
 
 From the repository root run `node scripts/generate-workspace.mjs` after a
-contract change. Only the catalog API module and the HTTP error mapping are
+contract change. The catalog and reader API modules and the HTTP error mapping are
 replaced. The logic, state, connector and engine implementations are handwritten.
 Use `node scripts/generate-workspace.mjs --check` in CI to detect drift. The
 generator supports the schema subset used here. Adding operations requires

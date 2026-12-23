@@ -16,10 +16,23 @@ assert.equal(
   route.get.responses[200].content['application/json'].schema.$ref,
   '#/components/schemas/Catalog',
 )
-const codes = Object.entries(route.get.responses).filter(([status]) => status !== '200')
+const [readPath, read] = Object.entries(source.paths).find(
+  ([, item]) => item.post?.operationId === 'readWorkspace',
+)
+assert.equal(
+  read.post.requestBody.content['application/json'].schema.$ref,
+  '#/components/schemas/ReadRequest',
+)
+assert.equal(
+  read.post.responses[200].content['application/json'].schema.$ref,
+  '#/components/schemas/ReadResult',
+)
+const codes = Object.entries({ ...route.get.responses, ...read.post.responses }).filter(
+  ([status]) => status !== '200',
+)
 assert.deepEqual(
-  [...new Set(codes.map(([, item]) => item['x-code']))],
-  schemas.Failure.properties.error.properties.code.enum,
+  [...new Set(codes.map(([, item]) => item['x-code']))].sort(),
+  schemas.Failure.properties.error.properties.code.enum.toSorted(),
 )
 
 function validator(node) {
@@ -28,9 +41,14 @@ function validator(node) {
     assert.ok(Object.hasOwn(schemas, name))
     return name + 'Schema'
   }
+  if (node.oneOf) return 'z.union([' + node.oneOf.map(validator).join(',') + '])'
+  if (node.type === 'integer')
+    return 'z.number().int().min(' + node.minimum + ').max(' + node.maximum + ')'
+  if (node.maxLength) return 'z.string().max(' + node.maxLength + ')'
   if (node.enum) return 'z.enum(' + JSON.stringify(node.enum) + ')'
   if (Array.isArray(node.type)) {
     assert.deepEqual(node.type, ['string', 'null'])
+    if (!node.pattern) return 'z.string().nullable()'
     return 'z.string().regex(new RegExp(' + JSON.stringify(node.pattern) + ')).nullable()'
   }
   if (node.type === 'object') {
@@ -47,21 +65,24 @@ function validator(node) {
   throw new Error('Unsupported contract shape')
 }
 
-const declarations = Object.entries(schemas).map(
-  ([name, node]) =>
-    'export const ' +
-    name +
-    'Schema = ' +
-    validator(node) +
-    '\nexport type ' +
-    name +
-    ' = z.infer<typeof ' +
-    name +
-    'Schema>',
-)
+const generate = (reader) =>
+  Object.entries(schemas)
+    .filter(([name]) => name.startsWith('Read') === reader)
+    .map(
+      ([name, node]) =>
+        'export const ' +
+        name +
+        'Schema = ' +
+        validator(node) +
+        '\nexport type ' +
+        name +
+        ' = z.infer<typeof ' +
+        name +
+        'Schema>',
+    )
 const ts = [
   "import {z} from 'zod'",
-  ...declarations,
+  ...generate(false),
   'export const sessionPath = ' + JSON.stringify(session),
   'export async function changeSession(key?:string) {',
   "const options = key === undefined ? {method:'DELETE'} : {method:'POST', body:key}",
@@ -84,7 +105,22 @@ const rs = [
   '}',
   '',
 ].join('\n')
+const reader = [
+  "import {z} from 'zod'",
+  ...generate(true),
+  "export async function readWorkspace(engine:'postgresql'|'mysql',request:ReadRequest,signal:AbortSignal){",
+  'const path=' + JSON.stringify(readPath) + ".replace('{engine}',engine)",
+  "const response=await fetch(path,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(ReadRequestSchema.parse(request)),signal})",
+  'if(!response.ok)throw new Error(String(response.status))',
+  'const data:unknown=await response.json()',
+  'return ReadResultSchema.parse(data)',
+  '}',
+].join('\n')
 const outputs = new Map([
+  [
+    'apps/web/src/features/connections/slots/reader/reader.api.ts',
+    await format(reader, { parser: 'typescript', semi: false, singleQuote: true, printWidth: 100 }),
+  ],
   [
     'apps/web/src/features/catalog/catalog.api.ts',
     await format(ts, { parser: 'typescript', semi: false, singleQuote: true, printWidth: 100 }),

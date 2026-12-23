@@ -1,0 +1,22 @@
+import type { ReactNode } from 'react'
+export interface ReaderUIProps {
+  engine: string
+  formSlot: ReactNode
+  resultSlot: ReactNode
+  message: string
+  onBack: () => void
+}
+export function ReaderUI(props: ReaderUIProps) {
+  return (
+    <section className="reader">
+      <p className="eyebrow">{props.engine} · Read only</p>
+      <p>Use a restricted login. The password is cleared after each request.</p>
+      {props.formSlot}
+      <p role="alert">{props.message}</p>
+      {props.resultSlot}
+      <button type="button" onClick={props.onBack}>
+        Back to connection
+      </button>
+    </section>
+  )
+}

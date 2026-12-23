@@ -7,7 +7,7 @@ pub use registry::Command;
 pub use types::{Catalog, Failure};
 
 pub async fn read(app: &App, command: Command) -> Result<Catalog, Failure> {
-    let _permit = app.slots.try_acquire().map_err(|_| Failure::Busy)?;
+    let _permit = app.inventory.try_acquire().map_err(|_| Failure::Busy)?;
     let (target, rows) = match command {
         Command::PostgresCatalog => (&app.postgres, postgresql::list(&app.postgres).await),
         Command::MysqlCatalog => (&app.mysql, mysql::list(&app.mysql).await),

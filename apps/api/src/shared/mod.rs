@@ -1,6 +1,8 @@
+mod budget;
 mod config;
 pub mod identity;
 mod load;
+pub mod reader;
 mod session;
 pub use config::Target;
 pub use session::Session;
@@ -12,5 +14,7 @@ pub struct App {
     pub store: Option<Arc<identity::Store>>,
     pub postgres: Arc<Target>,
     pub mysql: Arc<Target>,
+    pub inventory: Arc<tokio::sync::Semaphore>,
+    pub reads: Arc<budget::Budget>,
     pub slots: Arc<tokio::sync::Semaphore>,
 }

@@ -29,6 +29,7 @@ export const FailureSchema = z.strictObject({
       'BUSY',
       'DATABASE_UNAVAILABLE',
       'DATABASE_TIMEOUT',
+      'STALE_CONNECTION',
     ]),
   }),
 })

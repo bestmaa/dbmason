@@ -1,3 +1,4 @@
+use crate::shared::reader::{mysql_check as check, mysql_configure as configure};
 mod query;
 use crate::shared::Target;
 use sqlx::{
@@ -15,12 +16,9 @@ async fn fetch(target: &Target) -> sqlx::Result<Vec<rows::Row>> {
         .password(&target.password)
         .ssl_mode(MySqlSslMode::Required);
     let mut conn = MySqlConnection::connect_with(&options).await?;
-    let account: String = sqlx::query_scalar("SELECT CURRENT_USER()").fetch_one(&mut conn).await?;
-    if account != format!("{}@%", target.user) {
-        return Err(sqlx::Error::Protocol("Unexpected MySQL account".into()));
-    }
-    sqlx::query("SET TRANSACTION READ ONLY").execute(&mut conn).await?;
+    configure(&mut conn).await?;
     let mut tx = conn.begin().await?;
+    check(&mut tx, &target.user, "%", &target.database).await?;
     let result = sqlx::query_as(query::TABLES).fetch_all(&mut *tx).await?;
     tx.rollback().await?;
     Ok(result)

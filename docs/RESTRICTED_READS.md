@@ -1,0 +1,80 @@
+# Reading through a saved server
+
+In native account mode, choose **Saved connections**, select a server and
+choose **Read data**. Owners, administrators and operators can open the reader.
+Viewers cannot. Supply the database, restricted login and temporary password
+for each request. On MySQL enter the host exactly as stored on the account.
+The management endpoint, port and TLS policy come from the saved server.
+There is no fallback password. Leaving the form cancels the request. Changing
+identity clears the previous result and password.
+
+![Restricted query form with empty login fields](images/native-restricted-read.png)
+
+## Supported reads
+
+| Mode | Scope |
+| --- | --- |
+| Visible tables | Up to 500 base tables visible to the supplied login |
+| Browse rows | A named schema and table, up to 200 rows, offset up to 100,000 |
+| SQL query | One simple SELECT on a base table, at most 32,768 characters |
+
+```sql
+SELECT id, label FROM read_items WHERE id = 19 ORDER BY id LIMIT 20
+```
+
+The native reader parses a narrow grammar. Select a comma-separated list of
+columns or a star. An optional equality filter takes one signed integer. One
+order column can have ASC or DESC. LIMIT and OFFSET accept unsigned integers.
+Use unquoted simple identifiers with exact case. The default schema is public
+on PostgreSQL and the selected database on MySQL. One trailing semicolon is
+allowed. Unsupported grammar is rejected before connecting. This includes
+joins, CTEs, calls, comments, variables, DDL and stacked statements. The
+existing application remains available for its broader SQL dialect.
+
+Adapters resolve columns from the live catalog and build one prepared
+statement from the validated plan. User SQL is never forwarded. Only ordinary
+PostgreSQL heap tables and MySQL InnoDB tables are readable. Views, foreign
+tables, generated expressions and unsupported data types cannot be projected.
+A star requires at most 32 supported columns. Choose named columns for wider
+tables. The reader returns text or null. A missing or truncated row is
+insufficient evidence of absence.
+
+## Session boundaries
+
+The saved login performs fixed preflight checks and disconnects. The requested
+login opens a new session on the same validated address. Identity and grants
+are checked again there. PostgreSQL retains row security, limits the search
+path to pg_catalog and denies privileged roles, memberships, database and
+relation owners. MySQL requires the exact authenticated account and accepts
+only direct data grants and SHOW VIEW. Roles, proxy paths, routine execution
+and grant options are refused. Database administrators must still control
+policies, extensions, external grants and concurrent schema changes.
+
+A read-only transaction ends in rollback. A dropped request or hard timeout
+discards the connection. No per-server pool is retained. The workspace allows
+two active operations and eight waiters for up to three seconds. Inventory
+and management each have separate capacity. Statements are bounded at five
+seconds and lock waits at one second. A seven-second operation deadline covers
+resolution, preflight, login, reads and rollback after queue admission.
+
+SQL requests, result rows and passwords are excluded from audit records.
+An interrupted request may leave a requested event without a terminal event.
+A stale connection revision requires reloading the saved connection.
+
+## Size and memory checks
+
+The request limit is 256 KiB. Each projected value is shortened on the
+database server to 32,769 characters. The extra character lets the client
+detect truncation at 32,768. Row streaming stops on the first excess row or
+the response byte budget. The final serialized response must fit in 1 MiB.
+The source datum can still require server memory. The response limit is
+independent of process memory, driver buffers and concurrent requests.
+
+Run `node scripts/test-catalog.mjs` after the native builds in Linux or WSL.
+It creates disposable databases and reports the API process high-water
+mark before and after fetching an 8 MiB source cell. During one local run
+the PostgreSQL check recorded 83,872 to 83,920 KiB and the MySQL check
+recorded 88,668 to 88,704 KiB. These process-wide peaks can vary with concurrent work and prior allocations. The harness also runs the two explicitly
+isolated driver tests. Each verifies a stacked statement rejection, a denied
+write with UPDATE rights and a real five-second statement timeout. Independent
+connections check row contents and session cleanup.
