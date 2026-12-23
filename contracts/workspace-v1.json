@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "DBMason workspace",
-    "version": "1.2.0"
+    "version": "1.3.0"
   },
   "paths": {
     "/api/v1/workspace/{engine}/catalog": {
@@ -691,45 +691,210 @@
                     "maximum": 100000
                   }
                 }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "schema",
+                  "table",
+                  "limit",
+                  "offset",
+                  "columns",
+                  "describe"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "page"
+                    ]
+                  },
+                  "schema": {
+                    "type": "string"
+                  },
+                  "table": {
+                    "type": "string"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200
+                  },
+                  "offset": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
+                  "columns": {
+                    "type": "array",
+                    "maxItems": 32,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "describe": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "schema",
+                  "table",
+                  "column",
+                  "key",
+                  "value",
+                  "start"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "cell"
+                    ]
+                  },
+                  "schema": {
+                    "type": "string"
+                  },
+                  "table": {
+                    "type": "string"
+                  },
+                  "column": {
+                    "type": "string"
+                  },
+                  "key": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  },
+                  "start": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 98304
+                  }
+                }
               }
             ]
           }
         }
       },
       "ReadResult": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "columns",
-          "rows",
-          "truncated"
-        ],
-        "properties": {
-          "columns": {
-            "type": "array",
-            "maxItems": 32,
-            "items": {
-              "type": "string"
-            }
-          },
-          "rows": {
-            "type": "array",
-            "maxItems": 500,
-            "items": {
-              "type": "array",
-              "maxItems": 32,
-              "items": {
-                "type": [
-                  "string",
-                  "null"
-                ]
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "columns",
+              "rows",
+              "truncated"
+            ],
+            "properties": {
+              "columns": {
+                "type": "array",
+                "maxItems": 32,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "rows": {
+                "type": "array",
+                "maxItems": 500,
+                "items": {
+                  "type": "array",
+                  "maxItems": 32,
+                  "items": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "truncated": {
+                "type": "boolean"
               }
             }
           },
-          "truncated": {
-            "type": "boolean"
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "columns",
+              "rows",
+              "truncated",
+              "page"
+            ],
+            "properties": {
+              "columns": {
+                "type": "array",
+                "maxItems": 32,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "rows": {
+                "type": "array",
+                "maxItems": 500,
+                "items": {
+                  "type": "array",
+                  "maxItems": 32,
+                  "items": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "truncated": {
+                "type": "boolean"
+              },
+              "page": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "more",
+                  "clipped",
+                  "key",
+                  "choices"
+                ],
+                "properties": {
+                  "more": {
+                    "type": "boolean"
+                  },
+                  "clipped": {
+                    "type": "array",
+                    "maxItems": 6400,
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 6399
+                    }
+                  },
+                  "key": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "choices": {
+                    "type": "array",
+                    "maxItems": 512,
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           }
-        }
+        ]
       }
     }
   }

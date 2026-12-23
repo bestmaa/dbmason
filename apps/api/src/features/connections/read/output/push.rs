@@ -2,21 +2,26 @@ use super::{Error, Output, Result};
 impl Output {
     pub fn push(&mut self, mut row: Vec<Option<String>>) -> Result<bool> {
         if self.rows.len() == self.max {
-            self.truncated = true;
-            return Ok(false);
+            return self.overflow();
         }
-        for text in row.iter_mut().flatten() {
-            if let Some((cut, _)) = text.char_indices().nth(32768) {
+        let mut clipped = vec![];
+        for (i, cell) in row.iter_mut().enumerate() {
+            if let Some(text) = cell
+                && let Some((cut, _)) = text.char_indices().nth(self.cap)
+            {
                 text.truncate(cut);
-                self.truncated = true
+                clipped.push(self.rows.len() * self.columns.len() + i);
             }
         }
-        let size = serde_json::to_vec(&row).map_err(|_| Error::Invalid)?.len() + 1;
+        let size = serde_json::to_vec(&row).map_err(|_| Error::Invalid)?.len() + 1 + clipped.len() * 6;
         if size > self.remaining {
-            self.truncated = true;
-            return Ok(false);
+            return self.overflow();
         }
         self.remaining -= size;
+        self.truncated |= !clipped.is_empty();
+        if let Some(page) = &mut self.page {
+            page.clipped.extend(clipped)
+        }
         self.rows.push(row);
         Ok(true)
     }

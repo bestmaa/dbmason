@@ -10,6 +10,7 @@ import { mysqlPermissionsScreen } from '../mysql/permissionsScreen.mjs'
 import { permissionsScreen } from '../postgres/permissionsScreen.mjs'
 import { workspaceShell } from '../workspace/shell.mjs'
 import { auditScreen } from './audit.mjs'
+import { pageScreen } from '../workspace/pageScreen.mjs'
 import { readScreen } from '../workspace/browser.mjs'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
@@ -152,7 +153,10 @@ export async function screens(browser, fixtures, db, file) {
   await finish()
   for (const id of [3, 4]) {
     const role = await signedIn(browser, id)
-    if (id === 3) await readScreen(role, fixtures)
+    if (id === 3) {
+      await readScreen(role, fixtures)
+      await pageScreen(role, fixtures)
+    }
     if (id === 3) await actionScreen(role, fixtures)
     await matrixScreen(role, fixtures, id === 4)
     await role.choose('mysql')

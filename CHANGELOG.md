@@ -7,6 +7,9 @@ All notable changes to DBMason are recorded here. The project follows
 
 ### Changed
 
+- Browse approved tables and views in pages of 50 rows by default. Choose
+  columns, resize them and inspect bounded text segments when a supported
+  primary key is visible. See the [reader guide](docs/RESTRICTED_READS.md#browse-rows).
 - Require explicit column grants for native data reads. Review existing
   reader accounts and invoker views before upgrading. See the
   [column policy](docs/RESTRICTED_READS.md#column-policy-and-upgrade).

@@ -1,6 +1,9 @@
+mod operation;
+pub use operation::Operation;
 mod action;
 mod explore;
 mod level;
+pub(super) mod window;
 pub use explore::Explore;
 pub use level::Level;
 mod protected;
@@ -15,14 +18,4 @@ pub struct Request {
     pub host: Option<String>,
     pub password: String,
     pub operation: Operation,
-}
-#[derive(serde::Deserialize)]
-#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
-pub enum Operation {
-    Catalog {},
-    Explore(Explore),
-    Structure { schema: String, table: String },
-    Relationships { schema: String, table: String },
-    Rows { schema: String, table: String, limit: usize, offset: usize },
-    Query { sql: String },
 }

@@ -7,6 +7,9 @@ impl Plan {
         if available.is_empty() {
             return Err(Error::Forbidden);
         }
+        if self.window.paged() && self.columns.is_empty() {
+            available.truncate(32);
+        }
         let selected = if self.columns.is_empty() { &available } else { &self.columns };
         if selected.len() > 32 {
             return Err(Error::Invalid);

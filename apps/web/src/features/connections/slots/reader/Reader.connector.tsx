@@ -1,3 +1,4 @@
+import { GridConnector } from './parts/grid/Grid.connector'
 import { BranchConnector } from './parts/branch/Branch.connector'
 import { ReaderUI } from './Reader.ui'
 import { useReader } from './useReader'
@@ -112,8 +113,8 @@ function Fields({ state, mysql }: { state: State; mysql: boolean }) {
             />
           </label>
           <small>
-            One SELECT on a base table. Optional integer equality filter, ORDER BY, LIMIT and
-            OFFSET.
+            One SELECT on an approved table or view. Optional integer equality filter, ORDER BY,
+            LIMIT and OFFSET.
           </small>
         </>
       )}
@@ -126,6 +127,7 @@ function Fields({ state, mysql }: { state: State; mysql: boolean }) {
 }
 export function ReaderConnector({ source, onBack, initial, identify }: Props) {
   const state = useReader(source, initial, identify)
+  const paged = state.mode === 'rows' || (state.mode === 'explore' && state.branch.table)
   const mysql = source.engine === 'mysql'
   return (
     <ReaderUI
@@ -158,7 +160,7 @@ export function ReaderConnector({ source, onBack, initial, identify }: Props) {
             void state.submit(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter)
           }}
         >
-          <fieldset disabled={state.busy}>
+          <fieldset>
             <Fields state={state} mysql={mysql} />
             {state.mode === 'explore' && (
               <BranchConnector
@@ -169,18 +171,35 @@ export function ReaderConnector({ source, onBack, initial, identify }: Props) {
                 data={state.result}
               />
             )}
+            {state.mode === 'explore' && state.branch.table && (
+              <label>
+                Row limit
+                <input name="limit" type="number" min="1" max="200" defaultValue="50" required />
+              </label>
+            )}
           </fieldset>
+          {paged && (state.mode === 'explore' || state.busy || state.result) && (
+            <button name="step" value="page-refresh">
+              Refresh page
+            </button>
+          )}
           {state.busy ? (
             <button type="button" onClick={state.clear}>
               Cancel read
             </button>
           ) : (
-            state.mode !== 'explore' && <button type="submit">Run read</button>
+            state.mode !== 'explore' &&
+            !(paged && state.result) && <button type="submit">Run read</button>
+          )}
+          {state.result && 'page' in state.result && (
+            <GridConnector data={state.result} cursor={state.cursor} />
           )}
         </form>
       }
       resultSlot={
-        state.result && (state.mode !== 'explore' || state.branch.table) ? (
+        state.result &&
+        !('page' in state.result) &&
+        (state.mode !== 'explore' || state.branch.table) ? (
           <Result data={state.result} />
         ) : null
       }

@@ -27,14 +27,45 @@ export const ReadRequestSchema = z.strictObject({
       search: z.string().max(128),
       offset: z.number().int().min(0).max(100000),
     }),
+    z.strictObject({
+      kind: z.enum(['page']),
+      schema: z.string(),
+      table: z.string(),
+      limit: z.number().int().min(1).max(200),
+      offset: z.number().int().min(0).max(100000),
+      columns: z.array(z.string()).max(32),
+      describe: z.boolean(),
+    }),
+    z.strictObject({
+      kind: z.enum(['cell']),
+      schema: z.string(),
+      table: z.string(),
+      column: z.string(),
+      key: z.string(),
+      value: z.string(),
+      start: z.number().int().min(0).max(98304),
+    }),
   ]),
 })
 export type ReadRequest = z.infer<typeof ReadRequestSchema>
-export const ReadResultSchema = z.strictObject({
-  columns: z.array(z.string()).max(32),
-  rows: z.array(z.array(z.string().nullable()).max(32)).max(500),
-  truncated: z.boolean(),
-})
+export const ReadResultSchema = z.union([
+  z.strictObject({
+    columns: z.array(z.string()).max(32),
+    rows: z.array(z.array(z.string().nullable()).max(32)).max(500),
+    truncated: z.boolean(),
+  }),
+  z.strictObject({
+    columns: z.array(z.string()).max(32),
+    rows: z.array(z.array(z.string().nullable()).max(32)).max(500),
+    truncated: z.boolean(),
+    page: z.strictObject({
+      more: z.boolean(),
+      clipped: z.array(z.number().int().min(0).max(6399)).max(6400),
+      key: z.string().nullable(),
+      choices: z.array(z.string()).max(512),
+    }),
+  }),
+])
 export type ReadResult = z.infer<typeof ReadResultSchema>
 export async function readWorkspace(
   engine: 'postgresql' | 'mysql',
