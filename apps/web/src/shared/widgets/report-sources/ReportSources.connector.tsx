@@ -38,6 +38,7 @@ function Join({
         <label>
           {label} kind
           <select
+            aria-label={label + ' kind'}
             value={join.kind}
             onChange={(event) =>
               change({ ...join, kind: event.currentTarget.value as JoinDraft['kind'] })
@@ -50,6 +51,7 @@ function Join({
         <label>
           {label} left source
           <select
+            aria-label={label + ' left source'}
             value={join.left.source}
             onChange={(event) =>
               change({
@@ -69,6 +71,7 @@ function Join({
         <label>
           {label} left column
           <select
+            aria-label={label + ' left column'}
             value={join.left.column}
             onChange={(event) => {
               const field = { ...join.left, column: event.currentTarget.value }
@@ -92,6 +95,7 @@ function Join({
         <label>
           {label} right column
           <select
+            aria-label={label + ' right column'}
             value={join.right.column}
             disabled={!left}
             onChange={(event) =>
@@ -120,6 +124,7 @@ function Relation({ source, index, props }: { source: SourceDraft; index: number
         <label>
           {label} schema
           <input
+            aria-label={label + ' schema'}
             value={source.schema}
             maxLength={64}
             onChange={(event) => props.edit(index, 'schema', event.currentTarget.value)}
@@ -129,6 +134,7 @@ function Relation({ source, index, props }: { source: SourceDraft; index: number
         <label>
           {label} table
           <input
+            aria-label={label + ' table'}
             value={source.table}
             maxLength={64}
             onChange={(event) => props.edit(index, 'table', event.currentTarget.value)}

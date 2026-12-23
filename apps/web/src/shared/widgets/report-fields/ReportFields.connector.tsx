@@ -34,6 +34,7 @@ export function ReportFieldsConnector(props: Props) {
               <label>
                 {label} source
                 <select
+                  aria-label={label + ' source'}
                   value={field.field.source}
                   onChange={(event) =>
                     props.change(index, {
@@ -54,6 +55,7 @@ export function ReportFieldsConnector(props: Props) {
               <label>
                 {label} column
                 <select
+                  aria-label={label + ' column'}
                   value={field.field.column}
                   onChange={(event) => {
                     const ref = { ...field.field, column: event.currentTarget.value }
@@ -74,6 +76,7 @@ export function ReportFieldsConnector(props: Props) {
               <label>
                 {label} function
                 <select
+                  aria-label={label + ' function'}
                   value={field.kind}
                   onChange={(event) =>
                     props.change(index, {

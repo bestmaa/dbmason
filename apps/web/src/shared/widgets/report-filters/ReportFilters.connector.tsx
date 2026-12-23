@@ -43,6 +43,7 @@ export function ReportFiltersConnector(props: Props) {
               <label>
                 {label} source
                 <select
+                  aria-label={label + ' source'}
                   value={filter.field.source}
                   onChange={(event) =>
                     props.change(
@@ -66,6 +67,7 @@ export function ReportFiltersConnector(props: Props) {
               <label>
                 {label} column
                 <select
+                  aria-label={label + ' column'}
                   value={filter.field.column}
                   onChange={(event) =>
                     props.change(
@@ -87,6 +89,7 @@ export function ReportFiltersConnector(props: Props) {
               <label>
                 {label} operator
                 <select
+                  aria-label={label + ' operator'}
                   value={filter.op}
                   onChange={(event) =>
                     props.change(index, {
@@ -107,6 +110,7 @@ export function ReportFiltersConnector(props: Props) {
                 <label>
                   {label} value
                   <input
+                    aria-label={label + ' value'}
                     value={filter.value}
                     maxLength={256}
                     autoComplete="off"
