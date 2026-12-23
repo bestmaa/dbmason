@@ -5,7 +5,7 @@ use crate::features::connections::read::StreamJob;
 use tokio::time::{Duration, timeout};
 
 pub async fn run(ctx: &Session<'_>, job: &StreamJob) -> Result<Value> {
-    if !matches!(ctx.request.operation, Operation::Query { .. }) || ctx.plan.is_none() {
+    if !matches!(ctx.request.operation, Operation::Query { .. } | Operation::Report(_)) {
         return Err(Error::Invalid);
     }
     let (mut db, mut control) = tokio::select! {

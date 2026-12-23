@@ -1,5 +1,6 @@
 import { treeScreen } from './tree.mjs'
 import { queryTabs } from './queryTabs.mjs'
+import { reportScreen } from './reportScreen.mjs'
 import assert from 'node:assert/strict'
 import { redacted } from '../identity/fixture.mjs'
 export async function readScreen({ page, field, button, choose }, fixtures) {
@@ -62,6 +63,7 @@ export async function readScreen({ page, field, button, choose }, fixtures) {
     assert.equal(await page.locator('.read-grid tbody tr').count(), 3)
     await mode.selectOption('query')
     await queryTabs({ page, field, button, choose }, fixture, fixtures)
+    await reportScreen({ page, field, button, choose }, fixture)
     await choose(mysql ? 'postgresql' : 'mysql')
     assert.equal(await page.locator('.reader').count(), 0)
   }

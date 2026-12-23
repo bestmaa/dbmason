@@ -114,7 +114,7 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
     }
   }
   async function submit(form: HTMLFormElement, submitter: HTMLElement | null) {
-    if (mode === 'query') return
+    if (mode === 'query' || mode === 'report') return
     stop()
     const fields = new FormData(form, submitter)
     const step = String(fields.get('step') ?? '')

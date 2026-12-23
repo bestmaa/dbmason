@@ -302,6 +302,29 @@ retention schedule. Unsaved drafts remain only in the open browser workspace
 when history recording is disabled. The service reports a history recording
 failure independently of a completed query result.
 
+### Read-only report previews
+
+The report builder uses approved field metadata for each selected relation.
+It accepts up to three sources, two reviewed equality joins, sixteen output
+fields, six filters and a 100-row preview. Every projected, grouped, summed,
+counted, joined and filtered field must have a current direct column grant.
+Sensitive columns are excluded from field discovery and all report expressions.
+PostgreSQL relations may be in different schemas of the selected database.
+MySQL relations may be in different databases of the selected server.
+
+The transient read-only session compiles the typed expressions, binds filter
+values, uses UTC dates, and bounds the output by row, cell and byte limits.
+The same five-second statement, one-second lock and seven-second operation
+deadlines constrain work. Grouping and joining can be expensive even when the
+preview is small. A join with duplicate matches can multiply the input rows,
+so the builder displays that warning beside the chosen relationships.
+
+The server buffers only the bounded report preview and rechecks source metadata
+before publishing it. Cancellation terminates the dedicated database session.
+Changing or losing an approved source grant denies the preview. The browser
+displays the result only after successful completion and clears it when the
+target or report definition changes. Reports and their results are ephemeral.
+
 ## Session boundaries
 
 The saved login performs fixed preflight checks and disconnects. The requested

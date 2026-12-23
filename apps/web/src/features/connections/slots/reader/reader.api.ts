@@ -1,4 +1,46 @@
 import { z } from 'zod'
+export const ReadReportSourceSchema = z.strictObject({
+  schema: z.string().max(64),
+  table: z.string().max(64),
+})
+export type ReadReportSource = z.infer<typeof ReadReportSourceSchema>
+export const ReadReportColumnSchema = z.strictObject({
+  source: z.number().int().min(0).max(2),
+  column: z.string().max(64),
+})
+export type ReadReportColumn = z.infer<typeof ReadReportColumnSchema>
+export const ReadReportJoinSchema = z.strictObject({
+  kind: z.enum(['inner', 'left']),
+  left: ReadReportColumnSchema,
+  right: ReadReportColumnSchema,
+})
+export type ReadReportJoin = z.infer<typeof ReadReportJoinSchema>
+export const ReadReportFieldSchema = z.strictObject({
+  kind: z.enum(['value', 'day', 'count', 'sum']),
+  field: ReadReportColumnSchema,
+})
+export type ReadReportField = z.infer<typeof ReadReportFieldSchema>
+export const ReadReportFilterSchema = z.strictObject({
+  field: ReadReportColumnSchema,
+  op: z.enum(['eq', 'ne', 'lt', 'lte', 'gt', 'gte', 'isNull', 'notNull']),
+  value: z.string().max(256).nullable(),
+})
+export type ReadReportFilter = z.infer<typeof ReadReportFilterSchema>
+export const ReadReportSchema = z.strictObject({
+  kind: z.enum(['report']),
+  sources: z.array(ReadReportSourceSchema).min(1).max(3),
+  joins: z.array(ReadReportJoinSchema).max(2),
+  fields: z.array(ReadReportFieldSchema).min(1).max(16),
+  filters: z.array(ReadReportFilterSchema).max(6),
+  limit: z.number().int().min(1).max(100),
+})
+export type ReadReport = z.infer<typeof ReadReportSchema>
+export const ReadReportFieldsSchema = z.strictObject({
+  kind: z.enum(['reportFields']),
+  schema: z.string().max(64),
+  table: z.string().max(64),
+})
+export type ReadReportFields = z.infer<typeof ReadReportFieldsSchema>
 export const ReadRequestSchema = z.strictObject({
   connection: z.strictObject({ id: z.string(), revision: z.string() }),
   database: z.string(),
@@ -6,6 +48,8 @@ export const ReadRequestSchema = z.strictObject({
   host: z.string().nullable(),
   password: z.string(),
   operation: z.union([
+    ReadReportSchema,
+    ReadReportFieldsSchema,
     z.strictObject({ kind: z.enum(['catalog']) }),
     z.strictObject({
       kind: z.enum(['rows']),

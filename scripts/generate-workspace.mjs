@@ -44,13 +44,15 @@ function validator(node) {
   if (node.oneOf) return 'z.union([' + node.oneOf.map(validator).join(',') + '])'
   if (node.type === 'integer')
     return 'z.number().int().min(' + node.minimum + ').max(' + node.maximum + ')'
-  if (node.maxLength) return 'z.string().max(' + node.maxLength + ')'
   if (node.enum) return 'z.enum(' + JSON.stringify(node.enum) + ')'
   if (Array.isArray(node.type)) {
     assert.deepEqual(node.type, ['string', 'null'])
-    if (!node.pattern) return 'z.string().nullable()'
-    return 'z.string().regex(new RegExp(' + JSON.stringify(node.pattern) + ')).nullable()'
+    let expression = 'z.string()'
+    if (node.maxLength) expression += '.max(' + node.maxLength + ')'
+    if (node.pattern) expression += '.regex(new RegExp(' + JSON.stringify(node.pattern) + '))'
+    return expression + '.nullable()'
   }
+  if (node.maxLength) return 'z.string().max(' + node.maxLength + ')'
   if (node.type === 'object') {
     assert.equal(node.additionalProperties, false)
     assert.deepEqual(node.required, Object.keys(node.properties))
@@ -59,8 +61,10 @@ function validator(node) {
     )
     return 'z.strictObject({' + fields.join(',') + '})'
   }
-  if (node.type === 'array')
-    return 'z.array(' + validator(node.items) + ').max(' + node.maxItems + ')'
+  if (node.type === 'array') {
+    const minimum = node.minItems ? '.min(' + node.minItems + ')' : ''
+    return 'z.array(' + validator(node.items) + ')' + minimum + '.max(' + node.maxItems + ')'
+  }
   if (['boolean', 'string'].includes(node.type)) return 'z.' + node.type + '()'
   throw new Error('Unsupported contract shape')
 }

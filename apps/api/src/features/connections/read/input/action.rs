@@ -11,6 +11,8 @@ impl Operation {
             Self::Catalog {} => "workspace.catalog",
             Self::Completion(_) => "workspace.completion",
             Self::Query { .. } => "workspace.query",
+            Self::Report(_) => "workspace.report",
+            Self::ReportFields(_) => "workspace.reportFields",
             Self::Search { .. } => "workspace.search",
             Self::Page(_) => "workspace.page",
             Self::Cell(_) => "workspace.cell",
