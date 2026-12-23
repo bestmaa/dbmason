@@ -52,9 +52,13 @@ function controls(screen, fixture) {
       button('Run read').click(),
     ])
     assert.equal(response.status(), expected)
-    redacted(await response.text())
-    if (expected === 200) await page.locator('.read-grid').waitFor()
-    else await page.getByText(/Access denied/).waitFor()
+    if (expected === 200) {
+      redacted(await response.text())
+      await page.locator('.read-grid').waitFor()
+    } else {
+      await page.getByText(/Access denied/).waitFor()
+      assert.equal(await page.locator('.read-grid').count(), 0)
+    }
     assert.equal(await field('Temporary password').inputValue(), '')
   }
   const readServer = async (server) => {
