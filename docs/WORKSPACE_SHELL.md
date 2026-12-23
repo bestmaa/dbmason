@@ -52,6 +52,32 @@ connection needs a fresh assignment. Missing, invalid and stale labels show
 an explicit warning to treat the server as production. Labels do not grant
 access. This mapping requires no migration or changes on the managed engines.
 
+## Preview a table grant
+
+Owners and admins can open **Permissions → Preview a table grant**. Enter
+one login and table, select Grant or Revoke and choose SELECT, INSERT, UPDATE
+or DELETE. Use the exact PostgreSQL schema or MySQL account host. Use a plain
+name with letters, digits and underscores for each account and object.
+A whole `%` host matches a potentially broad set of clients.
+
+**Preview grant plan** compares the request with direct table privileges.
+Review the current, added, removed and preserved rights. PUBLIC or database
+access can still supply a right after a direct grant is removed. Check the
+warnings and dependencies, especially schema access and sequence privileges.
+Other accounts and objects are outside the request. If the requested direct
+right is already in the desired state, no confirmation is issued.
+
+**Recheck plan** reads the live catalog again and consumes the preview once.
+A preview lasts two minutes. A stale, blocked or expired review requires a
+fresh preview. Editing the form or leaving the panel discards the local result.
+Both actions are read-only. A successful recheck makes no server changes and
+cannot be reused to apply privileges.
+
+The review supports regular PostgreSQL tables and MySQL InnoDB tables.
+It rejects protected accounts, ambiguous grant patterns, unverified metadata
+and unsupported grant sources. Ask the database administrator to inspect
+those cases. Never infer that a blocked review means the account has no rights.
+
 ## Compare permissions
 
 Open **Permissions → Compare permissions**. Enter a database, one table and

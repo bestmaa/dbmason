@@ -1,5 +1,6 @@
 mod decision;
 mod limit;
+pub use limit::enter as inspection;
 mod load;
 pub mod matrix;
 use super::super::{

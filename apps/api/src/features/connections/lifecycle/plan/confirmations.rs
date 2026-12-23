@@ -1,6 +1,8 @@
+mod pending;
 #[cfg(test)]
 mod tests;
 use super::{Error, Result};
+pub use pending::{take, verify};
 use std::{
     collections::HashMap,
     sync::{LazyLock, Mutex},
@@ -9,15 +11,12 @@ use std::{
 type Pending = HashMap<String, (Instant, [u8; 32])>;
 static PLANS: LazyLock<Mutex<Pending>> = LazyLock::new(Default::default);
 pub fn review(digest: [u8; 32], proof: Option<&str>) -> Result<Option<String>> {
-    let mut plans = PLANS.lock().map_err(|_| Error::Store)?;
-    plans.retain(|_, (start, _)| start.elapsed() < Duration::from_secs(120));
     if let Some(token) = proof {
-        let (_, expected) = plans.remove(token).ok_or(Error::Conflict)?;
-        if digest != expected {
-            return Err(Error::Conflict);
-        }
+        verify(take(token)?, digest)?;
         return Ok(None);
     }
+    let mut plans = PLANS.lock().map_err(|_| Error::Store)?;
+    plans.retain(|_, (start, _)| start.elapsed() < Duration::from_secs(120));
     if plans.len() >= 256 {
         return Err(Error::Busy);
     }

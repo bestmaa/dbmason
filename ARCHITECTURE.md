@@ -194,6 +194,31 @@ All authenticated roles may compare projected evidence. Full grant reports,
 management-session details, raw catalog rows and mutation controls stay out of
 the comparison. Direct patterns describe scope, never mutation inputs.
 
+The native grantPlan command reviews one explicit table grant or revoke.
+It accepts SELECT, INSERT, UPDATE and DELETE as typed values. A fixed catalog
+read returns the existing direct privileges, wider grants and dependencies.
+The plan reports the exact difference and leaves all other rights alone.
+An already satisfied request issues no confirmation. Only the local audit
+records are written. No execution endpoint accepts the validated response.
+
+The bounded in-memory confirmation registry holds a random one-use reference
+for up to 120 seconds. Its digest binds the session, actor and roles, saved
+connection and revision, engine, resolved address, operation, exact scope and
+live catalog evidence. A recheck takes the reference before inspecting, checks
+its age again after reading and compares the fresh digest. Both requests
+check the actor and revision before and after the remote read. Audit events
+link preview and rejection by fingerprints without exposing names or proofs.
+A restart invalidates outstanding reviews.
+
+PostgreSQL checks the management identity, ownership or superuser authority,
+role protection, grant options and catalog revisions. The reviewed table must
+be permanent, without inheritance, row security or column ACLs. MySQL requires
+an exact account, a visible nonpartitioned InnoDB table, known direct grants,
+and direct global authority for the selected right with grant option.
+Role links, proxy paths, partial revokes, ambiguous database grants and target
+column grants block a review. One inspection permit and a ten-second deadline
+bound the read. No transaction or lock is retained between requests.
+
 Per-database URL templates combine this non-secret endpoint metadata with a
 selected standard login from the live snapshot. The saved administrator secret
 is not decrypted. A restricted account password may be entered transiently in

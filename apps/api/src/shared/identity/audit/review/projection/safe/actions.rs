@@ -20,7 +20,7 @@ pub fn action(s: &str) -> &str {
             matches!(op, "create" | "drop" | "access.set" | "access.revoke")
                 || matches!(op, "login.enable" | "login.disable" | "password.rotate")
         }
-        "inventory" => matches!(op, "catalog" | "privileges" | "checkAction" | "matrix"),
+        "inventory" => matches!(op, "catalog" | "privileges" | "checkAction" | "matrix" | "grantPlan"),
         _ => false,
     };
     if allowed { s } else { "historical" }

@@ -14,7 +14,7 @@ pub async fn apply(db: &mut Db, ctx: &Context<'_>, c: &Change) -> Result<Value> 
         if *protected {
             return Err(Error::Forbidden);
         }
-        check::inspect(db, ctx, oid).await?;
+        check::inspect(db, ctx.ip, ctx.secret, &ctx.secret.target.database, oid).await?;
     }
     let targets = databases::inspect(db, c).await?;
     if let Some(preview) = ctx.preview(&json!([before, targets])).await? {
