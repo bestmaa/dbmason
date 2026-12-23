@@ -50,7 +50,7 @@ export function ActionConnector({ state, database }: { state: State; database: s
   const { operation, choices, setOperation, report, busy, clear, inspect, mysql, error } = state
   const title = choices.find(([id]) => id === operation)?.[1] ?? operation
   return (
-    <details className="action-check">
+    <details open={Boolean(state.prefill)} key={state.version} className="action-check">
       <summary>Check one action</summary>
       <ActionUI
         error={error ? 'Unknown. ' + error : ''}
@@ -68,6 +68,7 @@ export function ActionConnector({ state, database }: { state: State; database: s
               Database action
               <select
                 name="operation"
+                autoFocus={Boolean(state.prefill)}
                 value={operation}
                 onChange={(e) => setOperation(e.currentTarget.value)}
               >
@@ -81,19 +82,29 @@ export function ActionConnector({ state, database }: { state: State; database: s
             <div className="read-pair">
               <label>
                 Target login
-                <input name="user" required maxLength={mysql ? 32 : 63} />
+                <input
+                  name="user"
+                  defaultValue={state.prefill?.user}
+                  required
+                  maxLength={mysql ? 32 : 63}
+                />
               </label>
               {mysql && (
                 <label>
                   Target host
-                  <input name="host" maxLength={255} required />
+                  <input
+                    name="host"
+                    defaultValue={state.prefill?.host ?? ''}
+                    maxLength={255}
+                    required
+                  />
                 </label>
               )}
               <label>
                 Target database
                 <input
                   name="database"
-                  defaultValue={database}
+                  defaultValue={state.prefill?.database ?? database}
                   maxLength={mysql ? 64 : 63}
                   required
                 />
@@ -104,19 +115,34 @@ export function ActionConnector({ state, database }: { state: State; database: s
                 {state.schema && (
                   <label>
                     Target schema
-                    <input name="schema" defaultValue="public" required maxLength={63} />
+                    <input
+                      name="schema"
+                      defaultValue={state.prefill?.schema || 'public'}
+                      required
+                      maxLength={63}
+                    />
                   </label>
                 )}
                 {state.table && (
                   <label>
                     Target table
-                    <input name="table" maxLength={mysql ? 64 : 63} required />
+                    <input
+                      name="table"
+                      defaultValue={state.prefill?.table}
+                      maxLength={mysql ? 64 : 63}
+                      required
+                    />
                   </label>
                 )}
                 {state.sequence && (
                   <label>
                     Target sequence
-                    <input name="sequence" maxLength={63} required />
+                    <input
+                      name="sequence"
+                      defaultValue={state.prefill?.sequence}
+                      maxLength={63}
+                      required
+                    />
                   </label>
                 )}
               </div>

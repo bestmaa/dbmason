@@ -1,3 +1,4 @@
+import { mysqlMatrix } from '../connections/matrix.mjs'
 import assert from 'node:assert/strict'
 import { actionCheck } from '../connections/actionCheck.mjs'
 
@@ -19,6 +20,7 @@ export async function mysqlActions(
  SHOW FULL TABLES FROM access_demo;
  SELECT COUNT(*) FROM access_demo.orders;`)
   const before = snapshot()
+  await mysqlMatrix(request, viewer, base, sql)
   const target = { ...base, user: 'action_case', column: '', routine: '' }
   const check = actionCheck(request, operator, target)
   await actionCheck(request, viewer, target)('select', null, {}, 403)

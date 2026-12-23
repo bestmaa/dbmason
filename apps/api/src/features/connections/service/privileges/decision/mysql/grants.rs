@@ -1,3 +1,4 @@
+mod sources;
 use super::{Evidence, Value};
 pub fn check(report: &Value, right: &str, create: bool) -> Evidence {
     let account = &report["account"];
@@ -10,16 +11,14 @@ pub fn check(report: &Value, right: &str, create: bool) -> Evidence {
     if db["wildcard"] != false || account["restricted"] != false {
         return Evidence::new(label, None, "Pattern or partial revoke needs review");
     }
-    for (scope, grants) in scopes {
-        let Some(list) = grants.as_str() else {
-            return Evidence::unknown("Incomplete grants");
-        };
-        if list.split(',').any(|p| p == right) {
-            return Evidence::new(label, Some(true), scope);
-        }
+    let Some(names) = sources::list(scopes, right) else {
+        return Evidence::unknown("Incomplete grants");
+    };
+    if !names.is_empty() {
+        return Evidence::new(label, Some(true), names);
     }
     if ["roles", "defaultRole", "mandatory", "proxy", "dynamic"].iter().any(|k| account[*k] != false) {
-        return Evidence::new(label, None, "Role, proxy or dynamic grants need review");
+        return Evidence::new(label, None, "Role activation, proxy or dynamic grants need review");
     }
     Evidence::new(label, Some(false), "No matching scope grant")
 }

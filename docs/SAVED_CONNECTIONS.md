@@ -44,6 +44,7 @@ local origin and an account session. Actions use the following inputs.
 | save | Owner and admin. Operator can add a new internal entry | profile, previous and replacement. Returns the saved entry with a new revision |
 | check | Owner, admin and operator | id and revision. Opens a short-lived connection and verifies the login and database |
 | privileges | Owner and admin | connection reference plus [PostgreSQL role and objects](WORKSPACE_SHELL.md#postgresql-privileges) or [MySQL user, host and objects](WORKSPACE_SHELL.md#mysql-privileges) for one database |
+| matrix | All roles | targets with one to eight distinct privilege inputs for a single connection revision and object scope. Returns [comparison rows](WORKSPACE_SHELL.md#compare-permissions) with direct patterns and per-action evidence |
 | checkAction | Owner, admin and operator | operation and target containing the connection reference and engine-specific privilege input. Returns a [single decision](WORKSPACE_SHELL.md#check-one-action), identity, prerequisite evidence, missing rights, observation time and application capabilities |
 | principals | Owner and admin | id and revision. Returns up to 200 candidate standard login names. Requires catalog visibility on the server |
 | remove | Owner and admin | id and revision. Returns deleted and remoteServerChanged flags |

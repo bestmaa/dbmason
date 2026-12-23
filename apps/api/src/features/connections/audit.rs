@@ -4,6 +4,7 @@ pub async fn execute(store: &Arc<Store>, token: &str, command: Command) -> Resul
     let (action, id, engine) = match &command {
         Command::Lifecycle(_) => return service::dispatch(store, token, command).await,
         Command::Privileges(r) => ("inventory.privileges", Some(r.reference()), r.engine()),
+        Command::Matrix(r) => ("inventory.matrix", Some(r.first()?.reference()), r.first()?.engine()),
         Command::CheckAction(r) => ("inventory.checkAction", Some(r.target.reference()), r.target.engine()),
         Command::List => ("connections.list", None, "control"),
         Command::Save(edit) => ("connections.save", edit.previous.as_ref(), edit.profile.engine.as_str()),

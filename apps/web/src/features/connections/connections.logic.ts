@@ -1,4 +1,4 @@
-import { Profile, copy, actionDecision } from './connections.api'
+import { Profile, copy, actionDecision, matrix } from './connections.api'
 import type { Saved, Draft, Change } from './connections.api'
 export {
   activity,
@@ -187,4 +187,39 @@ export async function checkAction(row: Saved, fields: FormData, signal: AbortSig
   if (result.identity.user !== user || result.identity.host !== (mysql ? host : null))
     throw new Error('Mismatched identity')
   return { ...result, path: [database, schema, table, sequence].filter(Boolean) }
+}
+export async function compare(row: Saved, fields: FormData, signal: AbortSignal) {
+  const value = (k: string) => String(fields.get(k) ?? '')
+  const database = value('database')
+  const schema = value('schema')
+  const table = value('table')
+  const sequence = value('sequence')
+  const mysql = row.engine === 'mysql'
+  const hosts = fields.getAll('host').map(String)
+  const users = fields.getAll('user').map(String)
+  const targets = users.map((user, i) =>
+    mysql
+      ? { user, host: hosts[i], database, table, column: '', routine: '', routineType: 'PROCEDURE' }
+      : { role: user, database, schema, relation: table, sequence },
+  )
+  const columns = actionChoices(mysql).filter(
+    ([op]) => sequence || !['nextValue', 'insertWithSequence'].includes(op),
+  )
+  const rows = await matrix(row, targets, signal)
+  rows.forEach(({ identity, cells }, i) => {
+    if (
+      identity.user !== users[i] ||
+      identity.host !== (hosts[i] ?? null) ||
+      cells.length !== columns.length ||
+      cells.some((c, j) => c.operation !== columns[j]?.[0])
+    )
+      throw new Error('Unexpected comparison')
+  })
+  return { rows, columns, database, schema, table, sequence }
+}
+export type Comparison = Awaited<ReturnType<typeof compare>>
+export type Selection = Pick<Comparison, 'database' | 'table' | 'schema' | 'sequence'> & {
+  user: string
+  host: string | null
+  operation: string
 }

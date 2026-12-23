@@ -184,6 +184,16 @@ application capabilities. Missing evidence takes precedence over denial.
 Only complete evidence with all prerequisites met yields Allowed. No mutation
 accepts this result as authorization. The audit event omits the target names.
 
+The matrix command accepts up to eight distinct exact accounts for one saved
+revision, database and table. PostgreSQL targets must also share a schema and
+optional sequence. It reuses one inspector permit and the per-account budgets
+within a ten-second scan deadline. Each account gets its own read-only
+inspection and timestamp. A clipped scan leaves unresolved rights unknown.
+The browser pages the result locally and expires it after one minute.
+All authenticated roles may compare projected evidence. Full grant reports,
+management-session details, raw catalog rows and mutation controls stay out of
+the comparison. Direct patterns describe scope, never mutation inputs.
+
 Per-database URL templates combine this non-secret endpoint metadata with a
 selected standard login from the live snapshot. The saved administrator secret
 is not decrypted. A restricted account password may be entered transiently in
