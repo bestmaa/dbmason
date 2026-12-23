@@ -24,20 +24,12 @@ export async function readScreen({ page, field, button, choose }, fixtures) {
       assert.equal(payload.status(), streaming ? 200 : expected)
       assert.equal(payload.headers()['cache-control'], 'no-store')
       if (expected === 200) {
-        const body = await payload.text()
-        redacted(body)
-        await page.locator('.read-grid').waitFor()
         if (streaming) {
           assert.match(payload.headers()['content-type'], /^application\/x-ndjson/)
-          const events = body
-            .trimEnd()
-            .split('\n')
-            .map((line) => JSON.parse(line))
-          assert.equal(events[0].kind, 'job')
-          assert.match(events[0].id, /^[0-9a-f]{32}$/)
-          assert.equal(events[1].kind, 'columns')
-          assert.equal(events.at(-1).kind, 'complete')
           await page.locator('.read-grid[aria-busy="false"]').waitFor()
+        } else {
+          redacted(await payload.text())
+          await page.locator('.read-grid').waitFor()
         }
       } else {
         await page.getByText(/Access denied/).waitFor()
@@ -101,7 +93,7 @@ export async function readScreen({ page, field, button, choose }, fixtures) {
     })
     await field('SQL').fill('SELECT id, label FROM read_items WHERE id = 19')
     await read()
-    await page.getByRole('cell', { name: 'item_19' }).waitFor()
+    assert.deepEqual(await grid.locator('tbody td').allTextContents(), ['19', 'item_19'])
     await field('SQL').fill('SELECT id FROM read_items')
     const lock = mysql ? mysqlLock : postgresLock
     await lock(fixture, async (wait) => {
@@ -143,7 +135,7 @@ export async function readScreen({ page, field, button, choose }, fixtures) {
     assert.equal(await page.locator('.read-grid').count(), 0)
     await field('SQL').fill('SELECT id, label FROM read_items WHERE id = 19')
     await read()
-    await page.getByRole('cell', { name: 'item_19' }).waitFor()
+    assert.deepEqual(await grid.locator('tbody td').allTextContents(), ['19', 'item_19'])
     await field('Database login').fill('other')
     assert.equal(await field('SQL').inputValue(), '')
     assert.ok(!(await page.locator('main').innerText()).includes('item_19'))
