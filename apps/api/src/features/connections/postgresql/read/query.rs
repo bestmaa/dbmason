@@ -1,8 +1,14 @@
-use super::Plan;
+mod legacy;
+mod search;
+use super::{
+    Output, Plan,
+    browse::{Kind, Op, Search, Term},
+};
 pub fn quote(name: &str) -> String {
     format!("\"{}\"", name.replace('"', "\"\""))
 }
-pub fn build(p: &Plan, table: &str, names: &[String], key: Option<&str>) -> String {
+pub fn build(p: &Plan, table: &str, out: &Output) -> (String, Vec<String>) {
+    let names = out.names();
     let start = p.window.start() + 1;
     let length = p.window.cap() + 1;
     let projection = names
@@ -11,14 +17,12 @@ pub fn build(p: &Plan, table: &str, names: &[String], key: Option<&str>) -> Stri
         .collect::<Vec<_>>()
         .join(",");
     let mut sql = format!("SELECT {projection} FROM ONLY {table}");
-    if let Some((column, value)) = &p.filter {
-        sql.push_str(&format!(" WHERE {} = {value}", quote(column)));
-    }
-    if let Some((column, desc)) = &p.order {
-        sql.push_str(&format!(" ORDER BY {} {}", quote(column), if *desc { "DESC" } else { "ASC" }));
-    } else if let Some(pk) = key {
-        sql.push_str(&format!(" ORDER BY {}", quote(pk)))
+    let mut args = Vec::new();
+    if let Some(s) = &out.search {
+        search::append(&mut sql, s, &mut args)
+    } else {
+        legacy::append(&mut sql, p, out.key(), &mut args)
     }
     sql.push_str(" LIMIT $1 OFFSET $2");
-    sql
+    (sql, args)
 }

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "DBMason workspace",
-    "version": "1.3.0"
+    "version": "1.4.0"
   },
   "paths": {
     "/api/v1/workspace/{engine}/catalog": {
@@ -779,6 +779,153 @@
                     "maximum": 98304
                   }
                 }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "page",
+                  "criteria"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "search"
+                    ]
+                  },
+                  "page": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "schema",
+                      "table",
+                      "limit",
+                      "offset",
+                      "columns",
+                      "describe"
+                    ],
+                    "properties": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "table": {
+                        "type": "string"
+                      },
+                      "limit": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 200
+                      },
+                      "offset": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100000
+                      },
+                      "columns": {
+                        "type": "array",
+                        "maxItems": 32,
+                        "items": {
+                          "type": "string",
+                          "maxLength": 32
+                        }
+                      },
+                      "describe": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  "criteria": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "filters",
+                      "sort",
+                      "after"
+                    ],
+                    "properties": {
+                      "filters": {
+                        "type": "array",
+                        "maxItems": 6,
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "field",
+                            "op",
+                            "values"
+                          ],
+                          "properties": {
+                            "field": {
+                              "type": "string",
+                              "maxLength": 32
+                            },
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "eq",
+                                "ne",
+                                "lt",
+                                "lte",
+                                "gt",
+                                "gte",
+                                "between",
+                                "contains",
+                                "isNull",
+                                "notNull",
+                                "day"
+                              ]
+                            },
+                            "values": {
+                              "type": "array",
+                              "maxItems": 2,
+                              "items": {
+                                "type": "string",
+                                "maxLength": 256
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "sort": {
+                        "type": "array",
+                        "maxItems": 3,
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "field",
+                            "direction"
+                          ],
+                          "properties": {
+                            "field": {
+                              "type": "string",
+                              "maxLength": 32
+                            },
+                            "direction": {
+                              "type": "string",
+                              "enum": [
+                                "asc",
+                                "desc"
+                              ]
+                            }
+                          }
+                        }
+                      },
+                      "after": {
+                        "type": "array",
+                        "maxItems": 7,
+                        "items": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
               }
             ]
           }
@@ -888,6 +1035,144 @@
                     "maxItems": 512,
                     "items": {
                       "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "columns",
+              "rows",
+              "truncated",
+              "page",
+              "search"
+            ],
+            "properties": {
+              "columns": {
+                "type": "array",
+                "maxItems": 32,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "rows": {
+                "type": "array",
+                "maxItems": 500,
+                "items": {
+                  "type": "array",
+                  "maxItems": 32,
+                  "items": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "truncated": {
+                "type": "boolean"
+              },
+              "page": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "more",
+                  "clipped",
+                  "key",
+                  "choices"
+                ],
+                "properties": {
+                  "more": {
+                    "type": "boolean"
+                  },
+                  "clipped": {
+                    "type": "array",
+                    "maxItems": 6400,
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 6399
+                    }
+                  },
+                  "key": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "choices": {
+                    "type": "array",
+                    "maxItems": 512,
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "search": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "fields",
+                  "stable",
+                  "order",
+                  "after"
+                ],
+                "properties": {
+                  "fields": {
+                    "type": "array",
+                    "maxItems": 512,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "name",
+                        "kind"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "maxLength": 32
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "text",
+                            "number",
+                            "date",
+                            "instant",
+                            "other"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "stable": {
+                    "type": "boolean"
+                  },
+                  "order": {
+                    "type": "array",
+                    "maxItems": 7,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "after": {
+                    "type": "array",
+                    "maxItems": 7,
+                    "items": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   }
                 }

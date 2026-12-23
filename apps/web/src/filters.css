@@ -1,0 +1,76 @@
+.read-filters {
+  border: 1px solid var(--line);
+  background: #12191e;
+  border-radius: 9px;
+  margin-top: 16px;
+  min-width: 0;
+}
+.read-filters summary {
+  padding: 11px 14px;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+.read-filters summary span {
+  display: inline-block;
+  color: var(--subtle);
+  margin-left: 12px;
+  font-size: 13px;
+  font-weight: 400;
+}
+.filter-editor {
+  display: grid;
+  gap: 14px;
+  padding: 4px 14px 14px;
+}
+.filter-editor p {
+  color: var(--subtle);
+  font-size: 13px;
+  margin: 0;
+}
+.filter-row,
+.filter-actions {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+.filter-row label {
+  flex: 1 1 120px;
+  font-size: 13px;
+  min-width: 0;
+  color: var(--subtle);
+}
+.filter-row input,
+.filter-row select {
+  width: 100%;
+  min-width: 0;
+  padding: 9px;
+  font-size: 14px;
+}
+.filter-actions button,
+.filter-row button {
+  margin: 0;
+  font-size: 14px;
+  padding: 9px 12px;
+}
+.filter-row button,
+.filter-actions button[type='button'] {
+  background: #1c2830;
+  border-color: var(--line);
+  color: #e2ebee;
+}
+.filter-actions button:last-child {
+  margin-left: auto;
+}
+.filter-editor button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.filter-actions button:disabled {
+  opacity: 0.46;
+}
+.read-order {
+  overflow-wrap: anywhere;
+  color: var(--subtle);
+}

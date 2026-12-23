@@ -10,6 +10,7 @@ mod window;
 use super::{Error, Operation, Request, Result};
 pub use window::Window;
 pub struct Plan {
+    pub criteria: Option<super::browse::Criteria>,
     pub window: Window,
     pub schema: String,
     pub table: String,

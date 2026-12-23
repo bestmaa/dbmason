@@ -10,6 +10,7 @@ impl Output {
             cap: 32768,
             page: None,
             cell: false,
+            search: None,
         }
     }
 }

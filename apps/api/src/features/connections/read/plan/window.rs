@@ -1,5 +1,6 @@
 mod cell;
 mod request;
+mod search;
 #[derive(Clone, Copy)]
 pub enum Window {
     Legacy,

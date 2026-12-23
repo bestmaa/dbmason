@@ -12,7 +12,11 @@ impl Output {
         if self.cell && (self.rows.len() != 1 || self.page.as_ref().is_some_and(|page| page.more)) {
             return Err(Error::Forbidden);
         }
+        let search = self.describe();
         let mut value = json!({"columns":self.columns,"rows":self.rows,"truncated":self.truncated});
+        if let Some(info) = search {
+            value["search"] = info;
+        }
         if let Some(page) = self.page {
             value["page"] = json!(page);
         }

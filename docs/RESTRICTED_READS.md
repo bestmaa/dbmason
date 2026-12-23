@@ -104,11 +104,12 @@ Drag a header divider or focus it and use the arrow keys to resize a column.
 Scroll within the grid to render rows near the viewport. A page may contain
 fewer rows than requested to fit the 1 MiB response limit. **Next page**
 advances by the actual number returned and stops at the last page or the
-offset limit. **Previous page** retraces those steps.
+offset limit. **Previous page** retraces the last 64 steps, then moves back
+by the requested page size.
 
 Select a cell to inspect its text. **Preview** marks a value shortened to
 1,024 characters. Include an approved single-column signed integer primary
-key in the selection to order rows by that key and enable **Load cell** on a
+key in the selection to enable **Load cell** on a
 preview. PostgreSQL requires a valid immediate primary key. Views and tables
 without a supported visible key have no guaranteed order or separate cell read.
 
@@ -117,6 +118,43 @@ four segments of 32,768 characters each. Text beyond this limit stays marked
 incomplete. **Back to page** fetches the page again. These reads are independent.
 Changes to rows between requests can shift offsets or change a value between
 segments. Refresh the page if the source changes.
+
+### Filter and sort
+
+After the first read, open **Filter and sort**. Add up to six conditions
+and three sort columns. Changes clear the displayed rows and return to the
+first page. Enter the temporary password and choose **Apply filters**.
+The database applies all conditions together before ordering and paging.
+**Clear all** removes the conditions and sorts. Apply again to reload.
+
+For an activity log, select **started_at** and **On day (UTC)**, enter
+`2024-02-29`, then add **exercise** with **Equals** and `run`. Sort
+**score** in descending order. The day includes midnight through the last
+microsecond before March 1 in UTC. Timestamps without a timezone are
+interpreted as UTC. Use the source's actual timezone when converting a local
+day to a pair of UTC bounds. Use **At least** for its start and **Less than**
+for the start of the next day.
+
+| Field | Conditions |
+| --- | --- |
+| All approved types | Is NULL, Is not NULL |
+| Text | Equals, Does not equal, literal Contains. Leave Equals empty to match an empty string. Text comparisons use the database collation. |
+| Integers and exact decimals | Equality, inequalities and inclusive Between. Enter plain decimal values with up to 35 integer and 30 fractional digits. |
+| Dates and timestamps | Equality, inequalities and inclusive Between. Enter YYYY-MM-DD or YYYY-MM-DD HH:mm:ss with optional microseconds. Timestamps also support On day (UTC). |
+
+A value may use up to 256 UTF-8 bytes. Only text, integers, exact decimals,
+dates and timestamps are sortable. NULL sorts last in either direction.
+The service resolves field IDs against the current approved columns, binds
+values and rejects unsupported operations. It never requests a total count.
+
+The grid appends missing parts of a complete, approved primary key of up
+to four supported fields to break ties. **Next by cursor** continues after
+the last returned sort values when all ordering fields are in the projection
+and fit the input limits. **Next by offset** skips the displayed row count
+instead. Views, partial keys and unsupported keys show a warning because equal
+values may change order. Concurrent changes can affect either paging method.
+Cursor values are returned to this browser and sent with the next read.
+Switching identities, servers or relations discards them.
 
 ### Table metadata and SQL
 

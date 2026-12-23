@@ -1,9 +1,11 @@
+mod access;
 mod finish;
 mod init;
 mod metadata;
 mod nodes;
 mod projection;
 mod push;
+mod search;
 use super::{Error, Plan, Result, Value, json};
 pub struct Output {
     columns: Vec<String>,
@@ -14,6 +16,7 @@ pub struct Output {
     cap: usize,
     page: Option<Page>,
     cell: bool,
+    pub search: Option<super::browse::Search>,
 }
 #[derive(Default, serde::Serialize)]
 struct Page {

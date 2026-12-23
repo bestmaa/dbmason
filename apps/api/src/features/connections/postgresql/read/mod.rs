@@ -11,7 +11,7 @@ mod session;
 use super::{
     super::{
         Error, Result, Value,
-        read::{Explore, Level, Operation, Output, Plan, Session},
+        read::{Explore, Level, Operation, Output, Plan, Session, browse},
     },
     options,
 };
