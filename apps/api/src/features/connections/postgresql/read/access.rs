@@ -6,15 +6,14 @@ const CATALOG: &str = "SELECT n.nspname::text,c.relname::text FROM pg_class c
 pub async fn read(db: &mut Db, ctx: &Session<'_>) -> Result<Value> {
     let r = ctx.request;
     check(db, &r.user, &r.database, true).await.map_err(|_| Error::Forbidden)?;
+    if let super::Operation::Explore(page) = &r.operation {
+        return super::explore::run(db, page).await;
+    }
     if let Some(plan) = &ctx.plan {
         if matches!(r.operation, super::Operation::Structure { .. } | super::Operation::Relationships { .. })
         {
-            return super::metadata::run(
-                db,
-                plan,
-                matches!(r.operation, super::Operation::Relationships { .. }),
-            )
-            .await;
+            let links = matches!(r.operation, super::Operation::Relationships { .. });
+            return super::metadata::run(db, plan, links).await;
         }
         return fetch::run(db, plan).await;
     }

@@ -50,6 +50,27 @@ for workspace requests, 8 KiB for identity commands and 1 KiB for launch-key log
 Catalog reads and launch-key logout accept no body. Query strings are rejected. Clients must use the exact origin.
 Auth failures on the older tuple route retain their empty response.
 
+## Restricted object discovery
+
+The workspace read operation accepts this example for PostgreSQL.
+
+```json
+{
+  "kind": "explore",
+  "level": "relations",
+  "schema": "Sales West",
+  "search": "order",
+  "offset": 0
+}
+```
+
+Use the ordinary read envelope with a saved connection reference, database
+and restricted credentials. The level is `databases`, `schemas` or `relations`.
+Use an empty schema except for PostgreSQL relations. MySQL skips `schemas`.
+The result columns are `name` and `kind`. Request the next 100 entries only
+when `truncated` is true, keeping the same parent and search. Wildcard
+characters are literal. No parent discovery comes from management inventory.
+
 ## Regeneration and testing
 
 From the repository root run `node scripts/generate-workspace.mjs` after a

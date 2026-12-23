@@ -1,3 +1,4 @@
+import { explore } from './explorer.mjs'
 import { budget } from './budget.mjs'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
@@ -34,6 +35,7 @@ export async function workspace({ fixture, record, sessions, db, pid, request })
   await read(query('x'.repeat(32769)), 400)
   await read(query('x'.repeat(262145)), 413)
   await read({ ...catalog, sql: 'unexpected' }, 400)
+  await explore(read, client(fixture, record, viewer), fixture, sql.tree)
   const list = await read(catalog)
   assert.ok(list.rows.some(([schema, name]) => schema === sql.schema && name === 'read_items'))
   assert.ok(!list.rows.some(([, name]) => name === 'private_items'))

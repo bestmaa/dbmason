@@ -652,6 +652,45 @@
                     "type": "string"
                   }
                 }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "level",
+                  "schema",
+                  "search",
+                  "offset"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "explore"
+                    ]
+                  },
+                  "level": {
+                    "type": "string",
+                    "enum": [
+                      "databases",
+                      "schemas",
+                      "relations"
+                    ]
+                  },
+                  "schema": {
+                    "type": "string"
+                  },
+                  "search": {
+                    "type": "string",
+                    "maxLength": 128
+                  },
+                  "offset": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  }
+                }
               }
             ]
           }

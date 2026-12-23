@@ -1,3 +1,4 @@
+import { seedTree } from './explorer.mjs'
 export function mysqlRead({ execute, user, database }, other, password) {
   const sql = (text) =>
     execute(
@@ -23,6 +24,7 @@ export function mysqlRead({ execute, user, database }, other, password) {
  INSERT INTO read_tenant VALUES(2);
  GRANT SELECT ON ${database}.read_tenant TO '${other}'@'%';`)
   return {
+    tree: seedTree(sql, login),
     schema: database,
     otherTable: 'read_tenant',
     otherValue: '2',

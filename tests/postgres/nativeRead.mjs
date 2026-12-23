@@ -1,3 +1,4 @@
+import { seedTree } from './explorer.mjs'
 export function postgresRead({ execute, username, user, database }, other, password) {
   const sql = (text) =>
     execute(['psql', '-XqAt', '-v', 'ON_ERROR_STOP=1', '-U', username, '-d', database], text)
@@ -18,6 +19,7 @@ export function postgresRead({ execute, username, user, database }, other, passw
  CREATE POLICY tenant ON read_tenant USING(owner_name=current_user);
  GRANT SELECT ON read_tenant TO ${user},${other};`)
   return {
+    tree: seedTree(sql, user),
     schema: 'public',
     otherTable: 'read_tenant',
     otherValue: '2',
