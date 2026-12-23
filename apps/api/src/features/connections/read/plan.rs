@@ -4,7 +4,7 @@ mod parse;
 mod reference;
 mod scope;
 pub use names::{identifier, query_identifier};
-pub use scope::{check_schema, object_name};
+pub use scope::{check as check_scope, check_schema, object_name};
 mod select;
 #[cfg(test)]
 mod tests;

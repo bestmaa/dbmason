@@ -1,7 +1,11 @@
 use super::super::{Error, Result, Value, json};
 
-pub fn message(result: Result<Value>, warning: bool) -> Value {
+pub fn message(result: Result<Value>, warning: bool, export: bool) -> Value {
     match result {
+        Ok(mut data) if export => {
+            data["kind"] = json!("complete");
+            data
+        }
         Ok(data) if warning => {
             json!({"kind":"complete", "truncated":data["truncated"], "historyWarning":true})
         }

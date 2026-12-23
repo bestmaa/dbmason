@@ -10,6 +10,7 @@ import { streamWorkspace } from './stream.mjs'
 import { history } from './history.mjs'
 import { queryLibrary } from './queryLibrary.mjs'
 import { reports } from './reports.mjs'
+import { exports } from './exports.mjs'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -115,6 +116,7 @@ export async function workspace({ fixture, record, sessions, db, pid, request })
   await queryLibrary({ fixture, record, sessions, request, db, pid }, sql, read)
   await records(fixture, sql, read, client(fixture, record, viewer))
   await reports({ fixture, record, sessions, db }, sql, read)
+  await exports({ fixture, record, sessions, db }, sql, read)
   if (pg) {
     sql.own()
     await second(catalog, 403, other)

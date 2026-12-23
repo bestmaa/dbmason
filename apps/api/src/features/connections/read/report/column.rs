@@ -1,6 +1,6 @@
 use super::{Error, Plan, Result, object_name};
 
-#[derive(Clone, PartialEq, Eq, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ReportColumn {
     pub source: usize,

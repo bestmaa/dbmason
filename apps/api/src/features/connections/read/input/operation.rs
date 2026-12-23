@@ -1,3 +1,4 @@
+use super::super::export::Export;
 use super::super::report::{Report, ReportSource};
 use super::{Completion, Explore, window};
 #[derive(serde::Deserialize)]
@@ -18,4 +19,5 @@ pub enum Operation {
     Query { sql: String },
     Report(Report),
     ReportFields(ReportSource),
+    Export(Export),
 }

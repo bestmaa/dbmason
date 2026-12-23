@@ -18,7 +18,7 @@ impl Output {
             return self.overflow();
         }
         self.remaining -= size;
-        self.truncated |= !clipped.is_empty();
+        self.track_clipped(!clipped.is_empty());
         if let Some(page) = &mut self.page {
             page.clipped.extend(clipped)
         }

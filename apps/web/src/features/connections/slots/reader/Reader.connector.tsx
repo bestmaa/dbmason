@@ -7,15 +7,17 @@ import { BranchConnector } from './parts/branch/Branch.connector'
 import { QueryConnector } from './parts/query/Query.connector'
 import { ReportConnector } from './parts/report/Report.connector'
 import { QueryResultConnector } from '../../../../shared/widgets/query-result/QueryResult.connector'
+import { BoundedExportConnector } from '../../../../shared/widgets/bounded-export/BoundedExport.connector'
 import { ReaderUI } from './Reader.ui'
-import { useReader } from './useReader'
-import type { Source, Mode } from './useReader'
+import { useReader } from './hooks/useReader'
+import type { Source, Mode } from './hooks/useReader'
 type Props = {
   actor: (signal: AbortSignal) => Promise<boolean>
   source: Source
   initial: Mode
   identify: (value: string) => void
   onBack: () => void
+  canExport: boolean
 }
 type State = ReturnType<typeof useReader>
 function ModeSelector({ state }: { state: State }) {
@@ -99,7 +101,7 @@ function Fields({ state, mysql }: { state: State; mysql: boolean }) {
     </>
   )
 }
-export function ReaderConnector({ actor, source, onBack, initial, identify }: Props) {
+export function ReaderConnector({ actor, source, onBack, initial, identify, canExport }: Props) {
   const state = useReader(source, initial, identify)
   const paged = state.mode === 'rows' || (state.mode === 'explore' && state.branch.table)
   const mysql = source.engine === 'mysql'
@@ -118,7 +120,12 @@ export function ReaderConnector({ actor, source, onBack, initial, identify }: Pr
           <>
             <ModeSelector state={state} />
             {state.mode === 'report' ? (
-              <ReportConnector source={source} seed={state.target} onTarget={state.onQueryTarget} />
+              <ReportConnector
+                source={source}
+                seed={state.target}
+                onTarget={state.onQueryTarget}
+                canExport={canExport}
+              />
             ) : (
               <QueryConnector source={source} seed={state.target} onTarget={state.onQueryTarget} />
             )}
@@ -220,12 +227,19 @@ export function ReaderConnector({ actor, source, onBack, initial, identify }: Pr
       resultSlot={
         state.drawer ? (
           <RecordConnector {...state.drawer} actor={actor} />
-        ) : state.result &&
-          !('page' in state.result) &&
-          !('inspection' in state.result) &&
-          (state.mode !== 'explore' || state.branch.table) ? (
-          <QueryResultConnector result={state.result} partial={false} elapsed={null} />
-        ) : null
+        ) : (
+          <>
+            {state.result &&
+              !('page' in state.result) &&
+              !('inspection' in state.result) &&
+              (state.mode !== 'explore' || state.branch.table) && (
+                <QueryResultConnector result={state.result} partial={false} elapsed={null} />
+              )}
+            {canExport && state.exportReview && !state.busy && (
+              <BoundedExportConnector review={state.exportReview} />
+            )}
+          </>
+        )
       }
     />
   )

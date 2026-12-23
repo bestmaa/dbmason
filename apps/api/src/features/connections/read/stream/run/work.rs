@@ -1,4 +1,5 @@
 mod deadline;
+mod load;
 use super::super::{App, Error, Request, Result, StreamJob, Value, json};
 
 pub async fn run(app: &App, engine: &str, request: &Request, job: &StreamJob, id: &str) -> Result<Value> {
@@ -11,7 +12,7 @@ pub async fn run(app: &App, engine: &str, request: &Request, job: &StreamJob, id
     let admin = tokio::select! {
         biased;
         _ = job.cancelled() => return Err(Error::Cancelled),
-        result = super::super::super::service::load::open(&job.store, &job.token, request, engine) => result?,
+        result = load::open(job, request, engine) => result?,
     };
     let work = super::super::super::dispatch::stream(engine, request, &admin, job);
     let result = deadline::run(job, work).await;

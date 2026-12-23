@@ -1,6 +1,6 @@
 use super::{Error, Plan, Result, object_name};
 
-#[derive(serde::Deserialize)]
+#[derive(serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ReportSource {
     pub schema: String,

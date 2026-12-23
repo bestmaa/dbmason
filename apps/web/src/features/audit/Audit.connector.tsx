@@ -48,6 +48,12 @@ export function AuditConnector({ onBack }: { onBack: () => void }) {
                       {event.outcome}
                       {event.durationMs !== null ? ' · ' + event.durationMs.toFixed(1) + ' ms' : ''}
                     </p>
+                    {event.export && (
+                      <p>
+                        {event.export.rows} rows · {event.export.bytes} bytes
+                        {event.export.truncated ? ' · Limited export' : ''}
+                      </p>
+                    )}
                   </div>
                 </details>
               ))}

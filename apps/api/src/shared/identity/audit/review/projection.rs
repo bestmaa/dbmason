@@ -18,6 +18,7 @@ pub fn row(r: &Row<'_>) -> Result<Value> {
         "durationMs":r.get::<_,Option<f64>>("duration_ms")?, "missing":missing,
         "engine":meta.as_ref().map_or("unknown",|m|m.engine.as_str()),
         "plan":meta.as_ref().and_then(|m|m.plan.as_deref()),
+        "export":meta.as_ref().and_then(|m|m.export.as_ref()).filter(|_| action=="workspace.export"),
         "reason":meta.map(|m|m.reason)
     }))
 }

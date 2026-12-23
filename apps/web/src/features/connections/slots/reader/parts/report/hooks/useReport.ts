@@ -15,7 +15,7 @@ import type {
   JoinDraft,
   ReportDraft,
 } from '../../../../../../../shared/capabilities/report-editor/reportEditor.types'
-import { targetLabel, validTarget } from '../report.logic'
+import { reportReview, targetLabel, validTarget } from '../report.logic'
 import { useReportWork } from './useReportWork'
 
 export function useReport(
@@ -192,6 +192,10 @@ export function useReport(
     removeFilter,
     setLimit: (limit: string) => edit((current) => ({ ...current, limit })),
     canPreview: confirmed && work.phase === 'idle' && validReport(draft),
+    exportReview:
+      confirmed && work.phase === 'idle' && work.result && validReport(draft)
+        ? reportReview(source, target, draft)
+        : null,
     preview,
   }
 }

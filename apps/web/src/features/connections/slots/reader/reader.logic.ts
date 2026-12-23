@@ -1,10 +1,18 @@
-import { readWorkspace } from './reader.api'
-import type { ReadRequest, ReadResult } from './reader.api'
-export type { ReadResult } from './reader.api'
+import { readWorkspace, ReadRequestSchema } from './reader.api'
+import type { ReadExportSource, ReadRequest, ReadResult } from './reader.api'
+export type { ReadRequest, ReadResult } from './reader.api'
 export type Source = { name: string; id: string; revision: string; engine: 'mysql' | 'postgresql' }
 export type Mode = Exclude<
   ReadRequest['operation']['kind'],
-  'confirm' | 'page' | 'cell' | 'search' | 'inspect' | 'related' | 'completion' | 'reportFields'
+  | 'confirm'
+  | 'page'
+  | 'cell'
+  | 'search'
+  | 'inspect'
+  | 'related'
+  | 'completion'
+  | 'reportFields'
+  | 'export'
 >
 export type ReaderTarget = { database: string; user: string; host: string }
 export const emptyTarget: ReaderTarget = { database: '', user: '', host: '' }
@@ -44,7 +52,7 @@ export function run(
   signal: AbortSignal,
   branch: Branch,
   cursor: Cursor,
-): Promise<ReadResult> {
+) {
   const value = (name: string) => String(form.get(name) ?? '')
   const database = branch.path[0] ?? value('database')
   const operation: ReadRequest['operation'] =
@@ -67,7 +75,11 @@ export function run(
     password: String(form.get('password') ?? ''),
     operation,
   }
-  return readWorkspace(source.engine, request, signal)
+  const { password, ...scope } = request
+  return readWorkspace(source.engine, { ...scope, password }, signal).then((data) => ({
+    data,
+    scope,
+  }))
 }
 
 export function targetFields(values: FormData): ReaderTarget {
@@ -76,6 +88,22 @@ export function targetFields(values: FormData): ReaderTarget {
     host: String(values.get('host') ?? '').trim(),
     database: String(values.get('database') ?? ''),
   }
+}
+export function exportBody(
+  scope: Omit<ReadRequest, 'password'>,
+  source: ReadExportSource,
+  format: 'csv' | 'json',
+  maxRows: number,
+  maxBytes: number,
+  password: string,
+) {
+  return JSON.stringify(
+    ReadRequestSchema.parse({
+      ...scope,
+      password,
+      operation: { kind: 'export', format, maxRows, maxBytes, source },
+    }),
+  )
 }
 export function identityText({ user, host, database }: ReaderTarget) {
   return user ? user + (host ? '@' + host : '') + (database ? ' / ' + database : '') : ''

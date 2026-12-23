@@ -23,10 +23,9 @@ pub async fn locked(db: &mut Db, p: &Plan, table: &str) -> Result<Vec<Column>> {
     sqlx::query(AssertSqlSafe(lock)).execute(&mut *db).await.map_err(super::failure::map)?;
     visible(db, p).await
 }
-pub async fn resolve(db: &mut Db, p: &Plan, table: &str) -> Result<Output> {
-    let columns = locked(db, p, table).await?;
+pub async fn resolve(db: &mut Db, p: &Plan, columns: &[Column]) -> Result<Output> {
     let keys = super::key::primary(db, p).await?;
-    let search = super::browse::Search::resolve(p, &columns, &keys)?;
-    let names = columns.into_iter().map(|row| row.0).collect();
+    let search = super::browse::Search::resolve(p, columns, &keys)?;
+    let names = columns.iter().map(|row| row.0.clone()).collect();
     Output::projection(p, names, super::key::single(db, p).await?, search)
 }

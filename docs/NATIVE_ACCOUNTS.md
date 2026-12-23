@@ -62,6 +62,10 @@ An enrolled actor must also supply a fresh code for account changes or
 disabling the factor. Enabling and disabling revoke all of the actor's
 sessions. Only owners can modify owners or assign that role. At least one
 active owner must remain. Owners, admins and operators can open the catalog.
+Owners and admins also receive the separate `canExport` capability for
+explicit bounded data exports. Operators have read access without export
+permission. Each export requires a restricted database login that has the
+current source grants.
 Viewers can manage their own second factor. Application roles confer no
 additional privileges on a remote database.
 

@@ -15,6 +15,7 @@ import { auditScreen } from './audit.mjs'
 import { pageScreen } from '../workspace/pageScreen.mjs'
 import { searchScreen } from '../workspace/searchScreen.mjs'
 import { readScreen } from '../workspace/browser.mjs'
+import { exportScreen } from '../workspace/exportScreen.mjs'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { credentials } from '../identity/client.mjs'
@@ -153,6 +154,8 @@ export async function screens(browser, fixtures, db, file) {
   await page.setViewportSize({ width: 375, height: 820 })
   await button('Edit connection').click()
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+  await page.setViewportSize({ width: 1150, height: 860 })
+  await exportScreen({ page, field, button, choose }, fixtures, true)
   await finish()
   for (const id of [3, 4]) {
     const role = await signedIn(browser, id)
@@ -162,6 +165,7 @@ export async function screens(browser, fixtures, db, file) {
       await searchScreen(role, fixtures)
       await inspectScreen(role, fixtures)
       await recordScreen(role, fixtures)
+      await exportScreen(role, fixtures, false)
     }
     if (id === 3) await actionScreen(role, fixtures)
     await matrixScreen(role, fixtures, id === 4)

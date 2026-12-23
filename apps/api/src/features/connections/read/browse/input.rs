@@ -20,7 +20,7 @@ pub struct Sort {
     pub field: String,
     pub direction: Direction,
 }
-#[derive(Clone, Copy, serde::Deserialize)]
+#[derive(Clone, Copy, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Direction {
     Asc,

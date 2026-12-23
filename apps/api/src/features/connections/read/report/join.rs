@@ -1,6 +1,6 @@
 use super::{Error, ReportColumn, Result, browse::Kind};
 
-#[derive(Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ReportJoinKind {
     Inner,
