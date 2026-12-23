@@ -1,3 +1,4 @@
+import { mysqlActions } from './actionCheck.mjs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { protect } from '../identity/fixture.mjs'
@@ -130,6 +131,7 @@ export async function mysqlPrivileges(
   })
   const temporary = { id: connection.id, revision: connection.revision }
   try {
+    await mysqlActions(request, base, sql, password, operator, viewer, temporary, fixture.database)
     assert.deepEqual(await inspect({ connection: temporary, database: fixture.database }), {
       status: 'unknown',
     })

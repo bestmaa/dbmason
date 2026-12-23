@@ -21,7 +21,7 @@ Home and End reach the first and last entries in either control.
 | Data | Use a [temporary reader](RESTRICTED_READS.md) for visible tables, row browsing and limited SQL. |
 | Structure | Inspect columns, native types, nullability and ordinal positions on a named table. |
 | Relationships | Inspect visible outgoing foreign key column pairs. An empty result cannot prove the absence of other constraints. |
-| Permissions | Compare the application actions available to your roles on this server. Owners and administrators can also inspect PostgreSQL and MySQL privileges for one account. |
+| Permissions | Compare the application actions available to your roles on this server. Operators, owners and administrators can check one action. Owners and administrators can also inspect PostgreSQL and MySQL privileges for one account. |
 | Activity | Choose **Refresh activity** to request a server-wide snapshot of sessions, connection limit and uptime. |
 
 The saved management login is separate from the temporary reader. Check the
@@ -51,6 +51,36 @@ Replace the example keys with the complete revisions. A new or edited
 connection needs a fresh assignment. Missing, invalid and stale labels show
 an explicit warning to treat the server as production. Labels do not grant
 access. This mapping requires no migration or changes on the managed engines.
+
+## Check one action
+
+Select a saved connection and open **Permissions → Check one action**.
+Choose the action and enter the exact target login, database and any requested
+object names. MySQL requires the account host as stored, including a literal
+`%` where appropriate. Click **Check action**. Use **Refresh decision** after
+a grant changes. Changing any field discards the previous result.
+
+- **Allowed** means every listed catalog prerequisite was observed.
+- **Denied** lists the missing prerequisites.
+- **Unknown** identifies gaps such as unreadable grants or an invisible object.
+  Stop until the missing evidence can be checked.
+
+For PostgreSQL, check LOGIN, CONNECT, database CREATE for a new schema and
+schema CREATE for a new table separately. For a serial insert, choose the
+combined check and supply the actual sequence in the same schema. Plain
+INSERT checks the table privilege only after login, connection and schema
+access. The sequence check looks for USAGE or UPDATE without advancing it.
+
+For MySQL, login checks the account lock and password expiration flags.
+Table checks cover direct global, database and table grants. Use the full
+inspection with an administrator to review ambiguous grants or role paths.
+Both engines check table-wide privileges. A particular query may also depend
+on column grants, row policies, triggers and other objects.
+
+Each result shows the requested identity, time and evidence separately from
+your DBMason access. The saved login reads metadata without trying the target
+password, switching roles or executing the selected action. The result grants
+no permission and cannot authorize a change.
 
 ## PostgreSQL privileges
 

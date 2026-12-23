@@ -1,4 +1,5 @@
 mod address;
+pub mod check;
 mod edit;
 mod privileges;
 mod validate;
@@ -18,6 +19,7 @@ pub struct Reference {
 pub enum Command {
     Lifecycle(Box<super::lifecycle::Request>),
     Privileges(Box<Privileges>),
+    CheckAction(Box<check::Check>),
     List,
     Save(Box<Edit>),
     Check(Reference),
