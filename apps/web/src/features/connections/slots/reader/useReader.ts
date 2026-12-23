@@ -1,3 +1,4 @@
+import type { Branch, Cursor, PageData } from './reader.logic'
 import { useEffect, useRef, useState } from 'react'
 import { firstPage, advance, restart } from './reader.logic'
 import { run, failure, navigate, root, level } from './reader.logic'
@@ -7,6 +8,20 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
   const [cursor, setCursor] = useState(firstPage)
   const [mode, setMode] = useState<Mode>(initial)
   const [branch, setBranch] = useState(root)
+  const [record, setRecord] = useState<ReturnType<typeof snapshot>>()
+  function inspect(row: number, origin: HTMLButtonElement) {
+    if (result && 'page' in result && origin.form) {
+      setRecord(snapshot(source, new FormData(origin.form), branch, cursor, result, row, origin))
+    }
+  }
+  function invalidate(expired = false) {
+    clear()
+    setMessage(
+      expired
+        ? 'Record check expired. Read the page again.'
+        : 'Record unavailable. Access, connection or values may have changed. Read the page again.',
+    )
+  }
   const [result, setResult] = useState<ReadResult>()
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -23,23 +38,24 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
     setBranch(root)
     active.current?.abort()
     active.current = null
+    setRecord(undefined)
     setResult(undefined)
     setMessage('')
     setBusy(false)
   }
   function search(text: string) {
     clear()
-    setResult(undefined)
-    setMessage('')
     setBranch({ ...root, path: branch.path, search: text })
   }
   function revise(criteria: Criteria) {
     setOffset('0')
     setMessage('')
     setCursor(restart(cursor, criteria))
+    setRecord(undefined)
     setResult(undefined)
   }
   function reset(form: HTMLFormElement, field: string) {
+    setRecord(undefined)
     if (field === 'criteria' || field === 'pick' || field === 'password' || field === 'search')
       return
     if (field === 'limit' || field === 'offset') {
@@ -81,6 +97,7 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
     if (password) password.value = ''
     setOffset(String(move.offset))
     setMessage('')
+    setRecord(undefined)
     setResult(undefined)
     setCursor(move)
     setBranch(next)
@@ -116,6 +133,8 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
     }
   }
   return {
+    drawer: record && { record, invalidate, close: () => setRecord(undefined) },
+    inspect,
     offset,
     setOffset,
     revise,
@@ -137,3 +156,62 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
   }
 }
 export type { ReadResult, Mode, Source, Criteria } from './reader.logic'
+
+function snapshot(
+  source: Source,
+  form: FormData,
+  branch: Branch,
+  cursor: Cursor,
+  data: PageData,
+  row: number,
+  origin: HTMLButtonElement,
+) {
+  const values = data.rows[row]
+  if (!values || values.length !== data.columns.length) return
+  const field = (name: string) => String(form.get(name) ?? '')
+  const database = branch.path[0] ?? field('database')
+  const schema = source.engine === 'mysql' ? database : (branch.path[1] ?? field('schema'))
+  const table = branch.table ?? field('table')
+  const { columns } = data
+  const clipped = columns
+    .map((_, i) => i)
+    .filter((i) => data.page.clipped.includes(row * columns.length + i))
+  const fields = columns.map((name, i) => ({
+    name,
+    value: values[i] ?? null,
+    partial: clipped.includes(i),
+  }))
+  const json = JSON.stringify(
+    {
+      values: Object.fromEntries(fields.filter((f) => !f.partial).map((f) => [f.name, f.value])),
+      truncated: fields.filter((f) => f.partial).map((f) => f.name),
+    },
+    null,
+    2,
+  )
+  const request = {
+    connection: { id: source.id, revision: source.revision },
+    database,
+    user: field('user').trim(),
+    host: field('host').trim() || null,
+    operation: {
+      kind: 'confirm' as const,
+      schema,
+      table,
+      columns,
+      values,
+      clipped,
+      relation: cursor.link?.id ?? '',
+    },
+  }
+  return {
+    engine: source.engine,
+    table: cursor.link?.table ?? table,
+    request,
+    fields,
+    json,
+    origin,
+    number: cursor.offset + row + 1,
+  }
+}
+export type Snapshot = NonNullable<ReturnType<typeof snapshot>>

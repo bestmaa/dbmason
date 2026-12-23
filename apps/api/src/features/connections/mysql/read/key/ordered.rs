@@ -6,6 +6,10 @@ pub async fn ordered(db: &mut Db, p: &Plan) -> Result<Vec<String>> {
     if p.criteria.is_none() {
         return Ok(vec![]);
     }
-    sqlx::query("SET SESSION time_zone='+00:00'").execute(&mut *db).await?;
+    normalize(db).await?;
     Ok(query_scalar(KEYS).bind(&p.table).fetch_all(db).await?)
+}
+pub async fn normalize(db: &mut Db) -> Result<()> {
+    sqlx::query("SET SESSION time_zone='+00:00'").execute(&mut *db).await?;
+    Ok(())
 }

@@ -2,7 +2,11 @@ import { GridUI } from './Grid.ui'
 import { useGrid } from './useGrid'
 import type { Cursor, PageData } from '../../reader.logic'
 
-type Props = { data: PageData; cursor: Cursor }
+type Props = {
+  data: PageData
+  cursor: Cursor
+  inspect: (row: number, origin: HTMLButtonElement) => void
+}
 type Grid = ReturnType<typeof useGrid>
 function Controls({ data, grid }: Props & { grid: Grid }) {
   const count = grid.selected.length
@@ -46,7 +50,7 @@ function Controls({ data, grid }: Props & { grid: Grid }) {
     </div>
   )
 }
-function Table({ data, grid }: Props & { grid: Grid }) {
+function Table({ data, grid, inspect, cursor }: Props & { grid: Grid }) {
   const { columns, rows } = data
   return (
     <div
@@ -58,15 +62,19 @@ function Table({ data, grid }: Props & { grid: Grid }) {
     >
       <table
         aria-rowcount={rows.length + 1}
-        style={{ width: grid.widths.reduce((a, b) => a + b, 0) }}
+        style={{ width: grid.widths.reduce((a, b) => a + b, 84) }}
       >
         <colgroup>
+          <col style={{ width: 84 }} />
           {grid.widths.map((width, i) => (
             <col key={columns[i]} style={{ width }} />
           ))}
         </colgroup>
         <thead>
           <tr>
+            <th scope="col" className="record-pin">
+              Record
+            </th>
             {columns.map((name, i) => (
               <th scope="col" key={name}>
                 <bdi title={name}>{name}</bdi>
@@ -87,13 +95,26 @@ function Table({ data, grid }: Props & { grid: Grid }) {
         <tbody>
           {grid.first > 0 && (
             <tr aria-hidden="true" className="spacer" style={{ height: grid.first * 36 }}>
-              <td colSpan={columns.length} />
+              <td colSpan={columns.length + 1} />
             </tr>
           )}
           {rows.slice(grid.first, grid.end).map((values, i) => {
             const row = grid.first + i
             return (
               <tr key={row} aria-rowindex={row + 2}>
+                <td className="record-pin">
+                  <button
+                    type="button"
+                    aria-label={'Inspect row ' + (cursor.offset + row + 1)}
+                    aria-haspopup="dialog"
+                    onClick={(event) => {
+                      grid.setInspect(undefined)
+                      inspect(row, event.currentTarget)
+                    }}
+                  >
+                    View {cursor.offset + row + 1}
+                  </button>
+                </td>
                 {values.map((value, col) => {
                   const partial = grid.clipped.has(row * columns.length + col)
                   return (
@@ -123,7 +144,7 @@ function Table({ data, grid }: Props & { grid: Grid }) {
               className="spacer"
               style={{ height: (rows.length - grid.end) * 36 }}
             >
-              <td colSpan={columns.length} />
+              <td colSpan={columns.length + 1} />
             </tr>
           )}
         </tbody>
@@ -202,41 +223,8 @@ function Pager({ data, cursor }: Props) {
     </>
   )
 }
-function Chunk({ data, cursor }: Props) {
-  const cell = cursor.cell
-  if (!cell) return null
-  const text = data.rows[0]?.[0]
-  if (text === undefined) return <p role="alert">Cell unavailable</p>
-  const partial = data.page.clipped.length > 0
-  return (
-    <section className="sheet-detail" aria-label="Cell segment">
-      <strong>
-        <bdi>{cell.column}</bdi> · Segment {cell.start / 32768 + 1} of up to 4
-      </strong>
-      <p role="status">
-        {cell.start ? 'Continuation · ' : ''}
-        {partial ? 'Truncated · More text remains' : 'End of value'} · Up to 32,768 characters per
-        read
-      </p>
-      <pre>{text === null ? <em>NULL</em> : text}</pre>
-      {partial && cell.start === 98304 && <p>Display limit reached. The value is incomplete.</p>}
-      <div className="sheet-actions">
-        <button name="step" value="page-return">
-          Back to page
-        </button>
-        <button name="step" value="page-earlier" disabled={!cell.start}>
-          Previous segment
-        </button>
-        <button name="step" value="page-later" disabled={!partial || cell.start >= 98304}>
-          Next segment
-        </button>
-      </div>
-    </section>
-  )
-}
 export function GridConnector(props: Props) {
   const grid = useGrid(props.data)
-  if (props.cursor.cell) return <Chunk {...props} />
   return (
     <GridUI
       controlsSlot={props.cursor.link ? null : <Controls {...props} grid={grid} />}

@@ -37,8 +37,9 @@ export async function readScreen({ page, field, button, choose }, fixtures) {
     await field('Table').fill('scoped_data')
     await read()
     const grid = page.locator('.read-grid')
-    assert.equal(await grid.locator('thead th').count(), 1)
-    assert.equal(await grid.locator('tbody td').innerText(), '1')
+    assert.deepEqual(await grid.locator('thead th').allTextContents(), ['Record', 'id'])
+    assert.deepEqual(await grid.locator('tbody td').allTextContents(), ['View 1', '1'])
+    assert.equal(await grid.getByRole('button', { name: 'Inspect row 1', exact: true }).count(), 1)
     await grid.evaluate((node) => {
       window.getSelection().selectAllChildren(node)
       document.addEventListener(

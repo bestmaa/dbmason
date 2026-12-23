@@ -112,6 +112,15 @@ export function useIdentity() {
           ? 'Accounts'
           : (user?.name ?? (setup ? 'Create the first owner' : 'Sign in'))
   return {
+    actor: async (signal: AbortSignal) => {
+      const next = await readIdentity(signal)
+      return (
+        next.mode === 'account' &&
+        !!next.user?.catalog &&
+        user?.id === next.user.id &&
+        user?.roles.join() === next.user.roles.join()
+      )
+    },
     screen,
     open,
     action,

@@ -1,5 +1,11 @@
 use super::{Error, Plan, Result, Window, scope};
 impl Plan {
+    pub(super) fn record(r: &super::super::Record, pg: bool) -> Result<Self> {
+        r.validate(pg)?;
+        let mut p = Self::new(r.schema.clone(), r.table.clone());
+        p.window = Window::Page { describe: false };
+        Ok(p)
+    }
     pub(super) fn related(schema: &str, table: &str, id: &str, offset: usize) -> Result<Self> {
         if id.len() != 32 || !id.bytes().all(|b| b.is_ascii_hexdigit()) {
             return Err(Error::Invalid);

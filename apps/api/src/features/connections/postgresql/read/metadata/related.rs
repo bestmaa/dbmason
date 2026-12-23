@@ -1,6 +1,7 @@
 use super::super::{Error, Output, fetch, inspection::contains};
 use super::{Db, Plan, Report, Result, Value, columns, qualified};
 pub async fn run(db: &mut Db, p: &Plan, report: Report, id: &str) -> Result<Value> {
+    super::super::key::normalize(db).await?;
     let link = report.links.iter().find(|l| l.id == id).ok_or(Error::Forbidden)?;
     let target = p.reference(&link.schema, &link.table, true)?;
     let dest = qualified(&target);

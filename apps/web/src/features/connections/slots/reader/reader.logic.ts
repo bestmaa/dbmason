@@ -4,7 +4,7 @@ export type { ReadResult } from './reader.api'
 export type Source = { name: string; id: string; revision: string; engine: 'mysql' | 'postgresql' }
 export type Mode = Exclude<
   ReadRequest['operation']['kind'],
-  'page' | 'cell' | 'search' | 'inspect' | 'related'
+  'confirm' | 'page' | 'cell' | 'search' | 'inspect' | 'related'
 >
 export type Branch = { path: string[]; search: string; offset: number; table?: string }
 export const root: Branch = { path: [], search: '', offset: 0 }

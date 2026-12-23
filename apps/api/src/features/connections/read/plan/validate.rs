@@ -2,6 +2,7 @@ use super::{Operation, Plan, Request, Result};
 impl Plan {
     pub fn from_request(r: &Request, pg: bool) -> Result<Option<Self>> {
         let plan = match &r.operation {
+            Operation::Confirm(record) => Self::record(record, pg)?,
             Operation::Related { schema, table, relation, offset } => {
                 Self::related(schema, table, relation, *offset)?
             }

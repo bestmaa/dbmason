@@ -10,7 +10,7 @@ use super::{Arc, Error, Reference, Result, Secret, Store, Value, json, mysql, ne
 use crate::shared::App;
 pub use audit::execute;
 pub use input::Request;
-pub(super) use input::{Explore, Level, Operation};
+pub(super) use input::{Explore, Level, Operation, Record};
 pub(super) use output::Output;
 pub(super) use plan::{Plan, identifier, object_name};
 pub(super) struct Session<'a> {

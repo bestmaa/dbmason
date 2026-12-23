@@ -12,6 +12,7 @@ import { useConnections } from './useConnections'
 
 type Props = {
   account: string
+  actor: (signal: AbortSignal) => Promise<boolean>
   roles: string
   manage: boolean
   canCreate: boolean
@@ -25,8 +26,10 @@ function Content({
   manage,
   canCreate,
   roles,
+  actor,
 }: {
   state: State
+  actor: (signal: AbortSignal) => Promise<boolean>
   roles: string
   manage: boolean
   canCreate: boolean
@@ -41,6 +44,7 @@ function Content({
       <ReaderConnector
         key={JSON.stringify([row.id, row.revision, view])}
         initial={view === 'read' ? 'catalog' : view}
+        actor={actor}
         identify={state.setReader}
         source={row}
         onBack={() => show(row)}
@@ -236,6 +240,7 @@ export function ConnectionsConnector(props: Props) {
             manage={access.manage}
             canCreate={access.read}
             roles={props.roles}
+            actor={props.actor}
           />
         </div>
       }

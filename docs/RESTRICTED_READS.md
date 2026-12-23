@@ -46,7 +46,8 @@ Browse, previews and SELECT * return only the approved projection. Naming
 an excluded field in a projection, filter or sort denies the request.
 The browser receives only those cells and discards results on a login
 change. Ordinary selection can copy visible text. The grid supports bounded
-cell reads. Dedicated copy and export operations are unavailable. Responses use no-store. Grant changes
+cell reads. The record drawer supports individual field copies. Bulk copy
+and export remain unavailable. Responses use no-store. Grant changes
 take effect on the next request. Clear any displayed result before sharing
 a browser and treat copied data as independent of the session.
 
@@ -118,6 +119,37 @@ four segments of 32,768 characters each. Text beyond this limit stays marked
 incomplete. **Back to page** fetches the page again. These reads are independent.
 Changes to rows between requests can shift offsets or change a value between
 segments. Refresh the page if the source changes.
+
+### Inspect a record
+
+In a page of rows or referenced records, choose **View** beside a row.
+Enter the same restricted login’s password and choose **View record**.
+This starts a one-minute check. The drawer holds that password in memory
+only during this check and clears the input immediately. Closing the drawer,
+changing selection or leaving the page stops the checks. **Close record**
+and Escape return focus to the row.
+
+The **Form** and **JSON** views show the same approved projection. JSON
+keeps non-null values as strings, including decimals, large integers and
+nested JSON text. This preserves the database representation without
+rounding or parsing numbers in the browser. Timestamps keep the offset
+returned by the engine. Timestamp sessions use UTC. SQL NULL maps to JSON
+null. An empty string stays empty. The drawer omits clipped values and
+lists their names in `truncated`. Use the separate grid cell reader when
+a supported key is available.
+
+The browser rechecks the account and the visible values when opening,
+five seconds after each successful check and before **Copy**. Copy applies
+to one complete non-null field. A denied, failed or expired check clears
+the drawer and grid. Changes can take effect between checks. Clipboard
+contents already written remain independent of the session.
+
+The `confirm` read compares the projected text, NULLs and clipping flags
+under the restricted login. It returns no row data. A relationship must
+still match its source. Without a visible unique key, two rows can have
+identical projections. The check confirms that a matching projection is
+visible. It never fetches a replacement by position. This check can scan
+the table and is subject to the normal read limits.
 
 ### Filter and sort
 

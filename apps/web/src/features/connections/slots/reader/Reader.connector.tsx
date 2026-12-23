@@ -1,3 +1,5 @@
+import { ChunkConnector } from './parts/chunk/Chunk.connector'
+import { RecordConnector } from './parts/record/Record.connector'
 import { InspectorConnector } from './parts/inspector/Inspector.connector'
 import { FiltersConnector } from './parts/filters/Filters.connector'
 import { GridConnector } from './parts/grid/Grid.connector'
@@ -6,6 +8,7 @@ import { ReaderUI } from './Reader.ui'
 import { useReader } from './useReader'
 import type { Source, Mode, ReadResult } from './useReader'
 type Props = {
+  actor: (signal: AbortSignal) => Promise<boolean>
   source: Source
   initial: Mode
   identify: (value: string) => void
@@ -135,7 +138,7 @@ function Fields({ state, mysql }: { state: State; mysql: boolean }) {
     </>
   )
 }
-export function ReaderConnector({ source, onBack, initial, identify }: Props) {
+export function ReaderConnector({ actor, source, onBack, initial, identify }: Props) {
   const state = useReader(source, initial, identify)
   const paged = state.mode === 'rows' || (state.mode === 'explore' && state.branch.table)
   const mysql = source.engine === 'mysql'
@@ -220,16 +223,22 @@ export function ReaderConnector({ source, onBack, initial, identify }: Props) {
               32 visible columns
             </p>
           )}
-          {state.result && 'page' in state.result && (
-            <GridConnector data={state.result} cursor={state.cursor} />
-          )}
+          {state.result &&
+            'page' in state.result &&
+            (state.cursor.cell ? (
+              <ChunkConnector data={state.result} cursor={state.cursor} />
+            ) : (
+              <GridConnector data={state.result} cursor={state.cursor} inspect={state.inspect} />
+            ))}
         </form>
       }
       resultSlot={
-        state.result &&
-        !('page' in state.result) &&
-        !('inspection' in state.result) &&
-        (state.mode !== 'explore' || state.branch.table) ? (
+        state.drawer ? (
+          <RecordConnector {...state.drawer} actor={actor} />
+        ) : state.result &&
+          !('page' in state.result) &&
+          !('inspection' in state.result) &&
+          (state.mode !== 'explore' || state.branch.table) ? (
           <Result data={state.result} />
         ) : null
       }

@@ -12,7 +12,7 @@ export function ReaderUI(props: ReaderUIProps) {
     <section className="reader">
       <p className="eyebrow">{props.engine} · Read only</p>
       <p>{props.hint}</p>
-      <p>Use a restricted login. The password is cleared after each request.</p>
+      <p>Use a restricted login. Page reads clear the password. Record checks ask separately.</p>
       {props.formSlot}
       <p role="alert">{props.message}</p>
       {props.resultSlot}

@@ -1,7 +1,8 @@
 pub fn valid(op: &str) -> bool {
     matches!(
         op,
-        "inspect"
+        "confirm"
+            | "inspect"
             | "related"
             | "search"
             | "page"
