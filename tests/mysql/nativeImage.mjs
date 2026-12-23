@@ -6,6 +6,13 @@ export function seed(sql, user) {
     table: 'invoices',
     query: 'SELECT id FROM invoices',
     write: 'UPDATE invoices SET id=23',
+    grants() {
+      return sql(`SELECT User,Host FROM mysql.user ORDER BY User,Host;
+        SHOW GRANTS FOR '${user}'@'%';
+        SHOW GRANTS FOR 'root'@'localhost';
+        SHOW GRANTS FOR 'root'@'%';
+        SELECT * FROM mysql.role_edges ORDER BY 1,2,3,4;`)
+    },
     verify() {
       assert.equal(sql('SELECT id FROM invoices'), '17')
       assert.equal(

@@ -72,6 +72,9 @@ encrypted records. It cannot validate a user's password or a remote grant.
 
 ## Recovery
 
+For both supported baselines, complete the [recovery drill](RECOVERY_DRILL.md)
+and private installation record before releasing upgrade instructions.
+
 Keep the original stopped until the decision to resume it. For a rehearsal,
 copy previous.sqlite into an isolated empty data directory under the original
 filename. Keep the backup untouched. Run the previous pinned image against
