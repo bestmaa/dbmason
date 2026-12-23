@@ -40,27 +40,47 @@ function proxy(port) {
     },
   }
 }
-async function saturation(proxy, read, management) {
-  proxy.mode(() => false)
-  const started = Date.now()
-  const first = read(catalog, 504)
-  const second = read(catalog, 504)
-  await waitFor(() => proxy.active.size === 2)
-  const queued = Array.from({ length: 8 }, async () => {
-    const entered = Date.now()
-    await read(catalog, 429)
-    return Date.now() - entered
-  })
+async function together(...operations) {
+  // Drain outstanding reads before the relay, account service and fixtures close.
+  const results = await Promise.allSettled(operations)
+  for (const result of results) {
+    if (result.status === 'rejected') throw result.reason
+  }
+}
+
+async function deadline(read, started) {
+  await read(catalog, 504)
+  const elapsed = performance.now() - started
+  assert.ok(elapsed >= 6800 && elapsed < 9500, 'active read deadline')
+}
+
+async function overflow(read, management) {
   await delay(300)
-  const overflow = Date.now()
+  const entered = performance.now()
   await read(catalog, 429)
   await management()
-  assert.ok(Date.now() - overflow < 2300, 'overflow or management was queued behind a read')
-  const waits = await Promise.all(queued)
-  assert.ok(waits.every((ms) => ms >= 2800))
-  assert.ok(Date.now() - started >= 2800 && Date.now() - started < 6000)
-  await Promise.all([first, second])
-  assert.ok(Date.now() - started >= 6800 && Date.now() - started < 9500)
+  assert.ok(performance.now() - entered < 2300, 'overflow or management was queued behind a read')
+}
+
+async function waiters(proxy, read, management, started) {
+  await waitFor(() => proxy.active.size === 2)
+  const queued = Array.from({ length: 8 }, async () => {
+    const entered = performance.now()
+    await read(catalog, 429)
+    assert.ok(performance.now() - entered >= 2800, 'waiter rejected before queue timeout')
+    assert.ok(performance.now() - started < 6000, 'waiter exceeded queue deadline')
+  })
+  await together(...queued, overflow(read, management))
+}
+
+async function saturation(proxy, read, management) {
+  proxy.mode(() => false)
+  const started = performance.now()
+  await together(
+    deadline(read, started),
+    deadline(read, started),
+    waiters(proxy, read, management, started),
+  )
   await waitFor(() => proxy.active.size === 0)
   assert.equal(proxy.peak(), 2)
 }
@@ -97,20 +117,20 @@ export async function budget({ fixture, record, sessions, request }, sql) {
     await waitFor(() => relay.active.size === 0)
     relay.mode(() => false)
     const controller = new AbortController()
-    const closed = assert.rejects(read(catalog, 200, {}, controller.signal), { name: 'AbortError' })
-    await waitFor(() => relay.active.size === 1)
-    controller.abort()
-    await closed
+    await together(
+      assert.rejects(read(catalog, 200, {}, controller.signal), { name: 'AbortError' }),
+      waitFor(() => relay.active.size === 1).finally(() => controller.abort()),
+    )
     await waitFor(() => relay.active.size === 0)
     const manage = () =>
       request(owner, { action: 'check', id: record.id, revision: record.revision })
     relay.mode(() => true)
     const lock = fixture.engine === 'mysql' ? mysqlLock : postgresLock
     await lock(fixture, async (wait) => {
-      const blocked = read({ kind: 'query', sql: 'SELECT id FROM read_items' }, 504)
-      await wait()
-      await manage()
-      await blocked
+      await together(
+        read({ kind: 'query', sql: 'SELECT id FROM read_items' }, 504),
+        wait().then(manage),
+      )
     })
     await waitFor(() => relay.active.size === 0)
     await saturation(relay, read, manage)

@@ -231,8 +231,11 @@ try {
     throw new Error('Fixture command failed. Check the isolated Compose projects.')
   throw error
 } finally {
-  await browser?.close()
-  server?.kill()
-  for (const stop of started) stop()
+  const cleanup = [() => browser?.close(), () => server?.kill(), ...started]
+  const results = await Promise.allSettled(cleanup.map(async (stop) => stop()))
+  assert.ok(
+    results.every((result) => result.status === 'fulfilled'),
+    'Fixture cleanup failed',
+  )
+  if (started.length) passed('cleanup')
 }
-passed('cleanup')

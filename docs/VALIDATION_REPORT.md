@@ -20,8 +20,8 @@ corresponding paths on the candidate revision.
 | --- | --- |
 | apps/api | `436fd22294a0e0c682cf982ad62e9147b84f5007` |
 | apps/web | `988e6913f70829a938210c97fe0237c8e6e6120b` |
-| tests | `fb1a63295902244d178be430c5f160f381e59212` |
-| scripts | `71ae4d35013496dbfbfe2b18c9607d0aa107ec3a` |
+| tests | `4bf591fd86f3cb31914cfe165f7dae62d7067feb` |
+| scripts | `c06f601b29c20c440e3944c1f675a360bd9aa2f4` |
 | .github/workflows | `822abc506f95bd037467f34fd353b143f07da530` |
 
 ### Required evidence
@@ -58,10 +58,25 @@ runner checks. Only fixed stage names and outcomes reached the report.
 
 | WSL command or check | Result |
 | --- | --- |
-| `node scripts/test-release.mjs` | Passed all 27 stages across three clean starts. Zero failed, blocked or skipped stages in the final run. |
-| `cargo +1.97.1 test --locked` | Passed 19 unit tests. Both live protocols were selected explicitly and verified during every release run. |
+| `node scripts/test-release.mjs` | Passed all 27 stages across three clean starts. Zero failed, blocked or skipped stages in the initial run. |
+| `cargo +1.97.1 test --locked` | Passed 19 unit tests. Both live protocols were selected explicitly and verified on all three layouts in the completed run. |
 | Architecture, format and lint checks | Passed for the native service and web client. |
 | `cargo +1.97.1 build --release --locked`, web build, `pnpm build` and `pnpm check:runtime` | Passed, including 2,264 standalone runtime entries. |
+
+The initial three-layout run on `515239c` passed. A repeat during a separate
+regression run failed in the MySQL workspace phase on v0.2.1. Cleanup
+did not finish and two occupied ports blocked the other layouts.
+The MySQL workspace failure did not recur in eight targeted runs.
+After checking resource ownership, the test projects were removed.
+
+The revised checks use monotonic deadlines and wait for every concurrent
+request to settle before closing the relay. They retain the two active
+reads, eight waiters, overflow rejection and independent management check.
+Every cleanup action runs even if another fails. An injected overflow
+assertion produced a nonzero exit and left no containers, networks, volumes,
+account stores or test certificates. The affected v0.2.1 case then passed
+all nine stages on fresh fixtures. The [candidate checks](https://github.com/bestmaa/dbmason/pull/129/checks)
+record results for all three layouts on each submitted revision.
 
 The three CI jobs run the same command with one baseline argument each.
 Check all three on the exact candidate revision, including the post-merge

@@ -13,13 +13,18 @@ async function check(name) {
   const required = Object.keys(stages)
   let next = 0
   let valid = true
+  let earlyCleanup = false
   console.log('Upgrade from ' + name)
   const child = fork('scripts/test-catalog.mjs', [name], {
     env: { ...process.env, CONNECTION_ENCRYPTION_KEY: randomBytes(32).toString('hex') },
     stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
   })
   child.on('message', (id) => {
-    if (!valid || next >= required.length || required[next] !== id) {
+    if (id === 'cleanup' && next < required.length - 1) {
+      earlyCleanup = true
+      return
+    }
+    if (earlyCleanup || !valid || next >= required.length || required[next] !== id) {
       valid = false
       return
     }
@@ -30,7 +35,10 @@ async function check(name) {
   if (valid && code === 0 && next === required.length) return true
   const status = next === 0 || !valid || code === 0 || code === null ? 'Blocked' : 'Failed'
   console.error(status + ' · ' + (stages[required[next]] ?? 'process exit'))
-  for (const id of required.slice(next + 1)) console.error('Skipped · ' + stages[id])
+  for (const id of required.slice(next + 1)) {
+    if (id === 'cleanup' && earlyCleanup) console.log('Passed · ' + stages[id])
+    else console.error('Skipped · ' + stages[id])
+  }
   return false
 }
 
