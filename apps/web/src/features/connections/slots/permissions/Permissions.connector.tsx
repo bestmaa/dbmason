@@ -1,6 +1,137 @@
 import { PermissionsUI } from './Permissions.ui'
 import type { Saved } from '../../connections.logic'
 import { permissions, type Access } from '../../connections.logic'
+import { usePermissions, type Report } from './usePermissions'
+
+const details = {
+  complete: 'All requested scopes checked.',
+  partial: 'Partial inventory. A missing or unsupported object has unknown privileges.',
+  limit: 'Unknown. The inventory exceeded the membership, access list or time limit.',
+  unavailable: 'Unknown. Could not verify the login, database or catalog visibility.',
+}
+const scopes = ['cluster', 'database', 'schema', 'relation', 'sequence'] as const
+const owners = {
+  owner: 'Owner',
+  inherited: 'Inherited ownership',
+  switch: 'Ownership after SET ROLE',
+  none: '',
+}
+function Inventory({ report }: { report: Report }) {
+  const { target, status, rights } = report
+  return (
+    <section className="pg-evidence">
+      <p role="status">{details[status]}</p>
+      {rights.length > 0 && (
+        <>
+          <h4>
+            Role · <bdi>{target.role}</bdi>
+          </h4>
+          <p>
+            Current privileges are checked separately. An insert can also require schema USAGE and
+            sequence USAGE or UPDATE. Row policies can still restrict data.
+          </p>
+          {scopes.map((scope) => {
+            const name = scope === 'cluster' ? 'Role attributes' : target[scope]
+            if (!name) return null
+            const rows = rights.filter((row) => row.scope === scope)
+            const owner = owners[rows[0]?.ownership ?? 'none']
+            return (
+              <section key={scope} aria-label={scope + ' privileges'}>
+                <h4>
+                  <span>{scope}</span> <bdi>{name}</bdi>
+                  {owner && <small>{owner}</small>}
+                </h4>
+                {rows.length ? (
+                  <div className="read-grid">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Privilege</th>
+                          <th>Now</th>
+                          <th>Can grant</th>
+                          <th>Source</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {rows.map((r) => (
+                          <tr key={r.privilege}>
+                            <th scope="row">{r.privilege}</th>
+                            <td>{r.effective ? <strong>Yes</strong> : 'No'}</td>
+                            <td>{r.grantable === null ? '—' : r.grantable ? 'Yes' : 'No'}</td>
+                            <td>{r.sources.join(' · ') || (r.effective ? 'Engine check' : '—')}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p>Unknown · No matching visible object.</p>
+                )}
+              </section>
+            )
+          })}
+        </>
+      )}
+    </section>
+  )
+}
+function Privileges({ row }: { row: Saved }) {
+  const { busy, error, report, clear, inspect } = usePermissions(row)
+  return (
+    <section className="pg-privileges">
+      <h3>PostgreSQL privileges</h3>
+      <p>Read the live catalog with the saved management login. No grants or roles will change.</p>
+      <p>
+        Cluster CREATEDB allows database creation. Database CREATE allows new schemas. Schema CREATE
+        allows new objects inside that schema.
+      </p>
+      <form
+        method="post"
+        autoComplete="off"
+        onChange={clear}
+        onSubmit={(e) => {
+          e.preventDefault()
+          void inspect(e.currentTarget)
+        }}
+      >
+        <div className="read-pair">
+          <label>
+            PostgreSQL role
+            <input name="role" maxLength={63} required />
+          </label>
+          <label>
+            Database
+            <input name="database" defaultValue={row.target?.database} maxLength={63} required />
+          </label>
+          <label>
+            Schema
+            <input name="schema" defaultValue="public" maxLength={63} required />
+          </label>
+        </div>
+        <div className="read-pair">
+          <label>
+            Relation (optional)
+            <input name="relation" maxLength={63} />
+          </label>
+          <label>
+            Sequence (optional)
+            <input name="sequence" maxLength={63} />
+          </label>
+        </div>
+        <button type="submit" disabled={busy}>
+          {busy ? 'Checking privileges…' : report ? 'Refresh privileges' : 'Check privileges'}
+        </button>
+        {busy && (
+          <button type="button" onClick={clear}>
+            Cancel inspection
+          </button>
+        )}
+      </form>
+      {error && <p role="alert">Unknown. {error}</p>}
+      {report && <Inventory report={report} />}
+    </section>
+  )
+}
 export function PermissionsConnector(props: Access & { row: Saved; roles: string }) {
   const allowed = permissions(props.row, props)
   const describe = (value: boolean) => (value ? 'Allowed' : 'Unavailable')
@@ -10,6 +141,9 @@ export function PermissionsConnector(props: Access & { row: Saved; roles: string
       manage={describe(allowed.manage)}
       read={describe(allowed.read)}
       activity={describe(allowed.activity)}
+      inventorySlot={
+        allowed.manage && props.row.engine === 'postgresql' ? <Privileges row={props.row} /> : null
+      }
     />
   )
 }

@@ -1,3 +1,4 @@
+import { permissionsScreen } from '../postgres/permissionsScreen.mjs'
 import { workspaceShell } from '../workspace/shell.mjs'
 import { auditScreen } from './audit.mjs'
 import { readScreen } from '../workspace/browser.mjs'
@@ -43,6 +44,10 @@ async function signedIn(browser, index) {
 export async function screens(browser, fixtures) {
   const { page, field, button, choose, finish } = await signedIn(browser, 1)
   await workspaceShell({ page, field, button, choose }, fixtures)
+  await permissionsScreen(
+    { page, field, button, choose },
+    fixtures.find((f) => f.engine === 'postgresql'),
+  )
   const restricted = 'a&bc:' + randomBytes(18).toString('hex')
   protect(restricted)
   const sent = []
@@ -145,6 +150,9 @@ export async function screens(browser, fixtures) {
     assert.equal(await role.button('Remove locally').count(), 0)
     assert.equal(await role.button('Check login').count(), id === 3 ? 1 : 0)
     assert.equal(await role.button('Add connection').count(), id === 3 ? 1 : 0)
+    await role.page.getByRole('tab', { name: 'Permissions', exact: true }).click()
+    assert.equal(await role.field('PostgreSQL role').count(), 0)
+    await role.page.getByRole('tab', { name: 'Overview', exact: true }).click()
     assert.ok(!(await role.page.locator('main').innerText()).includes('external.invalid'))
     await role.finish()
   }

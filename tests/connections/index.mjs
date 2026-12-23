@@ -1,3 +1,4 @@
+import { privileges } from '../postgres/privileges.mjs'
 import { audit } from './audit.mjs'
 import { execFileSync } from 'node:child_process'
 import { workspace } from '../workspace/index.mjs'
@@ -211,6 +212,7 @@ export async function verifyConnections(browser, binary, targets, fixtures) {
       for (const fixture of fixtures) {
         saved.push(await exercise(db, file, fixture, sessions))
         await lifecycle(request, db, file, fixture, saved.at(-1), sessions)
+        await privileges(request, fixture, saved.at(-1), sessions, db)
         verifyReaders.push(
           await workspace({ fixture, record: saved.at(-1), sessions, db, pid, request }),
         )
