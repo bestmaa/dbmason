@@ -18,6 +18,7 @@ pub enum Command {
     List,
     Save(Box<Edit>),
     Check(Reference),
+    Activity(Reference),
     Remove(Reference),
     Principals(Reference),
 }

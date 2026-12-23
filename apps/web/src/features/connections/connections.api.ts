@@ -15,6 +15,8 @@ export const Profile = z.strictObject({
 const record = Profile.pick({ engine: true, name: true }).extend({
   id: z.string(),
   revision: z.string(),
+  environment: z.enum(['production', 'staging', 'development', 'test', 'unknown']),
+  capabilities: z.strictObject({ read: z.boolean(), manage: z.boolean(), activity: z.boolean() }),
   target: Profile.shape.target.optional(),
   external: endpoint.nullable().optional(),
 })
@@ -66,6 +68,12 @@ export async function remove(row: Saved) {
   z.strictObject({ deleted: z.literal(true), remoteServerChanged: z.literal(false) }).parse(
     await call({ action: 'remove', ...reference(row) }),
   )
+}
+export async function activity(row: Saved, signal: AbortSignal) {
+  const count = z.number().int().nonnegative()
+  return z
+    .strictObject({ sessions: count, capacity: count, uptime: count })
+    .parse(await call({ action: 'activity', ...reference(row) }, signal))
 }
 export async function check(row: Saved) {
   z.strictObject({ verified: z.literal(true) }).parse(

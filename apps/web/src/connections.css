@@ -99,9 +99,6 @@
   .connections header {
     gap: 8px;
   }
-  .connections header > span:nth-child(2) {
-    display: none;
-  }
 }
 .connection-fields {
   display: grid;

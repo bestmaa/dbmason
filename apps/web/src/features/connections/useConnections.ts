@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+  pages,
+  permissions,
+  engineLabel,
+  type Access,
   check,
   list,
   save,
@@ -11,8 +15,20 @@ import {
   copyFor,
 } from './connections.logic'
 import type { Saved, Draft } from './connections.logic'
-type View = 'read' | 'manage' | 'empty' | 'detail' | 'edit' | 'review' | 'remove' | 'copy'
-export function useConnections() {
+export type View =
+  | 'structure'
+  | 'relationships'
+  | 'permissions'
+  | 'activity'
+  | 'read'
+  | 'manage'
+  | 'empty'
+  | 'detail'
+  | 'edit'
+  | 'review'
+  | 'remove'
+  | 'copy'
+export function useConnections(props: Access) {
   const [rows, setRows] = useState<Saved[]>([])
   const [truncated, setTruncated] = useState(false)
   const [row, setRow] = useState<Saved>()
@@ -21,6 +37,8 @@ export function useConnections() {
   const [names, setNames] = useState<string[]>([])
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(true)
+  const [reader, setReader] = useState('')
+  const generation = useRef(0)
   const replacement = useRef<string | null>(null)
   useEffect(() => {
     const controller = new AbortController()
@@ -43,6 +61,8 @@ export function useConnections() {
   }, [])
   function show(next: Saved | undefined, mode: View = next ? 'detail' : 'empty') {
     replacement.current = null
+    generation.current++
+    setReader('')
     setRow(next)
     setDraft(undefined)
     setView(mode)
@@ -127,13 +147,16 @@ export function useConnections() {
   }
   async function copy(form: HTMLFormElement, template: boolean) {
     if (!row) return
+    const version = generation.current
     const fields = new FormData(form)
     clearPassword(form)
     try {
       await copyFor(row, names, fields, template)
+      if (version !== generation.current) return
       setMessage(template ? 'Template copied.' : 'URL copied. The password field has been cleared.')
     } catch {
-      setMessage('Check the login, database and clipboard permission.')
+      if (version === generation.current)
+        setMessage('Check the login, database and clipboard permission.')
     }
   }
   function clearPassword(form: HTMLFormElement) {
@@ -141,7 +164,36 @@ export function useConnections() {
     if (input) input.value = ''
     setMessage('')
   }
+  function select(id: string, mode?: View) {
+    const next = rows.find((item) => item.id === id)
+    if (busy || !next) return
+    if (row?.id === id && row.revision === next.revision && (!mode || mode === view)) return
+    show(next, mode)
+  }
+  const access = row ? permissions(row, props) : { manage: props.manage, read: props.canCreate }
+  const current = row
+    ? (pages(row, props).find(([item]) => item === view)?.[0] ?? 'detail')
+    : undefined
+  const action =
+    view === 'edit'
+      ? row
+        ? 'Edit connection'
+        : 'Add connection'
+      : view === 'review'
+        ? 'Review changes'
+        : view === 'copy'
+          ? 'Connection URLs'
+          : view === 'remove'
+            ? 'Remove locally'
+            : (row?.name ?? 'Connections')
   return {
+    action,
+    current,
+    access,
+    engineLabel,
+    reader,
+    setReader,
+    select,
     rows,
     truncated,
     row,

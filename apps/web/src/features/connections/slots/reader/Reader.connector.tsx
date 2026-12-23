@@ -1,7 +1,12 @@
 import { ReaderUI } from './Reader.ui'
 import { useReader } from './useReader'
 import type { Source, Mode, ReadResult } from './useReader'
-type Props = { source: Source; onBack: () => void }
+type Props = {
+  source: Source
+  initial: Mode
+  identify: (value: string) => void
+  onBack: () => void
+}
 type State = ReturnType<typeof useReader>
 function Result({ data }: { data: ReadResult }) {
   return (
@@ -51,19 +56,21 @@ function Fields({ state, mysql }: { state: State; mysql: boolean }) {
           </label>
         )}
       </div>
-      <label>
-        Read mode
-        <select
-          name="mode"
-          value={state.mode}
-          onChange={(event) => state.setMode(event.target.value as Mode)}
-        >
-          <option value="catalog">Visible tables</option>
-          <option value="rows">Browse rows</option>
-          <option value="query">SQL query</option>
-        </select>
-      </label>
-      {state.mode === 'rows' && (
+      {state.mode !== 'structure' && state.mode !== 'relationships' && (
+        <label>
+          Read mode
+          <select
+            name="mode"
+            value={state.mode}
+            onChange={(event) => state.setMode(event.target.value as Mode)}
+          >
+            <option value="catalog">Visible tables</option>
+            <option value="rows">Browse rows</option>
+            <option value="query">SQL query</option>
+          </select>
+        </label>
+      )}
+      {(state.mode === 'structure' || state.mode === 'relationships' || state.mode === 'rows') && (
         <div className="read-pair">
           {!mysql && (
             <label>
@@ -75,14 +82,18 @@ function Fields({ state, mysql }: { state: State; mysql: boolean }) {
             Table
             <input name="table" required />
           </label>
-          <label>
-            Row limit
-            <input name="limit" type="number" min="1" max="200" defaultValue="50" required />
-          </label>
-          <label>
-            Offset
-            <input name="offset" type="number" min="0" max="100000" defaultValue="0" required />
-          </label>
+          {state.mode === 'rows' && (
+            <>
+              <label>
+                Row limit
+                <input name="limit" type="number" min="1" max="200" defaultValue="50" required />
+              </label>
+              <label>
+                Offset
+                <input name="offset" type="number" min="0" max="100000" defaultValue="0" required />
+              </label>
+            </>
+          )}
         </div>
       )}
       {state.mode === 'query' && (
@@ -111,14 +122,21 @@ function Fields({ state, mysql }: { state: State; mysql: boolean }) {
     </>
   )
 }
-export function ReaderConnector({ source, onBack }: Props) {
-  const state = useReader(source)
+export function ReaderConnector({ source, onBack, initial, identify }: Props) {
+  const state = useReader(source, initial, identify)
   const mysql = source.engine === 'mysql'
   return (
     <ReaderUI
       engine={mysql ? 'MySQL' : 'PostgreSQL'}
       onBack={onBack}
       message={state.message}
+      hint={
+        initial === 'relationships'
+          ? 'Outgoing foreign keys between visible tables.'
+          : initial === 'structure'
+            ? 'Column names, native types and nullability.'
+            : 'Browse visible tables or run a limited SELECT.'
+      }
       formSlot={
         <form
           method="post"

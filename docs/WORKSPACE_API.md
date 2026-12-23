@@ -22,7 +22,7 @@ Never redirect a saved credential or a session cookie across these boundaries.
 | --- | --- |
 | GET or POST on collection, DELETE /:id | Native account mode has separate list, save and remove actions |
 | PATCH /:id/endpoint, POST /:id/test | Native save and check actions include endpoint settings and verification |
-| GET /:id/snapshot, GET /:id/observability | Current inventory and activity views |
+| GET /:id/snapshot, GET /:id/observability | Saved connection activity command for aggregate sessions, capacity and uptime. Full dashboard remains in the current application |
 | POST /:id/workspace/catalog | GET /api/v1/workspace/{engine}/catalog for a preconfigured reader or POST read with catalog |
 | POST /:id/workspace/rows or /query | POST read with rows or query |
 | POST /:id/databases, POST /:id/principals | [Native lifecycle](DATABASE_LIFECYCLE.md) |

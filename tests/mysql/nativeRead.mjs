@@ -7,6 +7,12 @@ export function mysqlRead({ execute, user, database }, other, password) {
   const login = `'${user}'@'%'`
   sql(`USE ${database};
  CREATE USER '${other}'@'%' IDENTIFIED BY '${password}';
+ CREATE TABLE visible_parent(id integer PRIMARY KEY);
+ CREATE TABLE hidden_parent(id integer PRIMARY KEY);
+ CREATE TABLE read_links(id integer, other integer,
+ FOREIGN KEY (id) REFERENCES visible_parent(id),FOREIGN KEY (other) REFERENCES hidden_parent(id));
+ GRANT SELECT ON ${database}.visible_parent TO ${login};
+ GRANT SELECT ON ${database}.read_links TO ${login};
  CREATE TABLE read_items(id integer, label text);
  INSERT INTO read_items WITH RECURSIVE seq AS (SELECT 1 AS i UNION ALL SELECT i+1 FROM seq WHERE i<225) SELECT i,concat('item_',i) FROM seq;
  CREATE TABLE read_big(id integer, body longtext);

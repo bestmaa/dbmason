@@ -5,12 +5,13 @@ pub fn action(s: &str) -> &str {
             op,
             "login" | "setup" | "logout" | "members" | "create" | "access" | "prepare" | "enable" | "disable"
         ),
-        "connections" => matches!(op, "list" | "save" | "remove" | "principals" | "check"),
+        "connections" => matches!(op, "activity" | "list" | "save" | "remove" | "principals" | "check"),
         "lifecycle" => {
             matches!(op, "CreateDatabase" | "CreateLogin" | "DropLogin" | "Rotate" | "Enable" | "Disable")
         }
         "workspace" => {
-            matches!(op, "query" | "catalog" | "rows" | "catalog.read" | "data.read" | "query.read")
+            matches!(op, "query" | "catalog" | "rows" | "structure" | "relationships")
+                || matches!(op, "catalog.read" | "data.read" | "query.read")
         }
         "account" => matches!(op, "two-factor.enable" | "two-factor.disable"),
         "connection" => matches!(op, "create" | "delete.saved" | "endpoint.update"),

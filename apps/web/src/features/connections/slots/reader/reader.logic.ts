@@ -11,13 +11,19 @@ export function run(source: Source, form: FormData, mode: Mode, signal: AbortSig
       ? { kind: mode }
       : mode === 'query'
         ? { kind: mode, sql: value('sql') }
-        : {
-            kind: mode,
-            schema: source.engine === 'mysql' ? database : value('schema'),
-            table: value('table'),
-            limit: Number(value('limit')),
-            offset: Number(value('offset')),
-          }
+        : mode === 'structure' || mode === 'relationships'
+          ? {
+              kind: mode,
+              schema: source.engine === 'mysql' ? database : value('schema'),
+              table: value('table'),
+            }
+          : {
+              kind: mode,
+              schema: source.engine === 'mysql' ? database : value('schema'),
+              table: value('table'),
+              limit: Number(value('limit')),
+              offset: Number(value('offset')),
+            }
   return readWorkspace(
     source.engine,
     {

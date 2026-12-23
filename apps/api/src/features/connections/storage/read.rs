@@ -13,12 +13,12 @@ pub fn load(db: &Connection, reference: &Reference) -> Result<Record> {
     Ok(record)
 }
 
-pub fn list(db: &Connection, manage: bool) -> Result<Value> {
+pub fn list(db: &Connection, manage: bool, read: bool) -> Result<Value> {
     let query = format!("{SELECT} ORDER BY c.name,c.id LIMIT 201");
     let mut statement = db.prepare(&query)?;
     let mut records = Vec::new();
     for row in statement.query_map([], row::parse)? {
-        records.push(row?.view(manage)?);
+        records.push(row?.view(manage, read)?);
     }
     let truncated = records.len() > 200;
     records.truncate(200);

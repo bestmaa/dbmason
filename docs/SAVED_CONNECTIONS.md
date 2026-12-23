@@ -1,7 +1,7 @@
 # Saved connections in the local workspace
 
 Use [account mode](NATIVE_ACCOUNTS.md) with an isolated v1 store. Open **Saved
-connections** on the account screen. The launch-key pilot still uses its two
+connections** on the account screen. See the [workspace guide](WORKSPACE_SHELL.md) for navigation and environment labels. The launch-key pilot still uses its two
 fixed readers. The native editor does not switch an installed service or
 redirect the catalog to a management login.
 
@@ -39,7 +39,8 @@ local origin and an account session. Actions use the following inputs.
 
 | Action | Access | Input and result |
 | --- | --- | --- |
-| list | All roles | Up to 200 entries with an opaque revision and truncation flag. Operator and viewer receive only ID, revision, name and engine |
+| list | All roles | Up to 200 entries with an opaque revision and truncation flag. Operator and viewer receive ID, revision, name, engine, environment and application capabilities |
+| activity | All roles | id and revision. Returns sessions, capacity and uptime in seconds using a fixed statistics query |
 | save | Owner and admin. Operator can add a new internal entry | profile, previous and replacement. Returns the saved entry with a new revision |
 | check | Owner, admin and operator | id and revision. Opens a short-lived connection and verifies the login and database |
 | principals | Owner and admin | id and revision. Returns up to 200 candidate standard login names. Requires catalog visibility on the server |

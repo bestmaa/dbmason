@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { workspace } from '../workspace/index.mjs'
 import { lifecycle } from './lifecycle.mjs'
 import assert from 'node:assert/strict'
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { createServer } from 'node:net'
 import { once } from 'node:events'
 import { origin, protect, redacted, run } from '../identity/fixture.mjs'
@@ -37,7 +37,7 @@ function profile({ engine, port, username, database }) {
   return {
     name: engine + ' fixture',
     engine,
-    target: { host: 'localhost', port, sslMode: 'verify-full', username, database },
+    target: { host: 'localhost', port, sslMode: 'verify-full', database, username },
     external: { host: 'external.invalid', port, sslMode: 'verify-full' },
   }
 }
@@ -79,7 +79,23 @@ async function exercise(db, file, fixture, [owner, admin, operator, viewer]) {
   for (const session of [operator, viewer]) {
     const listed = await request(session, { action: 'list' })
     const row = listed.connections.find((r) => r.id === connection.id)
-    assert.deepEqual(Object.keys(row).sort(), ['engine', 'id', 'name', 'revision'])
+    assert.deepEqual(Object.keys(row).sort(), [
+      'capabilities',
+      'engine',
+      'environment',
+      'id',
+      'name',
+      'revision',
+    ])
+    assert.equal(row.environment, 'unknown')
+    assert.deepEqual(row.capabilities, {
+      read: session === operator,
+      activity: true,
+      manage: false,
+    })
+    const metrics = await request(session, operation('activity', row))
+    assert.ok(metrics.sessions > 0 && metrics.capacity > 0 && metrics.uptime >= 0)
+    await request(session, { ...operation('activity', row), revision: 'stale' }, 409)
     await request(session, update, 403)
     await request(session, operation('remove', connection), 403)
     await request(session, operation('principals', connection), 403)
@@ -153,9 +169,15 @@ async function exercise(db, file, fixture, [owner, admin, operator, viewer]) {
 export async function verifyConnections(browser, binary, targets, fixtures) {
   const baseline = fixtures[0]
   const fingerprint = 'original-fixture'
+  const local = { ...targets }
   const seed = (db) => {
     const { target } = profile(baseline)
     const envelope = encryptConnectionSecret(fingerprint, { ...target, password: baseline.secret })
+    const imported = { name: 'Imported', engine: baseline.engine, target, external: null }
+    const revision = createHash('sha256')
+      .update(JSON.stringify([fingerprint, imported, envelope]))
+      .digest('hex')
+    local.DBMASON_ENVIRONMENTS = JSON.stringify({ [revision]: 'production' })
     db.prepare(
       `INSERT INTO database_connections
       (id,public_id,name,engine,host,port,username,maintenance_database,ssl_mode,encrypted_secret,created_by_id)
@@ -173,7 +195,7 @@ export async function verifyConnections(browser, binary, targets, fixtures) {
   }
   await run(
     binary,
-    targets,
+    local,
     false,
     async (db, file, pid, logs) => {
       const sessions = await Promise.all([1, 2, 3, 4].map((i) => send(credentials(i))))
@@ -181,6 +203,7 @@ export async function verifyConnections(browser, binary, targets, fixtures) {
       await request('', { action: 'list' }, 401)
       const original = (await request(owner, { action: 'list' })).connections[0]
       assert.equal(original.id, fingerprint)
+      assert.equal(original.environment, 'production')
       await request(owner, operation('check', original))
       const sealed = encrypted(db, fingerprint)
       const saved = []

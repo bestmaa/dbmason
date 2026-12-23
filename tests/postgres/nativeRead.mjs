@@ -2,6 +2,11 @@ export function postgresRead({ execute, username, user, database }, other, passw
   const sql = (text) =>
     execute(['psql', '-XqAt', '-v', 'ON_ERROR_STOP=1', '-U', username, '-d', database], text)
   sql(`CREATE ROLE ${other} LOGIN PASSWORD '${password}';
+ CREATE TABLE visible_parent(id integer PRIMARY KEY);
+ CREATE TABLE hidden_parent(id integer PRIMARY KEY);
+ CREATE TABLE read_links(id integer, other integer,
+ FOREIGN KEY (id) REFERENCES visible_parent(id),FOREIGN KEY (other) REFERENCES hidden_parent(id));
+ GRANT SELECT ON visible_parent,read_links TO ${user};
  CREATE TABLE read_items(id integer, label text);
  INSERT INTO read_items SELECT i,'item_'||i FROM generate_series(1,225) i;
  CREATE TABLE read_big(id integer, body text);

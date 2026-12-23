@@ -20,7 +20,7 @@ pub async fn apply(store: &Arc<Store>, token: &str, edit: Edit) -> Result<Value>
                 return Err(Error::Forbidden);
             }
             let saved = storage::persist(db, actor.id, previous.as_ref(), row, secret)?;
-            let connection = saved.view(actor.manage)?;
+            let connection = saved.view(actor.manage, actor.catalog)?;
             Ok(json!({"connection":connection}))
         })
         .await
