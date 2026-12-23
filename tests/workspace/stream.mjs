@@ -358,6 +358,10 @@ export async function streamWorkspace(context, sql) {
   const { fixture, record, sessions, db, pid } = context
   const [, admin, operator, viewer] = sessions
   const api = client(fixture, record, operator)
+  const { timeout } = db.prepare('PRAGMA busy_timeout').get()
+  // The disconnect audit is committed asynchronously by the service. Allow its
+  // short SQLite write transaction to finish before polling the read-only store.
+  db.exec('PRAGMA busy_timeout=1000')
   try {
     await checks(api, fixture, record, viewer, sql)
     await running(api, fixture, admin, db, sql)
@@ -390,5 +394,6 @@ export async function streamWorkspace(context, sql) {
     )
   } finally {
     await api.close()
+    db.exec('PRAGMA busy_timeout=' + timeout)
   }
 }
