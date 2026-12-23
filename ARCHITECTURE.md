@@ -148,6 +148,23 @@ general operation capacity. A capped or inaccessible row is returned as
 `unknown`; raw ACLs, grant text, object names, grantors, and engine errors are
 never returned.
 
+The native PostgreSQL inspector is separate from the shipped inventory.
+Owners and admins can submit one exact target through the saved connection
+API. Its fixed query runs in a read-only transaction with the catalog search
+path and a three-second statement timeout. It checks the saved identity,
+database and revision, returns up to 17 checks and never enumerates object
+names. One inspection can run with four callers waiting up to two seconds.
+The database phase has a seven-second deadline. Membership discovery stops
+after detecting more than 64 roles including the subject. More than 256 ACL
+entries on any requested object also makes the result unknown.
+
+Privilege functions supply immediate and grant-option evidence. ACL sources
+use the engine defaults for null ACLs. The inspector evaluates candidate roles
+reachable via SET without changing the session role. Only scope, privilege,
+booleans, source categories and coverage leave the adapter. The audit trail
+records the connection reference and outcome without role or object names.
+The transient reader and the shipped inventory keep their own access rules.
+
 Per-database URL templates combine this non-secret endpoint metadata with a
 selected standard login from the live snapshot. The saved administrator secret
 is not decrypted. A restricted account password may be entered transiently in

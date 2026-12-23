@@ -2,6 +2,7 @@ import { Profile, copy } from './connections.api'
 import type { Saved, Draft, Change } from './connections.api'
 export {
   activity,
+  inspectPrivileges,
   lifecycle,
   check,
   list,

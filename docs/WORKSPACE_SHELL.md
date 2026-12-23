@@ -21,7 +21,7 @@ Home and End reach the first and last entries in either control.
 | Data | Use a [temporary reader](RESTRICTED_READS.md) for visible tables, row browsing and limited SQL. |
 | Structure | Inspect columns, native types, nullability and ordinal positions on a named table. |
 | Relationships | Inspect visible outgoing foreign key column pairs. An empty result cannot prove the absence of other constraints. |
-| Permissions | Compare the application actions available to your roles on this server. Database privileges depend on the actual engine login. |
+| Permissions | Compare the application actions available to your roles on this server. Owners and administrators can also inspect PostgreSQL privileges for one role. |
 | Activity | Choose **Refresh activity** to request a server-wide snapshot of sessions, connection limit and uptime. |
 
 The saved management login is separate from the temporary reader. Check the
@@ -51,6 +51,38 @@ Replace the example keys with the complete revisions. A new or edited
 connection needs a fresh assignment. Missing, invalid and stale labels show
 an explicit warning to treat the server as production. Labels do not grant
 access. This mapping requires no migration or changes on the managed engines.
+
+## PostgreSQL privileges
+
+On **Permissions**, enter the exact role, database and schema. To inspect a
+table and a sequence, supply their individual names in the same schema. Leave
+optional fields empty to skip those objects. Use names as stored, without SQL
+quoting or schema prefixes. **Check privileges** runs a catalog query with the
+saved management login. **Refresh privileges** reads the current grants again.
+
+| Question | Evidence to check |
+| --- | --- |
+| Can this role start a session? | Check LOGIN and database CONNECT. Authentication and connection policy still apply. |
+| Can it create a database? | Inspect the cluster CREATEDB attribute separately from object grants. |
+| Can it create a schema here? | Check CREATE on the database. |
+| Can it create objects in public? | Enter public as the schema and check schema CREATE. |
+| Can it insert using a serial default? | Check schema USAGE, relation INSERT and USAGE or UPDATE on the sequence used by the default. |
+
+The **Now** column reports each individual engine check. **Can grant** shows
+the separate grant option. The source column distinguishes direct access,
+PUBLIC, inherited privileges and access requiring SET ROLE. Ownership is
+reported separately even when an owner has revoked an ordinary privilege.
+A role attribute describes the catalog flag. The panel never attempts a login
+as that role, switches roles, executes a trial statement or enables changes.
+Column grants, row policies, triggers and other prerequisites can affect an
+actual operation. No preset supplies missing evidence.
+
+The report covers PostgreSQL 17 and newer. A missing or unsupported named
+object leaves that scope unknown. Other verified scopes remain visible.
+An inaccessible database, unknown role, unsupported server, unreadable catalog
+or exceeded budget returns no decisions. An empty result always means
+unknown. Changing a field or leaving the panel discards the current result.
+Read-only inspection of a protected role leaves its management guards intact.
 
 ## Activity scope
 

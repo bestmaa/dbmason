@@ -43,6 +43,7 @@ local origin and an account session. Actions use the following inputs.
 | activity | All roles | id and revision. Returns sessions, capacity and uptime in seconds using a fixed statistics query |
 | save | Owner and admin. Operator can add a new internal entry | profile, previous and replacement. Returns the saved entry with a new revision |
 | check | Owner, admin and operator | id and revision. Opens a short-lived connection and verifies the login and database |
+| privileges | Owner and admin | connection reference, role, database, schema, relation and sequence. Reads [PostgreSQL privileges](WORKSPACE_SHELL.md#postgresql-privileges) for one exact target |
 | principals | Owner and admin | id and revision. Returns up to 200 candidate standard login names. Requires catalog visibility on the server |
 | remove | Owner and admin | id and revision. Returns deleted and remoteServerChanged flags |
 

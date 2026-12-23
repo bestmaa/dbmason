@@ -113,3 +113,41 @@ export async function lifecycle(row: Saved, change: Change, confirm?: string) {
     }),
   )
 }
+
+const right = z.strictObject({
+  scope: z.enum(['cluster', 'database', 'schema', 'relation', 'sequence']),
+  privilege: z.string().max(16),
+  effective: z.boolean(),
+  grantable: z.boolean().nullable(),
+  ownership: z.enum(['none', 'owner', 'inherited', 'switch']),
+  sources: z
+    .array(
+      z.enum([
+        'Role attribute',
+        'Direct',
+        'Owner ACL',
+        'Inherited',
+        'PUBLIC',
+        'Superuser',
+        'SET ROLE only',
+        'Grant after SET ROLE',
+      ]),
+    )
+    .max(8),
+})
+const report = z.strictObject({
+  status: z.enum(['complete', 'partial', 'limit', 'unavailable']),
+  rights: z.array(right).max(17),
+})
+export async function inspectPrivileges(row: Saved, fields: FormData, signal: AbortSignal) {
+  const text = (name: string) => String(fields.get(name) ?? '')
+  const target = {
+    role: text('role'),
+    database: text('database'),
+    schema: text('schema'),
+    relation: text('relation'),
+    sequence: text('sequence'),
+  }
+  const result = await call({ action: 'privileges', connection: reference(row), ...target }, signal)
+  return { ...report.parse(result), target }
+}
