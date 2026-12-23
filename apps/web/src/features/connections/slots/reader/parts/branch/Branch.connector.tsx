@@ -27,7 +27,7 @@ export function BranchConnector({ server, branch, level, data, onSearch }: Props
           ))}
           {table && (
             <strong>
-              Table · <bdi>{table}</bdi>
+              Relation · <bdi>{table}</bdi>
             </strong>
           )}
         </>
@@ -71,12 +71,16 @@ export function BranchConnector({ server, branch, level, data, onSearch }: Props
           <ul>
             {list.rows.map(([name, kind], i) => (
               <li key={name}>
-                {kind === 'table' || kind === 'database' || kind === 'schema' ? (
+                {kind === 'table' || kind === 'view' || kind === 'database' || kind === 'schema' ? (
                   <button
                     type="submit"
                     name="step"
                     value={'open-' + i}
-                    aria-label={(kind === 'table' ? 'Read table ' : 'Open ' + kind + ' ') + name}
+                    aria-label={
+                      (kind === 'table' || kind === 'view'
+                        ? 'Read ' + kind + ' '
+                        : 'Open ' + kind + ' ') + name
+                    }
                   >
                     <bdi>{name}</bdi>
                     <small>{kind} ›</small>

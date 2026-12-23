@@ -9,6 +9,8 @@ impl Plan {
                 page.validate(pg)?;
                 return Ok(None);
             }
+            Operation::Page(page) => Self::page(page, pg)?,
+            Operation::Cell(cell) => Self::cell(cell, pg)?,
             Operation::Catalog {} => return Ok(None),
             Operation::Rows { schema, table, limit, offset } => {
                 let mut plan = Self::new(schema.clone(), table.clone());

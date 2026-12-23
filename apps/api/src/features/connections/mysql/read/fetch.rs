@@ -1,10 +1,9 @@
-use super::{AssertSqlSafe, Db, Output, Plan, Result, Row, Value, columns, query};
+use super::{AssertSqlSafe, Db, Plan, Result, Row, Value, columns, query};
 use futures_util::TryStreamExt;
 pub async fn run(db: &mut Db, p: &Plan) -> Result<Value> {
-    let names = columns::resolve(db, p).await?;
-    let sql = query::build(p, &names);
-    let width = names.len();
-    let mut output = Output::new(names, p.limit);
+    let mut output = columns::resolve(db, p).await?;
+    let sql = query::build(p, output.names(), output.key());
+    let width = output.names().len();
     let mut rows = sqlx::query(AssertSqlSafe(sql))
         .persistent(false)
         .bind((p.limit + 1) as i64)

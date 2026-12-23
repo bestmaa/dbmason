@@ -45,8 +45,8 @@ disclosure. Review the data behind every grant.
 Browse, previews and SELECT * return only the approved projection. Naming
 an excluded field in a projection, filter or sort denies the request.
 The browser receives only those cells and discards results on a login
-change. Ordinary selection can copy visible text. Separate detail, copy and
-export operations are unavailable. Responses use no-store. Grant changes
+change. Ordinary selection can copy visible text. The grid supports bounded
+cell reads. Dedicated copy and export operations are unavailable. Responses use no-store. Grant changes
 take effect on the next request. Clear any displayed result before sharing
 a browser and treat copied data as independent of the session.
 
@@ -64,9 +64,9 @@ definer view to elevate access.
 
 | Mode | Scope |
 | --- | --- |
-| Explore objects | Search one level at a time, 100 names per page, with a 50-row table preview |
+| Explore objects | Search one level at a time, 100 names per page, with 50-row table and view pages |
 | Visible tables | Up to 500 base tables visible to the supplied login |
-| Browse rows | A named schema and table, up to 200 rows, offset up to 100,000 |
+| Browse rows | A table or reviewed view, 1–200 rows, offset up to 100,000 |
 | Structure | Up to 200 columns on a readable table |
 | Relationships | Up to 200 visible outgoing foreign key column pairs |
 | SQL query | One simple SELECT on an approved table or view, at most 32,768 characters |
@@ -80,9 +80,8 @@ database directly. Each request connects only to the database being used for
 that step. A listed database can still reject the login on connection.
 
 Follow the path buttons to move up. Each button represents a single name,
-including any spaces, dots or quotes. Select a table to preview its rows.
-The explorer labels views for discovery. Use the table field or SQL mode
-for a reviewed view.
+including any spaces, dots or quotes. Select a table or a reviewed view to
+open its first page.
 Enter the temporary password again for each step, including **Refresh**.
 
 Search matches literal text in names at the current level. It covers entries
@@ -91,6 +90,33 @@ offset 100,000. Pages reflect live permissions and names. After a rename or
 grant change, refresh to discard the preview and restart the list. Changes
 between pages can shift positions. An inaccessible path resets the explorer.
 Switching the login or connection clears the path and cancels pending reads.
+
+### Browse rows
+
+Enter the schema and relation name and choose **Run read**. Start with 50 rows
+or adjust **Row limit**. Enter the temporary password again for every request.
+**Refresh page** replaces a pending read. Switching the server, database,
+login, schema or relation discards the current page and its column selection.
+
+The grid starts with the first 32 approved columns or fewer. Open **Columns**,
+select up to 32 and choose **Apply columns** to return to the first page.
+Drag a header divider or focus it and use the arrow keys to resize a column.
+Scroll within the grid to render rows near the viewport. A page may contain
+fewer rows than requested to fit the 1 MiB response limit. **Next page**
+advances by the actual number returned and stops at the last page or the
+offset limit. **Previous page** retraces those steps.
+
+Select a cell to inspect its text. **Preview** marks a value shortened to
+1,024 characters. Include an approved single-column signed integer primary
+key in the selection to order rows by that key and enable **Load cell** on a
+preview. PostgreSQL requires a valid immediate primary key. Views and tables
+without a supported visible key have no guaranteed order or separate cell read.
+
+Each segment request rechecks the login, key and column grants. Read up to
+four segments of 32,768 characters each. Text beyond this limit stays marked
+incomplete. **Back to page** fetches the page again. These reads are independent.
+Changes to rows between requests can shift offsets or change a value between
+segments. Refresh the page if the source changes.
 
 ### Table metadata and SQL
 
@@ -146,9 +172,9 @@ A stale connection revision requires reloading the saved connection.
 
 ## Size and memory checks
 
-The request limit is 256 KiB. Each projected value is shortened on the
-database server to 32,769 characters. The extra character lets the client
-detect truncation at 32,768. Row streaming stops on the first excess row or
+The request limit is 256 KiB. The database returns up to 1,025 characters
+per grid cell and 32,769 for a segment or standard query cell. The extra
+character lets the service flag truncation. Row streaming stops on the first excess row or
 the response byte budget. The final serialized response must fit in 1 MiB.
 The source datum can still require server memory. The response limit is
 independent of process memory, driver buffers and concurrent requests.

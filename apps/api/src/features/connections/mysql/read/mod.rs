@@ -3,6 +3,7 @@ mod columns;
 mod explore;
 mod failure;
 mod fetch;
+mod key;
 mod metadata;
 
 mod preflight;

@@ -7,6 +7,8 @@ impl Operation {
             Self::Explore(_) => "workspace.explore",
             Self::Catalog {} => "workspace.catalog",
             Self::Query { .. } => "workspace.query",
+            Self::Page(_) => "workspace.page",
+            Self::Cell(_) => "workspace.cell",
             Self::Rows { .. } => "workspace.rows",
         }
     }

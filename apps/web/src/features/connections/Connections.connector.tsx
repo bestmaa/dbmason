@@ -39,6 +39,7 @@ function Content({
   if ((view === 'read' || view === 'structure' || view === 'relationships') && canCreate && row)
     return (
       <ReaderConnector
+        key={JSON.stringify([row.id, row.revision, view])}
         initial={view === 'read' ? 'catalog' : view}
         identify={state.setReader}
         source={row}

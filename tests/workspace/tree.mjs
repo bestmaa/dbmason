@@ -26,6 +26,11 @@ export async function treeScreen({ page, button, field, choose }, fixture) {
   if (pg) await step('Open schema public')
   await step('Read table read_items')
   await page.getByRole('cell', { name: 'item_19', exact: true }).waitFor()
+  await field('Row limit').fill('3')
+  await step('Refresh page')
+  assert.equal(await page.locator('.windowed tbody tr').count(), 3)
+  await step('Next page')
+  await page.getByText(/Rows 4–6/).waitFor()
   const path = page.getByRole('group', { name: 'Selected path' })
   assert.ok((await path.innerText()).includes(database))
   const peer = pg ? 'Peer "Area"' : 'treepeer'

@@ -1,0 +1,13 @@
+use super::{Explore, window};
+#[derive(serde::Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum Operation {
+    Catalog {},
+    Page(window::Page),
+    Cell(window::Cell),
+    Explore(Explore),
+    Structure { schema: String, table: String },
+    Relationships { schema: String, table: String },
+    Rows { schema: String, table: String, limit: usize, offset: usize },
+    Query { sql: String },
+}
