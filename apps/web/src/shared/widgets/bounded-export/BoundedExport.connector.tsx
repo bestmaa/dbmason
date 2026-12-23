@@ -19,8 +19,14 @@ function Review({ review }: { review: ExportReview }) {
     </dl>
   )
 }
-export function BoundedExportConnector({ review }: { review: ExportReview }) {
-  const state = useBoundedExport(review)
+export function BoundedExportConnector({
+  review,
+  onActivity,
+}: {
+  review: ExportReview
+  onActivity: () => void
+}) {
+  const state = useBoundedExport(review, onActivity)
   const busy = state.phase !== 'idle'
   return (
     <BoundedExportUI

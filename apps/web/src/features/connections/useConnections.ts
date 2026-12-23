@@ -3,6 +3,8 @@ import {
   pages,
   permissions,
   engineLabel,
+  label,
+  findLocation,
   type Access,
   check,
   list,
@@ -14,7 +16,7 @@ import {
   messageFor,
   copyFor,
 } from './connections.logic'
-import type { Saved, Draft } from './connections.logic'
+import type { Saved, Draft, WorkspaceLocation } from './connections.logic'
 export type View =
   | 'structure'
   | 'relationships'
@@ -38,6 +40,12 @@ export function useConnections(props: Access) {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(true)
   const [reader, setReader] = useState('')
+  const [position, setPosition] = useState({
+    epoch: 0,
+    seed: '',
+    path: [] as string[],
+    activity: 0,
+  })
   const generation = useRef(0)
   const replacement = useRef<string | null>(null)
   useEffect(() => {
@@ -63,6 +71,7 @@ export function useConnections(props: Access) {
     replacement.current = null
     generation.current++
     setReader('')
+    setPosition((current) => ({ ...current, seed: '', path: [] }))
     setRow(next)
     setDraft(undefined)
     setView(mode)
@@ -170,6 +179,24 @@ export function useConnections(props: Access) {
     if (row?.id === id && row.revision === next.revision && (!mode || mode === view)) return
     show(next, mode)
   }
+  function openLocation(location: WorkspaceLocation) {
+    const next = findLocation(rows, location)
+    if (busy || !next || !permissions(next, props).read) return false
+    show(next, 'read')
+    setPosition((current) => ({
+      ...current,
+      epoch: current.epoch + 1,
+      seed: location.database,
+      path: [location.database],
+    }))
+    return true
+  }
+  function setPath(path: string[]) {
+    setPosition((current) => ({ ...current, path }))
+  }
+  function readActivity() {
+    setPosition((current) => ({ ...current, activity: current.activity + 1 }))
+  }
   const access = row ? permissions(row, props) : { manage: props.manage, read: props.canCreate }
   const current = row
     ? (pages(row, props).find(([item]) => item === view)?.[0] ?? 'detail')
@@ -191,8 +218,12 @@ export function useConnections(props: Access) {
     current,
     access,
     engineLabel,
+    environmentLabel: label,
     reader,
     setReader,
+    position,
+    openLocation,
+    readerContext: { database: position.seed, path: setPath, activity: readActivity },
     select,
     rows,
     truncated,

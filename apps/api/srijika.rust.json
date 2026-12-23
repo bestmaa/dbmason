@@ -331,6 +331,15 @@
     { "file": "src/shared/identity/audit/export.rs", "line": 4, "targets": [] },
     { "file": "src/shared/identity/audit/export.rs", "line": 5, "targets": [] },
     { "file": "src/shared/identity/audit/review/projection/safe.rs", "line": 4, "targets": [] },
-    { "file": "src/shared/identity/policy/actor.rs", "line": 11, "targets": [] }
+    { "file": "src/shared/identity/policy/actor.rs", "line": 11, "targets": [] },
+    { "file": "src/features/connections/locations/command.rs", "line": 3, "targets": [] },
+    { "file": "src/features/connections/locations/command.rs", "line": 4, "targets": [] },
+    { "file": "src/features/connections/locations/rows/browse.rs", "line": 12, "targets": [] },
+    { "file": "src/features/connections/locations/rows/browse/item.rs", "line": 4, "targets": [] },
+    { "file": "src/features/connections/locations/rows/browse/item.rs", "line": 5, "targets": [] },
+    { "file": "src/features/connections/locations/rows/recent.rs", "line": 10, "targets": [] },
+    { "file": "src/features/connections/locations/service/mutate.rs", "line": 8, "targets": [] },
+    { "file": "src/features/connections/locations/target.rs", "line": 4, "targets": [] },
+    { "file": "src/features/connections/locations/target.rs", "line": 5, "targets": [] }
   ]
 }

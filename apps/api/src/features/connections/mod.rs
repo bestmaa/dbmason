@@ -1,8 +1,9 @@
-pub use read::execute as workspace;
-pub use read::{start_query as stream_workspace, stop_query as cancel_workspace};
+pub use read::{execute as workspace, start_query as stream_workspace, stop_query as cancel_workspace};
 mod doctor;
 mod grants;
 mod lifecycle;
+mod locations;
+pub use locations::execute as execute_locations;
 mod model;
 mod mysql;
 mod network;

@@ -22,6 +22,7 @@ export function useReport(
   source: Source,
   seed: ReaderTarget,
   onTarget: (target: ReaderTarget, confirmed: boolean) => void,
+  onActivity: () => void,
 ) {
   const mysql = source.engine === 'mysql'
   const [target, setTarget] = useState(seed)
@@ -31,7 +32,7 @@ export function useReport(
   const attachPassword = useCallback((node: HTMLInputElement | null) => {
     passwordInput.current = node
   }, [])
-  const work = useReportWork(source)
+  const work = useReportWork(source, onActivity)
   const publish = useEffectEvent(onTarget)
   useEffect(() => publish(target, confirmed), [target, confirmed])
 

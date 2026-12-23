@@ -2,6 +2,9 @@ pub fn valid(area: &str, op: &str) -> bool {
     if area == "queryLibrary" {
         return matches!(op, "save" | "delete" | "setHistory" | "clearHistory");
     }
+    if area == "workspaceLocations" {
+        return matches!(op, "setFavorite" | "clearRecent");
+    }
     matches!(
         op,
         "confirm"

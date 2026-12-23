@@ -13,6 +13,7 @@ type Props = {
   source: Source
   seed: ReaderTarget
   onTarget: (target: ReaderTarget, confirmed: boolean) => void
+  onActivity: () => void
 }
 type State = ReturnType<typeof useQuery>
 type EditorProps = {
@@ -78,8 +79,8 @@ function Tabs({ state }: { state: State }) {
   ))
 }
 
-export function QueryConnector({ source, seed, onTarget }: Props) {
-  const state = useQuery(source, seed, onTarget)
+export function QueryConnector({ source, seed, onTarget, onActivity }: Props) {
+  const state = useQuery(source, seed, onTarget, onActivity)
   const editor = { value: state.tab.sql, onEdit: state.editSql, inputRef: state.attachEditor }
   const running = state.tab.phase === 'running' || state.tab.phase === 'cancelling'
   return (

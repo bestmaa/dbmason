@@ -7,7 +7,7 @@ import type { QueryTab, UpdateTab } from '../query.types'
 
 type Task = { controller: AbortController; kind: 'query' | 'completion'; job?: string }
 
-export function useQueryRuns(source: Source, update: UpdateTab) {
+export function useQueryRuns(source: Source, update: UpdateTab, onActivity: () => void) {
   const tasks = useRef(new Map<number, Task>())
   useEffect(
     () => () => {
@@ -49,6 +49,7 @@ export function useQueryRuns(source: Source, update: UpdateTab) {
         },
       })
       if (owns(tab.id, task)) {
+        onActivity()
         update(tab.id, (current) => ({
           ...current,
           phase: 'idle',

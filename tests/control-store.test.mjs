@@ -21,7 +21,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { installLegacy } from '../scripts/control-store/source.mjs'
 import { migrate, verifyStore } from '../scripts/control-store/migrate.mjs'
 import { copyRecords } from '../scripts/control-store/copy.mjs'
-import { schemaV1 } from '../scripts/control-store/native.mjs'
+import { schemaV1, schemaV2 } from '../scripts/control-store/native.mjs'
 import {
   decryptConnectionSecret,
   encryptConnectionSecret,
@@ -54,6 +54,11 @@ function temporary(t) {
   const folder = mkdtempSync(join(tmpdir(), 'dbmason-store-'))
   t.after(() => rmSync(folder, { recursive: true, force: true }))
   return folder
+}
+
+function emptyLocations(db) {
+  assert.equal(db.prepare('SELECT count(*) n FROM workspace_locations').get().n, 0)
+  assert.equal(db.prepare('SELECT count(*) n FROM workspace_location_preferences').get().n, 0)
 }
 
 async function fixture(t, count) {
@@ -95,7 +100,13 @@ test('only explicit fresh mode can produce an empty first-owner state', async (t
   await migrate({ fresh: true, output })
   const file = join(output, 'control.sqlite')
   assert.equal(verifyStore(file).users, 0)
-  assert.equal(verifyStore(file).version, 2)
+  assert.equal(verifyStore(file).version, 3)
+  const store = new DatabaseSync(file, { readOnly: true })
+  try {
+    emptyLocations(store)
+  } finally {
+    store.close()
+  }
   await assert.rejects(migrate({ fresh: true, output }))
   assert.equal(verifyStore(file).users, 0)
 })
@@ -105,7 +116,7 @@ for (const count of [1, 2, 3, 4])
     'upgrade through migration ' + count + ' includes WAL and preserves stable IDs',
     async (t) => {
       const { db, source, output, folder } = await fixture(t, count)
-      const expected = { version: 2, users: 2, connections: 1, events: 2 }
+      const expected = { version: 3, users: 2, connections: 1, events: 2 }
       assert.deepEqual(await migrate({ source }), expected)
       assert.deepEqual(await migrate({ source, output }), expected)
       const file = join(output, 'control.sqlite')
@@ -126,6 +137,7 @@ for (const count of [1, 2, 3, 4])
         assert.equal(store.prepare('SELECT count(*) n FROM sessions').get().n, 0)
         assert.equal(store.prepare('SELECT count(*) n FROM query_items').get().n, 0)
         assert.equal(store.prepare('SELECT count(*) n FROM query_preferences').get().n, 0)
+        emptyLocations(store)
         assert.equal(store.prepare('SELECT id FROM access_profiles').get().id, 21)
         const row = store
           .prepare('SELECT * FROM connections JOIN credential_envelopes USING(public_id)')
@@ -164,7 +176,7 @@ for (const count of [1, 2, 3, 4])
 
 async function nativeFixture(t, schema = schemaV1) {
   const { db: legacy, folder } = await fixture(t, 4)
-  const source = join(folder, 'native-v1.sqlite')
+  const source = join(folder, 'original-native.sqlite')
   const db = new DatabaseSync(source)
   try {
     db.exec('PRAGMA foreign_keys=ON; BEGIN IMMEDIATE')
@@ -189,7 +201,7 @@ test('native v1 upgrade keeps every durable row and leaves a v1 rollback snapsho
   const bytes = readFileSync(source)
   const expected = { version: 1, users: 2, connections: 1, events: 2 }
   assert.deepEqual(verifyStore(source), expected)
-  assert.deepEqual(await migrate({ source, output }), { ...expected, version: 2 })
+  assert.deepEqual(await migrate({ source, output }), { ...expected, version: 3 })
   assert.ok(readFileSync(source).equals(bytes))
   const previous = join(output, 'previous.sqlite')
   const file = join(output, 'control.sqlite')
@@ -222,13 +234,14 @@ test('native v1 upgrade keeps every durable row and leaves a v1 rollback snapsho
     assert.equal(store.prepare('SELECT count(*) n FROM sessions').get().n, 0)
     assert.equal(store.prepare('SELECT count(*) n FROM query_items').get().n, 0)
     assert.equal(store.prepare('SELECT count(*) n FROM query_preferences').get().n, 0)
+    emptyLocations(store)
   } finally {
     original.close()
     rollback.close()
     store.close()
   }
   await assert.rejects(
-    migrate({ source: file, output: join(folder, 'already-v2') }),
+    migrate({ source: file, output: join(folder, 'already-v3') }),
     /Unknown source version/,
   )
   const partial = join(folder, 'partial')
@@ -256,8 +269,8 @@ test('native v1 upgrade accepts Windows and Linux schema line endings', async (t
     const rollback = readFileSync(snapshot)
     assert.equal(verifyStore(source).version, 1)
     const output = join(folder, 'candidate')
-    assert.equal((await migrate({ source, output })).version, 2)
-    assert.equal(verifyStore(join(output, 'control.sqlite')).version, 2)
+    assert.equal((await migrate({ source, output })).version, 3)
+    assert.equal(verifyStore(join(output, 'control.sqlite')).version, 3)
     assert.equal(verifyStore(join(output, 'previous.sqlite')).version, 1)
     assert.ok(readFileSync(join(output, 'previous.sqlite')).equals(rollback))
     assert.ok(readFileSync(source).equals(original))
@@ -285,33 +298,38 @@ test('native v1 migration refuses invalid layout, provenance, credentials and ow
   assert.ok(readFileSync(source).equals(bytes))
 })
 
-test('native v1 fresh setup provenance stays empty after upgrading', async (t) => {
-  const folder = temporary(t)
-  const source = join(folder, 'fresh-v1.sqlite')
-  const db = new DatabaseSync(source)
-  db.exec(schemaV1)
-  db.exec(
-    "INSERT INTO migration_history(version,source_revision,setup_completed) VALUES(1,'fresh',0)",
-  )
-  db.close()
-  const bytes = readFileSync(source)
-  const output = join(folder, 'candidate')
-  assert.deepEqual(await migrate({ source, output }), {
-    version: 2,
-    users: 0,
-    connections: 0,
-    events: 0,
-  })
-  assert.ok(readFileSync(source).equals(bytes))
-  const candidate = new DatabaseSync(join(output, 'control.sqlite'), { readOnly: true })
-  try {
-    const { source_revision, setup_completed } = candidate
-      .prepare('SELECT * FROM migration_history')
-      .get()
-    assert.equal(source_revision, 'fresh')
-    assert.equal(setup_completed, 0)
-  } finally {
-    candidate.close()
+test('native v1 and v2 fresh setup provenance stays empty after upgrading', async (t) => {
+  for (const version of [1, 2]) {
+    const folder = temporary(t)
+    const source = join(folder, `fresh-v${version}.sqlite`)
+    const db = new DatabaseSync(source)
+    db.exec(schemaV1)
+    if (version === 2) db.exec(schemaV2)
+    db.exec(
+      "INSERT INTO migration_history(version,source_revision,setup_completed) VALUES(1,'fresh',0)",
+    )
+    db.close()
+    const bytes = readFileSync(source)
+    assert.equal(verifyStore(source).version, version)
+    const output = join(folder, 'candidate')
+    assert.deepEqual(await migrate({ source, output }), {
+      version: 3,
+      users: 0,
+      connections: 0,
+      events: 0,
+    })
+    assert.ok(readFileSync(source).equals(bytes))
+    const candidate = new DatabaseSync(join(output, 'control.sqlite'), { readOnly: true })
+    try {
+      const { source_revision, setup_completed } = candidate
+        .prepare('SELECT * FROM migration_history')
+        .get()
+      assert.equal(source_revision, 'fresh')
+      assert.equal(setup_completed, 0)
+      emptyLocations(candidate)
+    } finally {
+      candidate.close()
+    }
   }
 })
 
@@ -337,7 +355,148 @@ function encryptedQuery(row, payload) {
   ].join('.')
 }
 
-test('v2 verification authenticates query ciphertext and its owner binding even when expired', async (t) => {
+test('native v2 upgrade preserves encrypted query items and preferences byte for byte', async (t) => {
+  const { source, folder } = await nativeFixture(t, `${schemaV1}\n${schemaV2}`)
+  const db = new DatabaseSync(source)
+  try {
+    db.exec(`PRAGMA foreign_keys=ON;
+      INSERT INTO query_preferences(owner_id,history_enabled,epoch,retention_days) VALUES
+      (9,1,4,12),(11,0,3,5);`)
+    const payload = {
+      name: 'Fixture query',
+      target: {
+        connection: { id: 'stable', revision: random() },
+        engine: 'postgresql',
+        database: 'app',
+        user: 'viewer',
+        host: null,
+      },
+      sql: 'SELECT id FROM sample',
+    }
+    const insert = db.prepare(
+      'INSERT INTO query_items(id,owner_id,kind,version,envelope,created_at,updated_at,expires_at) VALUES(?,?,?,?,?,1,1,?)',
+    )
+    for (const [kind, owner_id, expires_at] of [
+      ['saved', 9, null],
+      ['history', 11, 2],
+    ]) {
+      const row = { kind, owner_id, id: randomBytes(16).toString('hex'), version: 2 }
+      insert.run(row.id, row.owner_id, kind, row.version, encryptedQuery(row, payload), expires_at)
+    }
+  } finally {
+    db.close()
+  }
+  const bytes = readFileSync(source)
+  const output = join(folder, 'upgrade-v2')
+  const expected = { version: 2, users: 2, connections: 1, events: 2 }
+  assert.deepEqual(verifyStore(source), expected)
+  assert.deepEqual(await migrate({ source, output }), { ...expected, version: 3 })
+  assert.ok(readFileSync(source).equals(bytes))
+  const previous = join(output, 'previous.sqlite')
+  const file = join(output, 'control.sqlite')
+  assert.deepEqual(verifyStore(previous), expected)
+  assert.deepEqual(verifyStore(file), { ...expected, version: 3 })
+  const original = new DatabaseSync(source, { readOnly: true })
+  const rollback = new DatabaseSync(previous, { readOnly: true })
+  const store = new DatabaseSync(file, { readOnly: true })
+  try {
+    for (const table of [
+      'migration_history',
+      'users',
+      'user_roles',
+      'connections',
+      'credential_envelopes',
+      'access_profiles',
+      'audit_events',
+      'query_items',
+      'query_preferences',
+    ]) {
+      const statement = `SELECT * FROM ${table} ORDER BY rowid`
+      const rows = original.prepare(statement).all()
+      assert.ok(
+        isDeepStrictEqual(store.prepare(statement).all(), rows),
+        'Durable row changed: ' + table,
+      )
+      assert.ok(
+        isDeepStrictEqual(rollback.prepare(statement).all(), rows),
+        'Rollback row changed: ' + table,
+      )
+    }
+    assert.equal(original.prepare('SELECT count(*) n FROM sessions').get().n, 1)
+    assert.equal(rollback.prepare('SELECT count(*) n FROM sessions').get().n, 1)
+    assert.equal(store.prepare('SELECT count(*) n FROM sessions').get().n, 0)
+    emptyLocations(store)
+    const expectedRollback = join(folder, 'expected-rollback-v2.sqlite')
+    await backup(original, expectedRollback)
+    assert.ok(readFileSync(previous).equals(readFileSync(expectedRollback)))
+  } finally {
+    original.close()
+    rollback.close()
+    store.close()
+  }
+
+  const invalid = join(folder, 'tampered-v2.sqlite')
+  writeFileSync(invalid, bytes)
+  const corrupt = new DatabaseSync(invalid)
+  corrupt.exec('UPDATE query_items SET version=version+1')
+  corrupt.close()
+  const rejected = join(folder, 'rejected-v2')
+  await assert.rejects(
+    migrate({ source: invalid, output: rejected }),
+    /Invalid private query envelope/,
+  )
+  assert.equal(existsSync(join(rejected, 'control.sqlite')), false)
+  assert.ok(readFileSync(source).equals(bytes))
+})
+
+test('v3 location records enforce state, references and cascade deletion', async (t) => {
+  const { source, folder } = await nativeFixture(t)
+  const output = join(folder, 'location-schema')
+  await migrate({ source, output })
+  const file = join(output, 'control.sqlite')
+  const db = new DatabaseSync(file)
+  try {
+    db.exec('PRAGMA foreign_keys=ON')
+    const revision = random()
+    const insert = db.prepare(
+      'INSERT INTO workspace_locations(owner_id,connection_id,revision,database_name,favorite,recent_at) VALUES(?,?,?,?,?,?)',
+    )
+    assert.throws(() => insert.run(9, 'stable', revision, 'app', 0, null))
+    assert.throws(() => insert.run(9, 'stable', 'A'.repeat(64), 'app', 1, null))
+    assert.throws(() => insert.run(9, 'stable', `${revision}\0suffix`, 'app', 1, null))
+    assert.throws(() => insert.run(9, 'stable', revision, '', 1, null))
+    assert.throws(() => insert.run(9, 'stable', revision, 'app\0suffix', 1, null))
+    assert.throws(() => insert.run(9, 'stable', revision, 'x'.repeat(65), 1, null))
+    assert.throws(() => insert.run(9, 'stable', revision, 'app', 2, null))
+    assert.throws(() => insert.run(9, 'stable', revision, 'app', 0, -1))
+    assert.throws(() => insert.run(42, 'stable', revision, 'app', 1, null))
+    assert.throws(() => insert.run(9, 'missing', revision, 'app', 1, null))
+    insert.run(9, 'stable', revision, 'app', 1, null)
+    insert.run(11, 'stable', revision, 'app', 0, 1_700_000_000_000)
+    assert.throws(() => insert.run(9, 'stable', revision, 'app', 1, null))
+    db.exec('INSERT INTO workspace_location_preferences(owner_id) VALUES(11)')
+    assert.equal(db.prepare('SELECT epoch FROM workspace_location_preferences').get().epoch, 0)
+    assert.throws(() => db.exec('UPDATE workspace_location_preferences SET epoch=-1'))
+    assert.equal(verifyStore(file).version, 3)
+    db.exec('DELETE FROM users WHERE id=11')
+    assert.equal(db.prepare('SELECT count(*) n FROM workspace_locations').get().n, 1)
+    assert.equal(db.prepare('SELECT count(*) n FROM workspace_location_preferences').get().n, 0)
+    db.exec("DELETE FROM connections WHERE public_id='stable'")
+    emptyLocations(db)
+    assert.equal(verifyStore(file).version, 3)
+    db.exec('PRAGMA foreign_keys=OFF')
+    insert.run(9, 'stable', revision, 'app', 1, null)
+    assert.throws(() => verifyStore(file), /Integrity failure/)
+    db.exec(
+      'DELETE FROM workspace_locations; ALTER TABLE workspace_locations ADD COLUMN unknown_field TEXT',
+    )
+    assert.throws(() => verifyStore(file), /Unexpected store layout/)
+  } finally {
+    db.close()
+  }
+})
+
+test('v3 verification authenticates query ciphertext and its owner binding even when expired', async (t) => {
   const folder = temporary(t)
   const output = join(folder, 'fresh')
   await migrate({ fresh: true, output })
@@ -366,7 +525,7 @@ test('v2 verification authenticates query ciphertext and its owner binding even 
     db.prepare(
       'INSERT INTO query_items(id,owner_id,kind,version,envelope,created_at,updated_at,expires_at) VALUES(?,?,?,?,?,1,1,2)',
     ).run(row.id, row.owner_id, row.kind, row.version, envelope)
-    assert.equal(verifyStore(file).version, 2)
+    assert.equal(verifyStore(file).version, 3)
     db.exec('UPDATE query_items SET owner_id=2')
     assert.throws(() => verifyStore(file), /Invalid private query envelope/)
     db.exec('UPDATE query_items SET owner_id=1,version=2')
@@ -379,7 +538,7 @@ test('v2 verification authenticates query ciphertext and its owner binding even 
     } finally {
       process.env.CONNECTION_ENCRYPTION_KEY = key
     }
-    assert.equal(verifyStore(file).version, 2)
+    assert.equal(verifyStore(file).version, 3)
     db.prepare('UPDATE query_items SET envelope=?').run(
       encryptedQuery(row, { ...payload, password: 'fixture' }),
     )

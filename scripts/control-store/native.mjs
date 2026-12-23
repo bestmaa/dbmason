@@ -12,6 +12,10 @@ export const schemaV2 = readFileSync(
   new URL('../../apps/api/control/v2.sql', import.meta.url),
   'utf8',
 )
+export const schemaV3 = readFileSync(
+  new URL('../../apps/api/control/v3.sql', import.meta.url),
+  'utf8',
+)
 
 function objects(db) {
   return db
@@ -47,12 +51,13 @@ function setup(db) {
 }
 
 export function verifyNative(db, version) {
-  if (![1, 2].includes(version)) throw new Error('Unexpected store layout')
+  if (![1, 2, 3].includes(version)) throw new Error('Unexpected store layout')
   const reference = new DatabaseSync(':memory:')
   try {
     db.exec('PRAGMA trusted_schema=OFF; PRAGMA query_only=ON')
     reference.exec(schemaV1)
-    if (version === 2) reference.exec(schemaV2)
+    if (version >= 2) reference.exec(schemaV2)
+    if (version === 3) reference.exec(schemaV3)
     if (
       db.prepare('PRAGMA user_version').get().user_version !== version ||
       db.prepare('PRAGMA application_id').get().application_id !== 1145195859 ||
@@ -62,7 +67,7 @@ export function verifyNative(db, version) {
     }
     integrity(db)
     verifyRecords(db)
-    if (version === 2) verifyQueryItems(db)
+    if (version >= 2) verifyQueryItems(db)
     return {
       version,
       users: setup(db),

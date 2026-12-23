@@ -6,7 +6,7 @@ fn objects(db: &Connection) -> Result<Vec<String>> {
 }
 pub fn schema(db: &Connection) -> Result<()> {
     if db.query_row("PRAGMA application_id", [], |r| r.get::<_, i64>(0))? != 1145195859
-        || db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))? != 2
+        || db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))? != 3
     {
         return Err(Error::Store);
     }

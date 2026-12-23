@@ -10,15 +10,28 @@ import {
   targetFields,
   emptyTarget,
 } from '../reader.logic'
-import type { ReadResult, Mode, Source, Criteria, ReaderTarget } from '../reader.logic'
+import type {
+  ReadResult,
+  Mode,
+  Source,
+  Criteria,
+  ReaderTarget,
+  ReaderContext,
+} from '../reader.logic'
 import { useReaderRecord } from './useReaderRecord'
 import { useReaderExport } from './useReaderExport'
+import { locationPath } from './useReaderPath'
 
-export function useReader(source: Source, initial: Mode, identify: (value: string) => void) {
+export function useReader(
+  source: Source,
+  initial: Mode,
+  identify: (value: string) => void,
+  context: ReaderContext,
+) {
   const [offset, setOffset] = useState('0')
   const [cursor, setCursor] = useState(firstPage)
   const [mode, setMode] = useState<Mode>(initial)
-  const [target, setTarget] = useState(emptyTarget)
+  const [target, setTarget] = useState({ ...emptyTarget, database: context.database })
   const [branch, setBranch] = useState(root)
   function invalidate(expired = false) {
     clear()
@@ -59,14 +72,17 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
   function cancel() {
     clear()
     identify('')
+    context.path([target.database].filter(Boolean))
   }
   function onQueryTarget(next: ReaderTarget, confirmed: boolean) {
     setTarget(next)
     identify(confirmed ? identityText(next) : '')
+    context.path([next.database].filter(Boolean))
   }
   function search(text: string) {
     clear()
     setBranch({ ...root, path: branch.path, search: text })
+    context.path(branch.path.length ? branch.path : [target.database].filter(Boolean))
   }
   function revise(criteria: Criteria) {
     exports.clear()
@@ -97,12 +113,15 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
       const next = targetFields(new FormData(form))
       setTarget(next)
       identify(identityText(next))
+      context.path([next.database].filter(Boolean))
       if (field !== 'mode') {
         for (const node of form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
           '[name=table],[name=sql],[name=schema]',
         ))
           node.value = node.name === 'schema' ? 'public' : ''
       }
+    } else if (field === 'schema' || field === 'table') {
+      context.path(locationPath(source, mode, new FormData(form), root, firstPage))
     }
   }
   async function submit(form: HTMLFormElement, submitter: HTMLElement | null) {
@@ -138,6 +157,8 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
         setMessage('')
         setResult(data)
         exports.capture(scope, data)
+        context.path(locationPath(source, mode, fields, next, move))
+        context.activity()
       }
     } catch (error) {
       if (!controller.signal.aborted) {
@@ -146,6 +167,7 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
         setCursor(firstPage)
         setResult(undefined)
         identify('')
+        context.path([target.database].filter(Boolean))
         setMessage(failure(error))
       }
     } finally {
@@ -179,6 +201,6 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
     search,
   }
 }
-export type { ReadResult, Mode, Source, Criteria } from '../reader.logic'
+export type { ReadResult, Mode, Source, Criteria, ReaderContext } from '../reader.logic'
 
 export type { Snapshot } from './useReaderRecord'

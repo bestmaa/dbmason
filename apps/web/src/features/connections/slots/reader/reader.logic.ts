@@ -1,7 +1,14 @@
 import { readWorkspace, ReadRequestSchema } from './reader.api'
 import type { ReadExportSource, ReadRequest, ReadResult } from './reader.api'
+import type { Saved } from '../../connections.logic'
+export { label as environmentLabel } from '../../connections.logic'
 export type { ReadRequest, ReadResult } from './reader.api'
-export type Source = { name: string; id: string; revision: string; engine: 'mysql' | 'postgresql' }
+export type Source = Pick<Saved, 'name' | 'id' | 'revision' | 'engine' | 'environment'>
+export type ReaderContext = {
+  database: string
+  path: (path: string[]) => void
+  activity: () => void
+}
 export type Mode = Exclude<
   ReadRequest['operation']['kind'],
   | 'confirm'

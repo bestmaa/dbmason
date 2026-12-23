@@ -1,6 +1,6 @@
 # Saved connections in the local workspace
 
-Use [account mode](NATIVE_ACCOUNTS.md) with an isolated v2 store. Open **Saved
+Use [account mode](NATIVE_ACCOUNTS.md) with an isolated v3 store. Open **Saved
 connections** on the account screen. See the [workspace guide](WORKSPACE_SHELL.md) for navigation and environment labels. The launch-key pilot still uses its two
 fixed readers. The native editor does not switch an installed service or
 redirect the catalog to a management login.

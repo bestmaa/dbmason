@@ -21,7 +21,7 @@ function failure(error: unknown) {
   }
   return messages[code] ?? 'Could not complete the export. No file was created.'
 }
-export function useBoundedExport(review: ExportReview) {
+export function useBoundedExport(review: ExportReview, onActivity: () => void) {
   const [visible, setVisible] = useState(false)
   const [format, setFormat] = useState<ExportFormat>('csv')
   const [rows, setRows] = useState(String(review.defaultRows))
@@ -89,6 +89,7 @@ export function useBoundedExport(review: ExportReview) {
         return
       }
       downloadExport(result, format, review.kind)
+      onActivity()
       setMessage(
         (result.truncated ? 'Limited export downloaded' : 'Export downloaded') +
           ' · ' +

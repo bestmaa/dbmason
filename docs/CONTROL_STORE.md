@@ -1,7 +1,8 @@
 # Offline control store migration
 
 The native service uses the [v1 base schema](../apps/api/control/v1.sql)
-with the additive [v2 schema](../apps/api/control/v2.sql). The current release
+with the additive [v2](../apps/api/control/v2.sql) and
+[v3](../apps/api/control/v3.sql) schemas. The current release
 and the local catalog pilot retain their existing startup paths. This utility
 prepares a candidate SQLite database and has no cutover step.
 Use it from the matching source checkout with Node 22.22.1 or 24.18.0 and
@@ -38,7 +39,7 @@ node --import tsx scripts/control-store.mjs --fresh --output "$FRESH_DIRECTORY"
 ```
 
 A missing source or owner cannot trigger fresh setup. A previously
-initialized, unclaimed native v1 store retains that explicit first-owner
+initialized, unclaimed native v1 or v2 store retains that explicit first-owner
 state when migrated. A separate dry run
 and export each take their own snapshot. Compare the counts again after
 export. Credentials are checked locally without connecting to a remote
@@ -49,14 +50,14 @@ confirmed against the installation. Retain the original key in all cases.
 
 The utility accepts the ordered legacy migration history from v0.2.1 through
 the password request timestamp migration, including the two intervening
-layouts, and native stores with the exact committed v1 layout. It reconstructs
+layouts, and native stores with the exact committed v1 or v2 layout. It reconstructs
 each supported schema from the committed migrations and checks schema,
 foreign keys and database integrity before copying. Windows and Linux line
 endings in the native schema are equivalent. A development schema
-with unrecognized migration history must stop here. Native v2 files are
+with unrecognized migration history must stop here. Native v3 files are
 valid for verification but cannot be migrated again by this utility.
 
-| Legacy source | v2 destination and checks |
+| Legacy source | v3 destination and checks |
 | --- | --- |
 | users | Same IDs, email, name, password hash and salt. Preserve locks, second-factor binding, counters and recovery hashes. |
 | users_roles | Preserve role IDs, order and user IDs. Require a recognized role on every account and an owner. |
@@ -67,23 +68,29 @@ valid for verification but cannot be migrated again by this utility.
 | audit_events | Retain IDs, request correlations, actor and connection IDs, time and outcome. Read in created_at and id order. Historical IDs survive deletion. |
 | payload_migrations | Record the recognized source revision and setup state in migration_history. Protect the target with application_id and user_version. |
 
-For native v1 sources, the staged candidate starts from the validated SQLite
+For native v1 and v2 sources, the staged candidate starts from the validated SQLite
 snapshot. Users, IDs, role membership, credentials, profiles, audit rows and
 the original `migration_history` record remain intact. Existing native
 sessions are cleared in the candidate, and setup provenance is preserved.
-Version 2 adds an empty private query library and history preferences, with
-history disabled until a user's explicit opt-in. The original v1 store and
-the v1 rollback snapshot remain available for the previous native image.
+An upgrade from v1 adds an empty private query library and history
+preferences, with history disabled until a user's explicit opt-in. An
+upgrade from v2 preserves all encrypted saved queries, history items and
+preferences, including expired items still present in the source snapshot.
+Version 3 adds empty per-account favorite and recent workspace location
+tables. Each location identifies a saved connection revision and database,
+without storing credentials, SQL or database rows. The original stores and
+their same-version rollback snapshots remain available for the previous
+native images.
 
-The candidate omits document locks, preferences, key-value caches, temporary
+The candidate omits legacy document locks, preferences, key-value caches, temporary
 workspace credentials, remote rows and catalogs. The full rollback snapshot
 is separate. SQLite backup includes committed WAL pages. A single transaction
 builds pending.sqlite. Only a reopened, verified candidate is linked as
 control.sqlite. A failure leaves the original in place. Protect incomplete
 output like a backup, never serve pending.sqlite and retry in a new directory.
-The verification command accepts exact native v1 and v2 layouts and checks
+The verification command accepts exact native v1, v2 and v3 layouts and checks
 integrity, setup state, roles and encrypted records using the matching key.
-The native v2 service also authenticates query envelopes on startup and
+The native v3 service also authenticates query envelopes on startup and
 expires old query items in its live store. Backups and rollback snapshots
 remain independent, including their previously stored ciphertext. Neither
 verification command validates a user's password or a remote grant.

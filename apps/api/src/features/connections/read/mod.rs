@@ -1,3 +1,4 @@
+mod activity;
 mod audit;
 pub(super) mod browse;
 mod dispatch;
