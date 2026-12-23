@@ -1,3 +1,4 @@
+mod workspace;
 pub fn action(s: &str) -> &str {
     let Some((area, op)) = s.split_once('.') else { return "historical" };
     let allowed = match area {
@@ -5,14 +6,13 @@ pub fn action(s: &str) -> &str {
             op,
             "login" | "setup" | "logout" | "members" | "create" | "access" | "prepare" | "enable" | "disable"
         ),
-        "connections" => matches!(op, "activity" | "list" | "save" | "remove" | "principals" | "check"),
+        "connections" => {
+            matches!(op, "activity" | "list" | "save" | "remove" | "principals" | "check" | "doctor")
+        }
         "lifecycle" => {
             matches!(op, "CreateDatabase" | "CreateLogin" | "DropLogin" | "Rotate" | "Enable" | "Disable")
         }
-        "workspace" => {
-            matches!(op, "explore" | "query" | "catalog" | "rows" | "structure" | "relationships")
-                || matches!(op, "catalog.read" | "data.read" | "query.read")
-        }
+        "workspace" => workspace::valid(op),
         "permissions" => matches!(op, "postgres" | "mysql" | "mysqlStep" | "profiles"),
         "account" => matches!(op, "two-factor.enable" | "two-factor.disable"),
         "connection" => matches!(op, "create" | "delete.saved" | "endpoint.update"),

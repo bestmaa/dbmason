@@ -1,5 +1,6 @@
 mod account;
 mod database;
+pub use database::matches;
 mod objects;
 mod preview;
 mod read;

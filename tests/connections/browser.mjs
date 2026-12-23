@@ -1,3 +1,4 @@
+import { doctorScreen } from './doctorScreen.mjs'
 import { profileScreen } from './profileScreen.mjs'
 import { schemaScreen } from '../postgres/schemaScreen.mjs'
 import { mysqlGrantScreen } from '../mysql/scopedScreen.mjs'
@@ -62,6 +63,7 @@ export async function screens(browser, fixtures, db, file) {
   await schemaScreen({ page, choose }, fixtures)
   await mysqlGrantScreen({ page, choose }, db, file)
   await profileScreen({ page, choose }, fixtures, file)
+  await doctorScreen({ page, choose }, fixtures)
   const restricted = 'a&bc:' + randomBytes(18).toString('hex')
   protect(restricted)
   const sent = []
@@ -167,6 +169,7 @@ export async function screens(browser, fixtures, db, file) {
     assert.equal(await role.button('Read data').count(), id === 3 ? 1 : 0)
     assert.equal(await role.button('Edit connection').count(), 0)
     assert.equal(await role.button('Connection URLs').count(), 0)
+    assert.equal(await role.page.locator('details.doctor').count(), 0)
     assert.equal(await role.button('Remove locally').count(), 0)
     assert.equal(await role.button('Check login').count(), id === 3 ? 1 : 0)
     assert.equal(await role.button('Add connection').count(), id === 3 ? 1 : 0)

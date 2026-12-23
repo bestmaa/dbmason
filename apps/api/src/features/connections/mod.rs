@@ -1,4 +1,5 @@
 pub use read::execute as workspace;
+mod doctor;
 mod grants;
 mod lifecycle;
 mod model;

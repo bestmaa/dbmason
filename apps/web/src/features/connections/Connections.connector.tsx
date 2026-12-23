@@ -1,3 +1,4 @@
+import { DoctorConnector } from './slots/doctor/Doctor.connector'
 import { TemplatesConnector } from './slots/templates/Templates.connector'
 import { ActivityConnector } from './slots/activity/Activity.connector'
 import { ExplorerConnector } from './slots/explorer/Explorer.connector'
@@ -154,6 +155,7 @@ function Content({
           </>
         )}
       </div>
+      {manage && row.target && <DoctorConnector key={row.id + row.revision} row={row} />}
       {manage && (
         <details className="revision">
           <summary>Environment configuration</summary>

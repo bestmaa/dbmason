@@ -283,6 +283,40 @@ request-scoped inputs. The password stays in React state for the active browser
 tab, is cleared on disconnect/connection change, and is never written to SQLite
 or audit data.
 
+### Connection doctor
+
+In Overview, owners and admins can run a read-only diagnostic against a
+saved connection. Use the application login to reproduce the service's
+access. The saved management login tests only its own permissions. The
+host and port come from the saved revision. MySQL requires the exact
+expected account host, including a literal percent sign for a wildcard
+account. It is checked against the authenticated session.
+
+The native doctor command requires an explicit DATABASE_HOST_ALLOWLIST.
+It rejects prohibited addresses, resolves the endpoint once and uses the
+same address for the TCP and database checks. The saved TLS mode applies.
+Only verify-full checks the certificate chain and server name. A two-second
+queue limit, one active inspection per engine and a ten-second probe
+deadline bound the work. Connection details, credentials, object names,
+queries and server errors stay out of reports, clipboard text and audit
+messages. An application password is request-scoped. The server rechecks
+the saved revision and management access before returning the report.
+
+Each check is passed, failed, skipped or unknown. An earlier failure
+prevents dependent checks. An unavailable catalog is inconclusive.
+A database access denial does not establish whether the database exists.
+The doctor reads fixed catalog queries in a read-only transaction. It
+never runs migration statements, advances a sequence or applies a grant.
+
+PostgreSQL checks schema existence, USAGE, table creation and database
+CREATE independently. Optional sequence access checks permission to obtain
+a value. The migration summary covers creating objects in an existing
+schema on a writable target. New schemas and ownership of existing objects
+are separate concerns. MySQL checks direct global and database rights for
+CREATE, ALTER, INSERT and INDEX. Active roles, ambiguous wildcard coverage,
+partial revokes, unsupported name matching and oversized inventories leave
+coverage unknown. Neither summary guarantees an arbitrary migration.
+
 ### Provisioning an application schema
 
 On a saved PostgreSQL 17 or later connection, an owner or administrator can

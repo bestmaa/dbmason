@@ -1,3 +1,4 @@
+import { doctor } from './doctor.mjs'
 import { profiles } from './profiles.mjs'
 import { legacyProfiles, seedProfiles } from './profileLegacy.mjs'
 import { schemas } from '../postgres/schemas.mjs'
@@ -231,6 +232,7 @@ export async function verifyConnections(browser, binary, targets, fixtures) {
         else await mysqlScoped(request, db, file, fixture, saved.at(-1), sessions)
         await schemas(request, db, fixture, saved.at(-1), sessions, profile)
         await profiles(request, file, fixture, saved.at(-1), sessions)
+        await doctor(request, db, file, fixture, saved.at(-1), sessions, logs)
         if (verifyExpiry) expired.push(verifyExpiry)
         verifyReaders.push(
           await workspace({ fixture, record: saved.at(-1), sessions, db, pid, request }),

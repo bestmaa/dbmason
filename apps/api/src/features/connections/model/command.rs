@@ -1,8 +1,9 @@
-use super::super::{grants, lifecycle};
+use super::super::{doctor, grants, lifecycle};
 use super::{Edit, Privileges, Reference, check, matrix};
 #[derive(serde::Deserialize)]
 #[serde(tag = "action", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Command {
+    Doctor(Box<doctor::Request>),
     Profiles(Reference),
     Schemas(Box<grants::schemas::Request>),
     MysqlGrants(Box<grants::mysql_batch::Request>),

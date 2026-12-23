@@ -1,0 +1,88 @@
+.server-panel .doctor {
+  margin: 24px 0 16px;
+  border-block: 1px solid var(--line);
+  padding: 16px 0;
+}
+.doctor summary {
+  font-weight: 650;
+}
+.doctor-content {
+  max-width: 780px;
+}
+.doctor fieldset {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 14px;
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+.doctor p {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.doctor-report {
+  background: #10171d;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin-top: 18px;
+  padding: clamp(12px, 2vw, 22px);
+}
+.doctor-report header,
+.doctor-report li div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.doctor-report header strong {
+  color: var(--accent);
+  font-size: 14px;
+}
+.doctor-report header button {
+  margin: 0;
+  color: var(--accent);
+  font-size: 13px;
+  background: #1c2a33;
+  border: 1px solid var(--line);
+}
+.doctor-report h3 {
+  margin: 20px 0 8px;
+  font-size: 18px;
+}
+.doctor-report ol {
+  padding: 0;
+  list-style: none;
+  margin: 18px 0;
+}
+.doctor-report li {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.doctor-report b {
+  font-size: 13px;
+  text-transform: capitalize;
+  color: var(--subtle);
+}
+.doctor-report [data-status='passed'] {
+  color: var(--accent);
+}
+.doctor-report [data-status='unknown'] {
+  color: #ffd286;
+}
+.doctor-report [data-status='failed'] {
+  color: #ffb2aa;
+}
+.doctor-report small {
+  display: block;
+  margin-top: 5px;
+  color: var(--subtle);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.doctor-report p:last-child {
+  margin-bottom: 0;
+}

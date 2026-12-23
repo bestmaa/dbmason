@@ -3,6 +3,7 @@ mod change;
 pub(super) mod read;
 pub use change::apply;
 pub use privileges::grant_state;
+pub(super) mod doctor;
 mod options;
 mod principals;
 pub(super) mod privileges;
