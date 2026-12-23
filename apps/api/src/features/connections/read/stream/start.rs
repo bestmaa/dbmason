@@ -17,7 +17,7 @@ pub async fn start(
         store,
         token,
         reference: request.connection.clone(),
-        history: capture,
+        activity: capture,
         export: matches!(&request.operation, Operation::Export(_)),
     };
     tokio::spawn(run::execute(app, engine, request, job, registration, event));

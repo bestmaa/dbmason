@@ -3,7 +3,7 @@ mod cancel;
 mod run;
 mod sink;
 mod start;
-use super::{App, Error, Operation, Request, Result, Store, Value, history, json, storage};
+use super::{App, Error, Operation, Request, Result, Store, Value, activity, json, storage};
 use crate::shared::jobs::{Registration, Signal, Stop};
 pub use cancel::cancel as stop_query;
 pub use start::start as start_query;
@@ -16,6 +16,6 @@ pub struct StreamJob {
     store: Arc<Store>,
     token: String,
     reference: super::Reference,
-    history: Option<history::Capture>,
+    activity: activity::Capture,
     export: bool,
 }

@@ -25,6 +25,7 @@ export function useQuery(
   source: Source,
   seed: ReaderTarget,
   onTarget: (target: ReaderTarget, confirmed: boolean) => void,
+  onActivity: () => void,
 ) {
   const mysql = source.engine === 'mysql'
   const [{ tabs, active }, setWorkspace] = useState(() => ({
@@ -51,7 +52,7 @@ export function useQuery(
   const tab = selected
   const update: UpdateTab = (id, change) =>
     setTabs((current) => current.map((item) => (item.id === id ? change(item) : item)))
-  const runs = useQueryRuns(source, update)
+  const runs = useQueryRuns(source, update, onActivity)
   const publish = useEffectEvent(onTarget)
   useEffect(() => publish(tab.target, tab.confirmed), [tab.target, tab.confirmed])
   const expiresAt = Math.min(

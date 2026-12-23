@@ -40,7 +40,7 @@ async function rehearse(root, name, legacy, fixtures, unchanged) {
   const original = checksum(source)
   unchanged()
   const report = await migrate({ source, output })
-  assert.equal(report.version, 2)
+  assert.equal(report.version, 3)
   assert.equal(report.connections, 2)
   assert.equal(report.users, 2)
   assert.equal(report.events, before.events.length)

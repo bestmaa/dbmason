@@ -2,6 +2,7 @@ import { DoctorConnector } from './slots/doctor/Doctor.connector'
 import { TemplatesConnector } from './slots/templates/Templates.connector'
 import { ActivityConnector } from './slots/activity/Activity.connector'
 import { ExplorerConnector } from './slots/explorer/Explorer.connector'
+import { LocationsConnector } from './slots/locations/Locations.connector'
 import { ContextConnector } from './slots/context/Context.connector'
 import { PermissionsConnector } from './slots/permissions/Permissions.connector'
 import { ReaderConnector } from './slots/reader/Reader.connector'
@@ -22,14 +23,9 @@ type Props = {
 type State = ReturnType<typeof useConnections>
 export type EditorState = Pick<State, 'row' | 'modes' | 'busy' | 'preview' | 'show'>
 export type TemplateState = Pick<State, 'row' | 'names' | 'copy' | 'show' | 'clearPassword'>
-function Content({
-  state,
-  manage,
-  canCreate,
-  roles,
-  actor,
-  canExport,
-}: { state: State } & Pick<Props, 'actor' | 'roles' | 'manage' | 'canCreate' | 'canExport'>) {
+function Content({ state, app }: { state: State; app: Props }) {
+  const { manage, read: canCreate } = state.access
+  const { roles, actor, canExport } = app
   const { row, view, draft, busy, show } = state
   if (row && view === 'activity' && row.capabilities.activity)
     return <ActivityConnector row={row} />
@@ -38,12 +34,12 @@ function Content({
   if ((view === 'read' || view === 'structure' || view === 'relationships') && canCreate && row)
     return (
       <ReaderConnector
-        key={JSON.stringify([row.id, row.revision, view])}
         initial={view === 'read' ? 'catalog' : view}
         actor={actor}
         identify={state.setReader}
         source={row}
         canExport={canExport}
+        context={state.readerContext}
         onBack={() => show(row)}
       />
     )
@@ -172,7 +168,7 @@ function Content({
 export function ConnectionsConnector(props: Props) {
   const state = useConnections(props)
   const { rows, row, view, busy, show } = state
-  const { action, current, access, engineLabel } = state
+  const { action, current, engineLabel } = state
   return (
     <ConnectionsUI
       title={row && action !== row.name ? row.name + ' · ' + action : action}
@@ -196,21 +192,31 @@ export function ConnectionsConnector(props: Props) {
             </option>
             {rows.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.name} · {engineLabel(item)}
+                {item.name} · {engineLabel(item)} · {state.environmentLabel(item.environment)}
               </option>
             ))}
           </select>
         </label>
       }
       listSlot={
-        <ExplorerConnector
-          {...props}
-          rows={rows}
-          row={row}
-          busy={busy}
-          truncated={state.truncated}
-          select={state.select}
-        />
+        <>
+          <ExplorerConnector
+            {...props}
+            rows={rows}
+            row={row}
+            busy={busy}
+            truncated={state.truncated}
+            select={state.select}
+          />
+          {props.canCreate && (
+            <LocationsConnector
+              rows={rows}
+              activity={state.position.activity}
+              unavailable={busy}
+              onOpen={state.openLocation}
+            />
+          )}
+        </>
       }
       contextSlot={
         row ? (
@@ -219,6 +225,7 @@ export function ConnectionsConnector(props: Props) {
             row={row}
             view={view}
             reader={state.reader}
+            path={state.position.path}
             busy={busy}
             select={state.select}
           />
@@ -232,13 +239,9 @@ export function ConnectionsConnector(props: Props) {
           tabIndex={row ? 0 : undefined}
         >
           <Content
-            key={JSON.stringify([row?.id, row?.revision, view])}
+            key={JSON.stringify([row?.id, row?.revision, view, state.position.epoch])}
             state={state}
-            manage={access.manage}
-            canCreate={access.read}
-            canExport={props.canExport}
-            roles={props.roles}
-            actor={props.actor}
+            app={props}
           />
         </div>
       }

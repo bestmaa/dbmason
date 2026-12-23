@@ -14,9 +14,10 @@ type Props = {
   seed: ReaderTarget
   onTarget: (target: ReaderTarget, confirmed: boolean) => void
   canExport: boolean
+  onActivity: () => void
 }
-export function ReportConnector({ source, seed, onTarget, canExport }: Props) {
-  const state = useReport(source, seed, onTarget)
+export function ReportConnector({ source, seed, onTarget, canExport, onActivity }: Props) {
+  const state = useReport(source, seed, onTarget, onActivity)
   const { work, draft } = state
   const busy = work.phase !== 'idle'
   return (
@@ -114,7 +115,7 @@ export function ReportConnector({ source, seed, onTarget, canExport }: Props) {
           <p role="alert">{work.message}</p>
           <QueryResultConnector result={work.result} partial={false} elapsed={work.elapsed} />
           {canExport && state.exportReview && (
-            <BoundedExportConnector review={state.exportReview} />
+            <BoundedExportConnector review={state.exportReview} onActivity={onActivity} />
           )}
         </>
       }

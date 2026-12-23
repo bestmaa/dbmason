@@ -113,6 +113,7 @@ export function RecordConnector(props: Props) {
             <span>
               Read only · <bdi>{record.table}</bdi>
             </span>
+            <p className="record-context">{record.context}</p>
             <h2 id="record-title">Record {record.number}</h2>
           </>
         }

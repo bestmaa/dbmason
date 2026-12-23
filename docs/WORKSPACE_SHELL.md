@@ -32,6 +32,28 @@ Selecting the active server again preserves the open section. A submitted
 management change must finish before switching. Never repeat an uncertain
 change without reviewing [the audit trail](AUDIT_TRAIL.md).
 
+## Favorites and recent databases
+
+Expand **Favorites and recent databases** to revisit authorized database
+locations. Each account has its own list of up to twenty recently verified
+databases and fifty favorites. Successful restricted reads and exports can
+refresh the recent list. Use the favorite control on an approved recent
+location to retain it, or remove it when it is no longer needed.
+
+The list identifies the saved server, its environment and the database,
+even when database names are identical. Opening a location selects its
+current saved connection revision and fills the database name. The workspace
+clears the restricted login, temporary password, previous result and draft.
+Choose the login and confirm the target again before executing a read.
+Removing or revising a saved connection removes its obsolete locations from
+the list. Live grants are checked again when a location is used.
+
+**Clear recent databases** removes recent entries for the current account
+and keeps favorites. The cleared state survives sign-out. Reads already
+pending when the list was cleared cannot repopulate it. Locations hold only
+database references and timestamps. They contain no query text, results,
+remote login or credentials.
+
 ## Environment labels
 
 Owners and administrators can expand **Environment configuration** on

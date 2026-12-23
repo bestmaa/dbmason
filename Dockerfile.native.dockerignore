@@ -5,6 +5,7 @@
 !apps/api/src/**/*.sql
 !apps/api/control/v1.sql
 !apps/api/control/v2.sql
+!apps/api/control/v3.sql
 !apps/web/package.json
 !apps/web/pnpm-lock.yaml
 !apps/web/pnpm-workspace.yaml

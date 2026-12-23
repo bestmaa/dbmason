@@ -243,6 +243,28 @@ authorization run again at execution, with an additional grant recheck
 before the file is released. The audit review reports completed export
 row and byte counts alongside its scope fingerprint and outcome.
 
+## Private workspace locations
+
+POST `/api/v1/locations` requires a current catalog account session and
+the same-origin JSON request policy. `list` returns the account's favorites
+and recent databases, with bounds of fifty and twenty respectively.
+Each item contains the saved connection reference (`id` and `revision`),
+database name, favorite flag and nullable `recentAt` timestamp in Unix
+milliseconds.
+
+To change a favorite use the `setFavorite` action with `location` containing
+the connection reference and database, and `enabled` set to true or false.
+Adding a favorite requires a previously verified location owned by the
+current account. `clearRecent` clears recent references and preserves
+favorites. Each operation returns the updated lists.
+
+The server updates recent references only after successful restricted reads
+or exports, and invalidates pending updates when an account clears its
+recents. The list discards connections whose saved revision is stale or
+missing. Opening a reference requires a fresh target and live access checks
+on the ordinary workspace read endpoint. No location conveys database
+permission or holds a login password, query or result.
+
 ## Regeneration and testing
 
 From the repository root run `node scripts/generate-workspace.mjs` after a

@@ -21,7 +21,7 @@ type State = {
 type Task = { controller: AbortController; kind: 'loading' | 'preview'; job?: string }
 const empty: State = { phase: 'idle', loading: null, result: null, elapsed: null, message: '' }
 
-export function useReportWork(source: Source) {
+export function useReportWork(source: Source, onActivity: () => void) {
   const [state, setState] = useState<State>(empty)
   const active = useRef<Task | null>(null)
   useEffect(
@@ -89,6 +89,7 @@ export function useReportWork(source: Source) {
         },
         progress: () => {},
       })
+      if (owns(task)) onActivity()
       finish(task, { ...empty, result, elapsed: Math.round(performance.now() - started) })
     } catch (error) {
       const message =

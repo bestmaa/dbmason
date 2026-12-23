@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { copyRecords } from './copy.mjs'
 import { inspectSource, integrity } from './source.mjs'
-import { schemaV1, schemaV2, verifyNative } from './native.mjs'
+import { schemaV1, schemaV2, schemaV3, verifyNative } from './native.mjs'
 
 const flags = { readOnly: true, allowExtension: false }
 
@@ -45,9 +45,10 @@ async function build(folder, sourcePath) {
   if (sourcePath) await snapshot(sourcePath, previous)
   const source = sourcePath ? new DatabaseSync(previous, flags) : null
   try {
-    const native = source?.prepare('PRAGMA user_version').get().user_version === 1
+    const version = source?.prepare('PRAGMA user_version').get().user_version ?? 0
+    const native = version === 1 || version === 2
     if (native) {
-      verifyNative(source, 1)
+      verifyNative(source, version)
       await backup(source, staged)
       chmodSync(staged, 0o600)
     }
@@ -64,7 +65,8 @@ async function build(folder, sourcePath) {
           'INSERT INTO migration_history(version,source_revision,setup_completed) VALUES(1,?,?)',
         ).run(revision, source ? 1 : 0)
       }
-      db.exec(schemaV2)
+      if (version < 2) db.exec(schemaV2)
+      db.exec(schemaV3)
       integrity(db)
       db.exec('COMMIT')
     } finally {
@@ -74,7 +76,7 @@ async function build(folder, sourcePath) {
     source?.close()
   }
   const report = verifyStore(staged)
-  if (report.version !== 2) throw new Error('Unexpected store layout')
+  if (report.version !== 3) throw new Error('Unexpected store layout')
   linkSync(staged, output)
   unlinkSync(staged)
   return report

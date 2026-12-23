@@ -118,6 +118,12 @@ export function describeFailure(error: unknown) {
 }
 
 export type Access = { manage: boolean; canCreate: boolean }
+export type WorkspaceLocation = { connection: { id: string; revision: string }; database: string }
+export function findLocation(rows: Saved[], location: WorkspaceLocation) {
+  return rows.find(
+    (item) => item.id === location.connection.id && item.revision === location.connection.revision,
+  )
+}
 export const engineLabel = (row: Saved) => (row.engine === 'mysql' ? 'MySQL' : 'PostgreSQL')
 export function permissions(row: Saved, rights: Access) {
   return {

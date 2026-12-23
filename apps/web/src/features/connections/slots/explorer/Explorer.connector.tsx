@@ -1,6 +1,6 @@
 import { ExplorerUI } from './Explorer.ui'
 import { useExplorer } from './useExplorer'
-import { engineLabel, type Access, type Page } from '../../connections.logic'
+import { engineLabel, label, type Access, type Page } from '../../connections.logic'
 import type { Saved } from '../../connections.logic'
 type Props = Access & {
   rows: Saved[]
@@ -36,6 +36,7 @@ export function ExplorerConnector(props: Props) {
             const { row, page, key } = node
             const active = props.row?.id === row.id
             const expanded = state.expanded === row.id
+            const critical = row.environment === 'production' || row.environment === 'unknown'
             return (
               <button
                 key={key}
@@ -67,6 +68,17 @@ export function ExplorerConnector(props: Props) {
                 {!page && <i aria-hidden="true">{expanded ? '▾' : '▸'}</i>}
                 {node.name}
                 {!page && <span>{engineLabel(row)}</span>}
+                {!page && (
+                  <span
+                    className={
+                      critical
+                        ? 'navigation-environment navigation-critical'
+                        : 'navigation-environment'
+                    }
+                  >
+                    <span aria-hidden="true">{critical ? '⚠' : '◇'}</span> {label(row.environment)}
+                  </span>
+                )}
               </button>
             )
           })}

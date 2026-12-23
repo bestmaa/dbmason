@@ -1,6 +1,6 @@
-use super::super::super::{App, Operation, Registration, Request, Result, Store, history};
+mod export;
+use super::super::super::{App, Operation, Registration, Request, Result, Store, activity};
 use super::{Arc, Event, actor, audit};
-use crate::shared::identity::Reason;
 
 pub async fn admit(
     app: &App,
@@ -8,22 +8,12 @@ pub async fn admit(
     token: &str,
     engine: &str,
     request: &Request,
-) -> Result<(Registration, Event, Option<history::Capture>)> {
-    if !matches!(&request.operation, Operation::Export(_)) {
-        let owner = actor(store, token, request).await?;
-        let capture = history::capture(store, token, engine, request).await;
-        let registration = app.jobs.register(owner, token, engine)?;
-        return Ok((registration, audit(store, token, engine, request).await?, capture));
+) -> Result<(Registration, Event, activity::Capture)> {
+    if matches!(&request.operation, Operation::Export(_)) {
+        return export::admit(app, store, token, engine, request).await;
     }
-    let event = audit(store, token, engine, request).await?;
-    let registered =
-        actor(store, token, request).await.and_then(|owner| app.jobs.register(owner, token, engine));
-    let reason = Reason::from_result(&registered);
-    match registered {
-        Ok(registration) => Ok((registration, event, None)),
-        Err(error) => {
-            event.finish(store, reason).await?;
-            Err(error)
-        }
-    }
+    let owner = actor(store, token, request).await?;
+    let capture = activity::capture(store, token, engine, request).await;
+    let registration = app.jobs.register(owner, token, engine)?;
+    Ok((registration, audit(store, token, engine, request).await?, capture))
 }

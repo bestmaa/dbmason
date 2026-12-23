@@ -175,44 +175,69 @@ async function exercise(db, file, fixture, [owner, admin, operator, viewer]) {
   return restored
 }
 
+function seedEnvironment(db, fixture, migrations, id, publicId, name) {
+  const { target, external } = profile(fixture)
+  const envelope = encryptConnectionSecret(publicId, { ...target, password: fixture.secret })
+  const imported = {
+    name,
+    engine: fixture.engine,
+    target,
+    external: migrations >= 3 ? external : null,
+  }
+  db.prepare(
+    `INSERT INTO database_connections
+    (id,public_id,name,engine,host,port,username,maintenance_database,ssl_mode,encrypted_secret,created_by_id)
+    VALUES(?,?,?,?,?,?,?,?,?,?,1)`,
+  ).run(
+    id,
+    publicId,
+    name,
+    fixture.engine,
+    target.host,
+    target.port,
+    target.username,
+    target.database,
+    target.sslMode,
+    envelope,
+  )
+  if (migrations >= 3) {
+    db.prepare(
+      'UPDATE database_connections SET external_host=?,external_port=?,external_ssl_mode=? WHERE public_id=?',
+    ).run(external.host, external.port, external.sslMode, publicId)
+  }
+  return createHash('sha256')
+    .update(JSON.stringify([publicId, imported, envelope]))
+    .digest('hex')
+}
+
 export async function verifyConnections(browser, binary, targets, fixtures, migrations) {
   const compare = await legacyProfiles(fixtures)
   const baseline = fixtures[0]
   const fingerprint = 'original-fixture'
+  const development = 'development-location-fixture'
   const local = { ...targets }
   const seed = (db) => {
     seedProfiles(db)
-    const { target, external } = profile(baseline)
-    const envelope = encryptConnectionSecret(fingerprint, { ...target, password: baseline.secret })
-    const imported = {
-      name: 'Imported',
-      engine: baseline.engine,
-      target,
-      external: migrations >= 3 ? external : null,
-    }
-    const revision = createHash('sha256')
-      .update(JSON.stringify([fingerprint, imported, envelope]))
-      .digest('hex')
-    local.DBMASON_ENVIRONMENTS = JSON.stringify({ [revision]: 'production' })
-    db.prepare(
-      `INSERT INTO database_connections
-      (id,public_id,name,engine,host,port,username,maintenance_database,ssl_mode,encrypted_secret,created_by_id)
-      VALUES(19,?,'Imported',?,?,?,?,?,?,?,1)`,
-    ).run(
+    const productionRevision = seedEnvironment(
+      db,
+      baseline,
+      migrations,
+      19,
       fingerprint,
-      baseline.engine,
-      target.host,
-      target.port,
-      target.username,
-      target.database,
-      target.sslMode,
-      envelope,
+      'Imported',
     )
-    if (migrations >= 3) {
-      db.prepare(
-        'UPDATE database_connections SET external_host=?,external_port=?,external_ssl_mode=? WHERE public_id=?',
-      ).run(external.host, external.port, external.sslMode, fingerprint)
-    }
+    const developmentRevision = seedEnvironment(
+      db,
+      baseline,
+      migrations,
+      20,
+      development,
+      'ZZ development location',
+    )
+    local.DBMASON_ENVIRONMENTS = JSON.stringify({
+      [productionRevision]: 'production',
+      [developmentRevision]: 'development',
+    })
   }
   await run(
     binary,
@@ -222,9 +247,13 @@ export async function verifyConnections(browser, binary, targets, fixtures, migr
       const sessions = await Promise.all([1, 2, 3, 4].map((i) => send(credentials(i))))
       const owner = sessions[0]
       await request('', { action: 'list' }, 401)
-      const original = (await request(owner, { action: 'list' })).connections[0]
+      const seeded = (await request(owner, { action: 'list' })).connections
+      const original = seeded.find((row) => row.id === fingerprint)
+      const alternate = seeded.find((row) => row.id === development)
       assert.equal(original.id, fingerprint)
       assert.equal(original.environment, 'production')
+      assert.equal(alternate.environment, 'development')
+      assert.equal(alternate.target.database, original.target.database)
       assert.deepEqual(original.external, migrations >= 3 ? profile(baseline).external : null)
       await request(owner, operation('check', original))
       const sealed = encrypted(db, fingerprint)
@@ -284,7 +313,7 @@ export async function verifyConnections(browser, binary, targets, fixtures, migr
       for (const fixture of fixtures) {
         const { connections } = await request(owner, { action: 'list' })
         const record = connections.find(
-          (row) => row.engine === fixture.engine && row.id !== fingerprint,
+          (row) => row.id === saved.find((item) => item.engine === fixture.engine).id,
         )
         assert.deepEqual(await request(owner, operation('remove', record)), {
           deleted: true,
@@ -302,6 +331,7 @@ export async function verifyConnections(browser, binary, targets, fixtures, migr
       }
       assert.ok(encrypted(db, fingerprint) === sealed)
       await request(owner, operation('check', original))
+      await request(owner, operation('check', alternate))
       await audit(db, file, sessions, logs())
       console.log('Local removal retained both remote databases, logins and the imported entry.')
     },

@@ -10,7 +10,7 @@ import { QueryResultConnector } from '../../../../shared/widgets/query-result/Qu
 import { BoundedExportConnector } from '../../../../shared/widgets/bounded-export/BoundedExport.connector'
 import { ReaderUI } from './Reader.ui'
 import { useReader } from './hooks/useReader'
-import type { Source, Mode } from './hooks/useReader'
+import type { Source, Mode, ReaderContext } from './hooks/useReader'
 type Props = {
   actor: (signal: AbortSignal) => Promise<boolean>
   source: Source
@@ -18,6 +18,7 @@ type Props = {
   identify: (value: string) => void
   onBack: () => void
   canExport: boolean
+  context: ReaderContext
 }
 type State = ReturnType<typeof useReader>
 function ModeSelector({ state }: { state: State }) {
@@ -101,10 +102,17 @@ function Fields({ state, mysql }: { state: State; mysql: boolean }) {
     </>
   )
 }
-export function ReaderConnector({ actor, source, onBack, initial, identify, canExport }: Props) {
-  const state = useReader(source, initial, identify)
+export function ReaderConnector(props: Props) {
+  const { actor, source, onBack, initial, identify, canExport, context } = props
+  const state = useReader(source, initial, identify, context)
   const paged = state.mode === 'rows' || (state.mode === 'explore' && state.branch.table)
   const mysql = source.engine === 'mysql'
+  const workspace = {
+    source,
+    seed: state.target,
+    onTarget: state.onQueryTarget,
+    onActivity: context.activity,
+  }
   if (state.mode === 'query' || state.mode === 'report')
     return (
       <ReaderUI
@@ -120,14 +128,9 @@ export function ReaderConnector({ actor, source, onBack, initial, identify, canE
           <>
             <ModeSelector state={state} />
             {state.mode === 'report' ? (
-              <ReportConnector
-                source={source}
-                seed={state.target}
-                onTarget={state.onQueryTarget}
-                canExport={canExport}
-              />
+              <ReportConnector {...workspace} canExport={canExport} />
             ) : (
-              <QueryConnector source={source} seed={state.target} onTarget={state.onQueryTarget} />
+              <QueryConnector {...workspace} />
             )}
           </>
         }
@@ -236,7 +239,7 @@ export function ReaderConnector({ actor, source, onBack, initial, identify, canE
                 <QueryResultConnector result={state.result} partial={false} elapsed={null} />
               )}
             {canExport && state.exportReview && !state.busy && (
-              <BoundedExportConnector review={state.exportReview} />
+              <BoundedExportConnector review={state.exportReview} onActivity={context.activity} />
             )}
           </>
         )

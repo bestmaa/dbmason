@@ -1,5 +1,5 @@
 pub(super) mod load;
-use super::{App, Error, Operation, Request, Result, Value, dispatch, history, storage};
+use super::{App, Error, Operation, Request, Result, Value, activity, dispatch, storage};
 use tokio::time::{Duration, timeout};
 pub async fn execute(app: &App, token: &str, engine: &str, request: Request) -> Result<Value> {
     let store = app.store.as_ref().ok_or(Error::Denied)?;
@@ -8,7 +8,7 @@ pub async fn execute(app: &App, token: &str, engine: &str, request: Request) -> 
         return Err(Error::Invalid);
     }
     request.validate(engine)?;
-    let capture = history::capture(store, token, engine, &request).await;
+    let capture = activity::capture(store, token, engine, &request).await;
     let _permits = app.reads.enter().await?;
     let admin = load::open(store, token, &request, engine).await?;
     let work = dispatch::run(engine, &request, &admin);
@@ -22,6 +22,6 @@ pub async fn execute(app: &App, token: &str, engine: &str, request: Request) -> 
             result
         })
         .await;
-    history::record(store, token, capture, result.is_ok()).await;
+    activity::record(store, token, capture, result.is_ok()).await;
     result
 }

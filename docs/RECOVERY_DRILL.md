@@ -40,7 +40,8 @@ or keys into records, logs or issues.
 | --- | --- |
 | Published v0.2.1 | The installation recovery operator verifies the index and revision from the example, one initial migration, the password login and an unsupported factor state. Check the same login after both restores. |
 | Source build ce664e6 | The build owner supplies the actual image digest for revision `ce664e60308884a2c959c95ce42ac55e8e0f9088`. The recovery operator checks three migrations through `20260728_173241_add_external_connection_endpoint`, the external endpoint fields and factor status. Record `verified` for a tested enrolled user or `disabled` when no one is enrolled. Exercise the challenge on every restore for enrolled users. |
-| Native v1 candidate | Verify the exact native v1 schema and encryption key. Migrate a new offline copy to v2, then compare durable records and original setup provenance, verify that query tables start empty and require fresh authentication. Restore a separate v1 snapshot with the matching previous native image. The local migration tests exercise the copy and rollback data checks; an installation still needs the image-specific recovery rehearsal before rollout. |
+| Native v1 candidate | Verify the exact native v1 schema and encryption key. Migrate a new offline copy to v3, then compare durable records and original setup provenance, verify that query and workspace location tables start empty and require fresh authentication. Restore a separate v1 snapshot with the matching previous native image. |
+| Native v2 candidate | Verify the exact native v2 schema and encryption key, including encrypted query envelopes. Migrate a new offline copy to v3, then compare durable records, saved queries, history, query preferences and original setup provenance. Verify that workspace location tables start empty and require fresh authentication. Restore a separate v2 snapshot with the matching previous native image. |
 | Custom, unknown or changed | The release reviewer holds publication. Preserve the source, identify the exact image, code, migrations and key model, then add a separately reviewed fixture and recovery test. Do not relabel a build as a known baseline. |
 
 For each recognized source, the operator stops writers, takes an independent
@@ -73,10 +74,11 @@ checkout with loopback ports 39156 and 39157 free. The test builds the
 historical source using its own Dockerfile, pulls the published release
 by digest and exercises the verified candidate. The native amd64 job
 runs the same drill. Its summary records both recovery times for both
-legacy baselines. These rehearsals verify the v2 destination. The migration
-test suite independently exercises a populated native v1 snapshot, its v2
-copy, and its preserved rollback records. The synthetic recovery operator is
-the test runner. The
+legacy baselines. These rehearsals verify the v3 destination. The migration
+test suite independently exercises populated native v1 and v2 snapshots,
+their v3 copies, and their preserved rollback records. Installations still
+need image-specific native recovery rehearsals before rollout. The synthetic
+recovery operator is the test runner. The
 before-cutover trigger is a rejected encryption key. The after-cutover
 trigger is loss of service following successful login. The fixture setup
 creates restricted readers before capturing grants. No grant commands

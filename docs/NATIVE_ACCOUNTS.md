@@ -10,7 +10,7 @@ The test covers simultaneous setup, account creation, all four application
 roles, reauthentication, replay, lockout, revocation and browser navigation.
 The shipped application and deployment entrypoint are unchanged.
 
-For manual local verification, prepare an isolated [v2 candidate](CONTROL_STORE.md)
+For manual local verification, prepare an isolated [v3 candidate](CONTROL_STORE.md)
 and verify it before starting the binary. Use disposable accounts and catalogs.
 Set DBMASON_CONTROL_STORE to the existing candidate filename and supply the
 matching CONNECTION_ENCRYPTION_KEY privately. Omit DBMASON_LAUNCH_KEY.

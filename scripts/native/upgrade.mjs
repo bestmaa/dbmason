@@ -62,7 +62,7 @@ export async function upgrade(name, failed, password, fixtures) {
     }
     const before = readFileSync(source)
     const report = await migrate({ source, output })
-    assert.equal(report.version, 2)
+    assert.equal(report.version, 3)
     assert.equal(report.connections, 2)
     assert.ok(readFileSync(source).equals(before))
     const candidate = join(output, 'control.sqlite')

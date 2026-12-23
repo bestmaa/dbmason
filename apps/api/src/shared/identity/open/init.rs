@@ -21,5 +21,8 @@ pub fn initialize() -> Result<()> {
     result
 }
 
-pub const SCHEMA: &str =
-    concat!(include_str!("../../../../control/v1.sql"), "\n", include_str!("../../../../control/v2.sql"));
+pub const SCHEMA: &str = concat!(
+    include_str!("../../../../control/v1.sql"),
+    include_str!("../../../../control/v2.sql"),
+    include_str!("../../../../control/v3.sql"),
+);

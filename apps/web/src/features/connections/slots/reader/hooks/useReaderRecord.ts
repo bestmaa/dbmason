@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Source, Branch, Cursor, PageData, ReadResult } from '../reader.logic'
+import { environmentLabel } from '../reader.logic'
 
 export function useReaderRecord(
   source: Source,
@@ -64,6 +65,15 @@ function snapshot(
   }
   return {
     engine: source.engine,
+    context: [
+      source.name,
+      environmentLabel(source.environment),
+      database,
+      source.engine === 'postgresql' ? (cursor.link?.schema ?? schema) : '',
+      cursor.link?.table ?? table,
+    ]
+      .filter(Boolean)
+      .join(' / '),
     table: cursor.link?.table ?? table,
     request,
     fields,

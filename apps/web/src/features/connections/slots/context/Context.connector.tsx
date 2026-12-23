@@ -6,6 +6,7 @@ type Props = Access & {
   row: Saved
   view: View
   reader: string
+  path: string[]
   busy: boolean
   select: (id: string, page?: Page) => void
 }
@@ -24,10 +25,22 @@ export function ContextConnector(props: Props) {
     : management
       ? 'Saved login · ' + management + ' / ' + row.target?.database
       : 'Saved login · Details restricted'
+  const path = reading ? props.path : row.target?.database ? [row.target.database] : []
   return (
     <ContextUI
       engine={engineLabel(row)}
       account={account}
+      pathSlot={
+        <nav aria-label="Workspace location" className="workspace-breadcrumb">
+          <ol>
+            {[row.name, label(row.environment), ...path].map((name, index) => (
+              <li key={index}>
+                <bdi>{name}</bdi>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      }
       environmentSlot={
         <span className={critical ? 'environment critical' : 'environment'}>
           <span aria-hidden="true">{critical ? '⚠' : '◇'}</span> {label(row.environment)}
