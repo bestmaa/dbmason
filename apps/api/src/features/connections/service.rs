@@ -7,6 +7,7 @@ pub(super) use privileges::inspection;
 
 pub(super) async fn dispatch(store: &Arc<Store>, token: &str, command: Command) -> Result<Value> {
     match command {
+        Command::MysqlGrants(r) => super::grants::mysql_batch::run(store, token, *r).await,
         Command::PostgresGrants(r) => super::grants::batch::run(store, token, *r).await,
         Command::GrantPlan(r) => super::grants::run(store, token, *r).await,
         Command::Lifecycle(req) => super::lifecycle::execute(store, token, *req).await,

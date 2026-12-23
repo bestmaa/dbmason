@@ -1,39 +1,22 @@
 import { ScopedUI } from './Scoped.ui'
-import type { Scope, Delta } from '../../permissions.logic'
+import type { Delta } from '../../permissions.logic'
 import type { useScoped } from '../../hooks/usePermissions'
 type State = ReturnType<typeof useScoped>
-const labels: Record<Scope, string> = {
-  database: 'Database',
-  schema: 'Schema',
-  table: 'Table',
-  sequence: 'Sequence',
-  futureTables: 'Future tables',
-  futureSequences: 'Future sequences',
-}
-const scopes = Object.keys(labels) as Scope[]
-const titles = {
-  noop: 'No changes needed',
-  preview: 'Review changes',
-  verified: 'Permissions verified',
-  partial: 'Some steps remain outstanding',
-  uncertain: 'Check live permissions before retrying',
-}
-function Field({
-  label,
-  value,
-  update,
-}: {
+interface FieldProps {
   label: string
+  limit?: number
+  host?: boolean
   value: string
   update: (s: string) => void
-}) {
+}
+function Field({ label, value, update, host, limit = 63 }: FieldProps) {
   return (
     <label>
       {label}
       <input
         required
-        maxLength={63}
-        pattern="[A-Za-z0-9_]+"
+        maxLength={limit}
+        pattern={host ? '%|[a-z0-9.:\\-]+' : '[A-Za-z0-9_]+'}
         value={value}
         onChange={(e) => update(e.target.value)}
       />
@@ -43,7 +26,8 @@ function Field({
 function Step({ i, s, state }: { i: number; s: Delta; state: State }) {
   const { steps } = state.batch
   const change = (patch: Partial<Delta>) => state.change(i, patch)
-  const options = state.choices[s.scope]
+  const { scopes, labels, mysql } = state
+  const options = state.options(s.scope)
   return (
     <fieldset>
       <legend>Step {i + 1}</legend>
@@ -61,11 +45,24 @@ function Step({ i, s, state }: { i: number; s: Delta; state: State }) {
             ))}
           </select>
         </label>
-        {s.scope !== 'database' && (
+        {!mysql && s.scope !== 'database' && (
           <Field label="Target schema" value={s.schema} update={(schema) => change({ schema })} />
         )}
-        {['table', 'sequence'].includes(s.scope) && (
-          <Field label="Object name" value={s.object} update={(object) => change({ object })} />
+        {['table', 'sequence', 'column', 'procedure', 'function'].includes(s.scope) && (
+          <Field
+            limit={mysql ? 64 : 63}
+            label={s.scope === 'column' ? 'Table name' : 'Object name'}
+            value={s.object}
+            update={(object) => change({ object })}
+          />
+        )}
+        {s.scope === 'column' && (
+          <Field
+            limit={64}
+            label="Column name"
+            value={s.column}
+            update={(column) => change({ column })}
+          />
         )}
         {s.scope.startsWith('future') && (
           <Field
@@ -107,13 +104,21 @@ function Step({ i, s, state }: { i: number; s: Delta; state: State }) {
   )
 }
 function Report({ state }: { state: State }) {
-  const { result, batch, allow } = state
+  const { result, batch, allow, labels, mysql } = state
   if (!result) return null
   return (
-    <section className="action-result" aria-label="PostgreSQL grant results">
-      <h3 role="status">{titles[result.status]}</h3>
+    <section
+      className="action-result"
+      aria-label={mysql ? 'MySQL grant results' : 'PostgreSQL grant results'}
+    >
+      <h3 role="status">{state.title}</h3>
       <p>
-        Role <bdi>{batch.user}</bdi> · Database <bdi>{batch.database}</bdi>
+        {mysql ? 'Account' : 'Role'}{' '}
+        <bdi>
+          {batch.user}
+          {mysql && '@' + batch.host}
+        </bdi>{' '}
+        · Database <bdi>{batch.database}</bdi>
       </p>
       <ul>
         {result.rows.map((r, i) => {
@@ -123,7 +128,7 @@ function Report({ state }: { state: State }) {
             <li key={i}>
               <span>
                 {i + 1}. {s.operation.toUpperCase()} {s.right} · {labels[s.scope]}{' '}
-                <bdi>{[s.schema, s.object].filter(Boolean).join('.')}</bdi>
+                <bdi>{[s.schema, s.object, s.column].filter(Boolean).join('.')}</bdi>
                 {s.creator && (
                   <>
                     {' '}
@@ -136,7 +141,8 @@ function Report({ state }: { state: State }) {
                     : r.direct
                       ? 'Direct right present'
                       : 'Direct right absent'}
-                  {r.public && ' · Also available to PUBLIC'}
+                  {'public' in r && r.public && ' · Also available to PUBLIC'}
+                  {'broader' in r && r.broader && ' · Also granted at a wider scope'}
                 </small>
               </span>
               <strong>{r.outcome}</strong>
@@ -144,6 +150,9 @@ function Report({ state }: { state: State }) {
           )
         })}
       </ul>
+      {mysql && result.status === 'partial' && (
+        <p>Changes stopped. Preview again to review the remaining steps.</p>
+      )}
       {result.proof && (
         <>
           <p>Confirm once within two minutes. Other direct rights stay unchanged.</p>
@@ -170,11 +179,12 @@ function Report({ state }: { state: State }) {
   )
 }
 export function ScopedConnector({ state }: { state: State }) {
-  const { batch, edit, busy, single } = state
+  const { batch, edit, busy, single, mysql } = state
   return (
     <details className="action-check scoped-grants">
-      <summary>Change PostgreSQL permissions</summary>
+      <summary>Change {mysql ? 'MySQL' : 'PostgreSQL'} permissions</summary>
       <ScopedUI
+        mysql={mysql}
         error={state.error}
         resultSlot={<Report state={state} />}
         formSlot={
@@ -188,13 +198,33 @@ export function ScopedConnector({ state }: { state: State }) {
           >
             <fieldset disabled={busy}>
               <div className="read-pair">
-                <Field label="Target role" value={batch.user} update={(user) => edit({ user })} />
                 <Field
+                  limit={mysql ? 32 : 63}
+                  label={mysql ? 'Account user' : 'Target role'}
+                  value={batch.user}
+                  update={(user) => edit({ user })}
+                />
+                <Field
+                  limit={mysql ? 64 : 63}
                   label="Target database"
                   value={batch.database}
                   update={(database) => edit({ database })}
                 />
               </div>
+              {mysql && (
+                <Field
+                  host
+                  limit={255}
+                  label="Account host"
+                  value={batch.host}
+                  update={(host) => edit({ host })}
+                />
+              )}
+              {mysql && batch.host === '%' && (
+                <p className="host-warning">
+                  The % account may match remote clients. Verify the host before applying.
+                </p>
+              )}
               {batch.steps.map((s, i) => (
                 <Step key={i} i={i} s={s} state={state} />
               ))}

@@ -169,9 +169,7 @@ export function PermissionsConnector(props: Access & { row: Saved; roles: string
         allowed.manage ? (
           <>
             <GrantConnector state={grants} />
-            {props.row.engine === 'postgresql' && (
-              <Scoped key={props.row.id + props.row.revision} row={props.row} />
-            )}
+            <Scoped key={props.row.id + props.row.revision} row={props.row} />
           </>
         ) : null
       }

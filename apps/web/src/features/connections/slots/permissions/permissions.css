@@ -153,6 +153,7 @@
 .scoped-grants li span {
   min-width: 0;
 }
+.scoped-grants .read-pair + label,
 .scoped-grants .read-pair + .read-pair {
   margin-top: 12px;
 }

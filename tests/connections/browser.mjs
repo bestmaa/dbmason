@@ -1,3 +1,4 @@
+import { mysqlGrantScreen } from '../mysql/scopedScreen.mjs'
 import { scopedScreen } from '../postgres/scopedScreen.mjs'
 import { grantScreen } from './grantScreen.mjs'
 import { matrixScreen } from './matrixScreen.mjs'
@@ -46,7 +47,7 @@ async function signedIn(browser, index) {
   return { page, field, button, choose, finish }
 }
 
-export async function screens(browser, fixtures) {
+export async function screens(browser, fixtures, db, file) {
   const { page, field, button, choose, finish } = await signedIn(browser, 1)
   await workspaceShell({ page, field, button, choose }, fixtures)
   await permissionsScreen(
@@ -56,6 +57,7 @@ export async function screens(browser, fixtures) {
   await mysqlPermissionsScreen({ page, field, button, choose })
   await grantScreen({ page, field, button, choose }, fixtures)
   await scopedScreen({ page, button, choose }, fixtures)
+  await mysqlGrantScreen({ page, choose }, db, file)
   const restricted = 'a&bc:' + randomBytes(18).toString('hex')
   protect(restricted)
   const sent = []
@@ -147,6 +149,10 @@ export async function screens(browser, fixtures) {
     if (id === 3) await readScreen(role, fixtures)
     if (id === 3) await actionScreen(role, fixtures)
     await matrixScreen(role, fixtures, id === 4)
+    await role.choose('mysql')
+    await role.page.getByRole('tab', { name: 'Permissions', exact: true }).click()
+    assert.equal(await role.page.getByText('Change MySQL permissions', { exact: true }).count(), 0)
+    await role.page.getByRole('tab', { name: 'Overview', exact: true }).click()
     await role.choose('postgresql')
     assert.equal(await role.page.getByRole('tab', { name: 'Structure' }).count(), id === 3 ? 1 : 0)
     assert.equal(

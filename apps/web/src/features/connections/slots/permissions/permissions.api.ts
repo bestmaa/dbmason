@@ -114,3 +114,69 @@ export async function scopedGrants(
     throw new Error('Invalid report')
   return reply
 }
+
+const mysqlInput = z.strictObject({
+  user: z.string(),
+  host: z.string(),
+  database: z.string(),
+  steps: z
+    .array(
+      z.strictObject({
+        scope: z.enum(['database', 'table', 'column', 'procedure', 'function']),
+        object: z.string(),
+        column: z.string(),
+        operation: z.enum(['grant', 'revoke']),
+        right: z.enum(['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'EXECUTE']),
+      }),
+    )
+    .min(1)
+    .max(12),
+})
+const mysqlResult = z.strictObject({
+  status: z.enum(['preview', 'noop', 'verified', 'partial', 'uncertain']),
+  proof: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .nullable(),
+  rows: z
+    .array(
+      z.strictObject({
+        direct: z.boolean().nullable(),
+        broader: z.boolean().nullable(),
+        outcome: z.enum(['pending', 'applied', 'unchanged', 'remaining', 'unknown']),
+      }),
+    )
+    .min(1)
+    .max(12),
+})
+export type MysqlBatch = z.infer<typeof mysqlInput>
+export async function mysqlGrants(
+  row: Saved,
+  input: unknown,
+  confirm: string | null,
+  signal: AbortSignal,
+) {
+  const target = mysqlInput.parse(input)
+  const connection = { id: row.id, revision: row.revision }
+  const reply = mysqlResult.parse(
+    await call({ action: 'mysqlGrants', connection, ...target, confirm }, signal),
+  )
+  if (
+    reply.rows.length !== target.steps.length ||
+    (reply.status === 'preview') !== (reply.proof !== null) ||
+    (confirm === null) !== ['preview', 'noop'].includes(reply.status) ||
+    reply.rows.some((r, i) => {
+      const wanted = target.steps[i]?.operation === 'grant'
+      if (r.outcome === 'unknown') return reply.status !== 'uncertain'
+      if (r.direct === null || r.broader === null) return true
+      if (r.outcome === 'pending') return reply.status !== 'preview' || r.direct === wanted
+      if (r.outcome === 'remaining')
+        return confirm === null || reply.status === 'verified' || r.direct === wanted
+      return r.direct !== wanted || (r.outcome === 'applied' && confirm === null)
+    }) ||
+    (reply.status === 'uncertain') !== reply.rows.some((r) => r.outcome === 'unknown') ||
+    (reply.status === 'partial' && !reply.rows.some((r) => r.outcome === 'remaining'))
+  )
+    throw new Error('Invalid grant result')
+  return { ...reply, create: false }
+}

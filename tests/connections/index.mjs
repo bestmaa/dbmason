@@ -1,3 +1,4 @@
+import { mysqlScoped } from '../mysql/scoped.mjs'
 import { scoped } from '../postgres/scoped.mjs'
 import { grantPlans } from './grantPlan.mjs'
 import { mysqlPrivileges } from '../mysql/privileges.mjs'
@@ -221,6 +222,7 @@ export async function verifyConnections(browser, binary, targets, fixtures) {
         const verifyExpiry = await grantPlans(request, db, file, fixture, saved.at(-1), sessions)
         if (fixture.engine === 'postgresql')
           await scoped(request, db, fixture, saved.at(-1), sessions)
+        else await mysqlScoped(request, db, file, fixture, saved.at(-1), sessions)
         if (verifyExpiry) expired.push(verifyExpiry)
         verifyReaders.push(
           await workspace({ fixture, record: saved.at(-1), sessions, db, pid, request }),
@@ -236,7 +238,7 @@ export async function verifyConnections(browser, binary, targets, fixtures) {
       )
       for (const record of saved) await request(owner, operation('check', record))
       for (const check of expired) await check()
-      await screens(browser, fixtures)
+      await screens(browser, fixtures, db, file)
       for (const verify of verifyReaders) await verify()
       console.log('Redacted previews and one-time URLs passed in Chromium.')
       for (const fixture of fixtures) {
