@@ -1,3 +1,4 @@
+import { inspectScreen } from '../workspace/inspectScreen.mjs'
 import { doctorScreen } from './doctorScreen.mjs'
 import { profileScreen } from './profileScreen.mjs'
 import { schemaScreen } from '../postgres/schemaScreen.mjs'
@@ -158,6 +159,7 @@ export async function screens(browser, fixtures, db, file) {
       await readScreen(role, fixtures)
       await pageScreen(role, fixtures)
       await searchScreen(role, fixtures)
+      await inspectScreen(role, fixtures)
     }
     if (id === 3) await actionScreen(role, fixtures)
     await matrixScreen(role, fixtures, id === 4)

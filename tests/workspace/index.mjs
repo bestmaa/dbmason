@@ -1,3 +1,4 @@
+import { inspector } from './inspect.mjs'
 import { search } from './search.mjs'
 import { pages } from './pages.mjs'
 import { visibility } from './visibility.mjs'
@@ -28,6 +29,7 @@ export async function workspace({ fixture, record, sessions, db, pid, request })
   await visibility(fixture, sql, other, read, second)
   await pages(fixture, sql, read)
   await search(fixture, sql, read)
+  await inspector(fixture, sql, read)
   await client(fixture, record, viewer)(catalog, 403)
   await read(catalog, 403, { user: fixture.username, password: fixture.secret })
   await read(catalog, 502, { password: randomBytes(20).toString('hex') })
@@ -53,7 +55,7 @@ export async function workspace({ fixture, record, sessions, db, pid, request })
   )
   const links = await read({ ...inspect, kind: 'relationships' })
   assert.deepEqual(links.rows, [['id', sql.schema, 'visible_parent', 'id']])
-  for (const kind of ['structure', 'relationships']) {
+  for (const kind of ['structure', 'relationships', 'inspect']) {
     await read({ ...inspect, kind, table: 'hidden_parent' }, 403)
     await client(fixture, record, viewer)({ ...inspect, kind }, 403)
     await read({ ...inspect, kind, schema: pg ? 'pg_catalog' : 'mysql' }, 403)

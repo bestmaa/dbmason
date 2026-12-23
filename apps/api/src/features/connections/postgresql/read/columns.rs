@@ -16,12 +16,15 @@ pub async fn visible(db: &mut Db, p: &Plan) -> Result<Vec<Column>> {
     Ok(rows)
 }
 
-pub async fn resolve(db: &mut Db, p: &Plan, table: &str) -> Result<Output> {
+pub async fn locked(db: &mut Db, p: &Plan, table: &str) -> Result<Vec<Column>> {
     // A column grant permits a zero-row read. Hold its relation lock through the final projection.
     visible(db, p).await?;
     let lock = format!("SELECT 1 FROM ONLY {table} LIMIT 0");
     sqlx::query(AssertSqlSafe(lock)).execute(&mut *db).await.map_err(super::failure::map)?;
-    let columns = visible(db, p).await?;
+    visible(db, p).await
+}
+pub async fn resolve(db: &mut Db, p: &Plan, table: &str) -> Result<Output> {
+    let columns = locked(db, p, table).await?;
     let keys = super::key::primary(db, p).await?;
     let search = super::browse::Search::resolve(p, &columns, &keys)?;
     let names = columns.into_iter().map(|row| row.0).collect();

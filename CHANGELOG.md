@@ -7,6 +7,8 @@ All notable changes to DBMason are recorded here. The project follows
 
 ### Changed
 
+- Inspect approved columns, indexes and foreign keys. Follow complete
+  column mappings to referenced rows in the [workspace](docs/RESTRICTED_READS.md#structure-and-relationships).
 - Filter and sort approved fields on the database server. The grid uses
   UTC dates, appends visible primary key columns to break ties and warns
   when order can change. See [filter and sort](docs/RESTRICTED_READS.md#filter-and-sort).

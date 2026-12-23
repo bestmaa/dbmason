@@ -156,6 +156,31 @@ values may change order. Concurrent changes can affect either paging method.
 Cursor values are returned to this browser and sent with the next read.
 Switching identities, servers or relations discards them.
 
+### Structure and relationships
+
+Open **Structure** for native column types, position, nullability, default
+status and ordered keys. Included columns are separate from key columns.
+Only the presence or category of a default is shown. A nullable MySQL column
+may have no explicit default or a default of NULL. Approved views show
+their security mode. Definitions, expressions and literal defaults stay hidden.
+
+**Relationships** groups each outgoing foreign key by constraint. Review
+each source and target pair, enter the temporary password and choose
+**Show referenced rows**. The reader returns a target row once when any
+visible source row matches every pair. A NULL in a key does not match.
+Results are ordered by the referenced key and show up to 50 rows per page
+and the first 32 approved columns. Data may change between reads.
+Enter the password again to change pages or return to the inspection.
+
+The workspace contract adds `inspect` and `related`. The latter takes the
+source schema, table, relationship ID and offset. Each read resolves the
+mapping again and checks both sides. The ID grants no access. The inspector
+limits columns, index parts and foreign key pairs to 200 each and considers
+up to 32 complete relationships. Unsupported, incomplete and clipped groups
+are omitted with a notice. An empty list describes only the visible catalog.
+For example, expression indexes, prefix indexes and partial indexes are
+unavailable. A hidden column can make the entire relationship unavailable.
+
 ### Table metadata and SQL
 
 The [workspace](WORKSPACE_SHELL.md) also accepts structure and relationships
