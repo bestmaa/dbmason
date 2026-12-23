@@ -1,3 +1,4 @@
+use crate::shared::reader::{pg_check as check, pg_configure as configure};
 mod query;
 use crate::shared::Target;
 use sqlx::{
@@ -16,8 +17,8 @@ async fn fetch(target: &Target) -> sqlx::Result<Vec<rows::Row>> {
         .ssl_mode(PgSslMode::Disable);
     let mut conn = PgConnection::connect_with(&options).await?;
     let mut tx = conn.begin().await?;
-    sqlx::query("SET TRANSACTION READ ONLY").execute(&mut *tx).await?;
-    sqlx::query("SET LOCAL statement_timeout = '3s'").execute(&mut *tx).await?;
+    configure(&mut tx).await?;
+    check(&mut tx, &target.user, &target.database, true).await?;
     let result = sqlx::query_as(query::TABLES).fetch_all(&mut *tx).await?;
     tx.rollback().await?;
     Ok(result)

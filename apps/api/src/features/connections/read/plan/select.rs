@@ -1,0 +1,19 @@
+use super::{Error, Plan, Result};
+impl Plan {
+    pub fn columns(&self, available: Vec<String>) -> Result<Vec<String>> {
+        if available.is_empty() {
+            return Err(Error::Forbidden);
+        }
+        let selected = if self.columns.is_empty() { &available } else { &self.columns };
+        if selected.len() > 32 {
+            return Err(Error::Invalid);
+        }
+        if selected.iter().any(|c| !available.contains(c))
+            || self.order.as_ref().is_some_and(|(name, _)| !available.contains(name))
+            || self.filter.as_ref().is_some_and(|(name, _)| !available.contains(name))
+        {
+            return Err(Error::Forbidden);
+        }
+        Ok(selected.clone())
+    }
+}

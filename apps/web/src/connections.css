@@ -130,3 +130,45 @@
   padding-inline: 0;
   background: transparent;
 }
+.reader fieldset,
+.read-pair {
+  display: grid;
+  gap: 12px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.read-pair {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+}
+.reader textarea {
+  background: #101419;
+  color: #e4f4f2;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  resize: vertical;
+  font: 14px/1.6 monospace;
+}
+.read-grid {
+  overflow: auto;
+  max-height: 360px;
+  margin-bottom: 18px;
+}
+.read-grid table {
+  table-layout: auto;
+}
+.read-grid td {
+  max-width: 32ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.read-grid th {
+  position: sticky;
+  top: 0;
+  background: #101419;
+}
+.reader > button {
+  margin-top: 14px;
+}

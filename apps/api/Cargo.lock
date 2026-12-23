@@ -308,6 +308,7 @@ dependencies = [
  "argon2",
  "axum",
  "base64",
+ "futures-util",
  "getrandom",
  "hex",
  "hkdf",

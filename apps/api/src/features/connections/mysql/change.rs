@@ -1,5 +1,5 @@
 mod accounts;
-mod check;
+pub(super) mod check;
 mod database;
 mod dependencies;
 mod mutate;

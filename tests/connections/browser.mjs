@@ -1,3 +1,4 @@
+import { readScreen } from '../workspace/browser.mjs'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { credentials } from '../identity/client.mjs'
@@ -126,8 +127,10 @@ export async function screens(browser, fixtures) {
   await finish()
   for (const id of [3, 4]) {
     const role = await signedIn(browser, id)
+    if (id === 3) await readScreen(role, fixtures)
     await role.choose('postgresql')
     assert.equal(await role.button('Databases and logins').count(), 0)
+    assert.equal(await role.button('Read data').count(), id === 3 ? 1 : 0)
     assert.equal(await role.button('Edit connection').count(), 0)
     assert.equal(await role.button('Connection URLs').count(), 0)
     assert.equal(await role.button('Remove locally').count(), 0)

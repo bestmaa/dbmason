@@ -1,3 +1,4 @@
+import { ReaderConnector } from './slots/reader/Reader.connector'
 import { LifecycleConnector } from './slots/lifecycle/Lifecycle.connector'
 import { EditorConnector } from './slots/editor/Editor.connector'
 import { ConnectionsUI } from './Connections.ui'
@@ -78,6 +79,8 @@ function Content({
   canCreate: boolean
 }) {
   const { row, view, draft, busy, show } = state
+  if (view === 'read' && canCreate && row)
+    return <ReaderConnector source={row} onBack={() => show(row)} />
   if (view === 'manage' && manage && row?.target)
     return (
       <LifecycleConnector row={row} busy={busy} setBusy={state.setBusy} onClose={() => show(row)} />
@@ -157,6 +160,11 @@ function Content({
         </p>
       )}
       <div className="server-actions">
+        {canCreate && (
+          <button disabled={busy} onClick={() => show(row, 'read')}>
+            Read data
+          </button>
+        )}
         {canCreate && (
           <button disabled={busy} onClick={state.verify}>
             Check login

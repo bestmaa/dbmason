@@ -1,0 +1,154 @@
+import { ReaderUI } from './Reader.ui'
+import { useReader } from './useReader'
+import type { Source, Mode, ReadResult } from './useReader'
+type Props = { source: Source; onBack: () => void }
+type State = ReturnType<typeof useReader>
+function Result({ data }: { data: ReadResult }) {
+  return (
+    <>
+      <p role="status">
+        {data.rows.length} rows{data.truncated ? ' · Result truncated' : ''}
+      </p>
+      <div className="read-grid">
+        <table>
+          <thead>
+            <tr>
+              {data.columns.map((name, i) => (
+                <th key={i}>{name}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {data.rows.map((row, i) => (
+              <tr key={i}>
+                {row.map((value, j) => (
+                  <td key={j}>{value ?? <em>NULL</em>}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  )
+}
+function Fields({ state, mysql }: { state: State; mysql: boolean }) {
+  return (
+    <>
+      <div className="read-pair">
+        <label>
+          Database
+          <input name="database" required autoComplete="off" />
+        </label>
+        <label>
+          Database login
+          <input name="user" required autoComplete="off" />
+        </label>
+        {mysql && (
+          <label>
+            Account host
+            <input required name="host" placeholder="localhost" />
+          </label>
+        )}
+      </div>
+      <label>
+        Read mode
+        <select
+          name="mode"
+          value={state.mode}
+          onChange={(event) => state.setMode(event.target.value as Mode)}
+        >
+          <option value="catalog">Visible tables</option>
+          <option value="rows">Browse rows</option>
+          <option value="query">SQL query</option>
+        </select>
+      </label>
+      {state.mode === 'rows' && (
+        <div className="read-pair">
+          {!mysql && (
+            <label>
+              Schema
+              <input name="schema" required defaultValue="public" />
+            </label>
+          )}
+          <label>
+            Table
+            <input name="table" required />
+          </label>
+          <label>
+            Row limit
+            <input name="limit" type="number" min="1" max="200" defaultValue="50" required />
+          </label>
+          <label>
+            Offset
+            <input name="offset" type="number" min="0" max="100000" defaultValue="0" required />
+          </label>
+        </div>
+      )}
+      {state.mode === 'query' && (
+        <>
+          <label>
+            SQL
+            <textarea
+              name="sql"
+              rows={4}
+              placeholder="SELECT id FROM orders ORDER BY id LIMIT 20"
+              maxLength={32768}
+              spellCheck={false}
+              required
+            />
+          </label>
+          <small>
+            One SELECT on a base table. Optional integer equality filter, ORDER BY, LIMIT and
+            OFFSET.
+          </small>
+        </>
+      )}
+      <label>
+        Temporary password
+        <input type="password" name="password" required autoComplete="off" />
+      </label>
+    </>
+  )
+}
+export function ReaderConnector({ source, onBack }: Props) {
+  const state = useReader(source)
+  const mysql = source.engine === 'mysql'
+  return (
+    <ReaderUI
+      engine={mysql ? 'MySQL' : 'PostgreSQL'}
+      onBack={onBack}
+      message={state.message}
+      formSlot={
+        <form
+          method="post"
+          onChange={(event) => {
+            const input = event.target
+            if (
+              input instanceof HTMLInputElement ||
+              input instanceof HTMLTextAreaElement ||
+              input instanceof HTMLSelectElement
+            )
+              state.reset(event.currentTarget, input.name)
+          }}
+          onSubmit={(event) => {
+            event.preventDefault()
+            void state.submit(event.currentTarget)
+          }}
+        >
+          <fieldset disabled={state.busy}>
+            <Fields state={state} mysql={mysql} />
+          </fieldset>
+          {state.busy ? (
+            <button type="button" onClick={state.clear}>
+              Cancel read
+            </button>
+          ) : (
+            <button type="submit">Run read</button>
+          )}
+        </form>
+      }
+      resultSlot={state.result ? <Result data={state.result} /> : null}
+    />
+  )
+}

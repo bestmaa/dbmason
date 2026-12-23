@@ -19,7 +19,7 @@ node scripts/test-wsl.mjs HEAD
 ```
 
 The runner checks out committed files only. Run serially. Reserve 55432 and
-53306 for loopback PostgreSQL and MySQL, and 39112 and 39116 for the two
+53306 for loopback PostgreSQL and MySQL, and 29112 and 29116 for the two
 browser applications. Unset MYSQL_TEST_* and POSTGRES_TEST_* in the shell.
 If a port, project, network or volume is already in use, leave it intact
 and select a clean WSL environment. A dedicated local Docker socket can be

@@ -5,6 +5,7 @@ pub fn code(status: u16) -> &'static str {
         403 => "FORBIDDEN",
         404 => "UNSUPPORTED_ENGINE",
         405 => "UNSUPPORTED_OPERATION",
+        409 => "STALE_CONNECTION",
         413 => "REQUEST_TOO_LARGE",
         422 => "UNSUPPORTED_OPERATION",
         429 => "BUSY",

@@ -17,6 +17,8 @@ impl App {
             store,
             postgres: Arc::new(Target::load("PG")?),
             mysql: Arc::new(Target::load("MYSQL")?),
+            inventory: Arc::new(tokio::sync::Semaphore::new(2)),
+            reads: Arc::new(super::budget::Budget::new()),
             slots: Arc::new(tokio::sync::Semaphore::new(2)),
         })
     }

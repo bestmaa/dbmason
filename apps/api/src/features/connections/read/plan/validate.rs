@@ -1,0 +1,17 @@
+use super::{Operation, Plan, Request, Result};
+impl Plan {
+    pub fn from_request(r: &Request, pg: bool) -> Result<Option<Self>> {
+        let plan = match &r.operation {
+            Operation::Catalog {} => return Ok(None),
+            Operation::Rows { schema, table, limit, offset } => {
+                let mut plan = Self::new(schema.clone(), table.clone());
+                plan.limit = *limit;
+                plan.offset = *offset;
+                plan
+            }
+            Operation::Query { sql } => Self::parse(sql, if pg { "public" } else { &r.database })?,
+        };
+        super::scope::check(&plan, pg, &r.database)?;
+        Ok(Some(plan))
+    }
+}

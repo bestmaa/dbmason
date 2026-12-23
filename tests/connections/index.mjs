@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process'
+import { workspace } from '../workspace/index.mjs'
 import { lifecycle } from './lifecycle.mjs'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
@@ -172,7 +174,7 @@ export async function verifyConnections(browser, binary, targets, fixtures) {
     binary,
     targets,
     false,
-    async (db, file) => {
+    async (db, file, pid) => {
       const sessions = await Promise.all([1, 2, 3, 4].map((i) => send(credentials(i))))
       const owner = sessions[0]
       await request('', { action: 'list' }, 401)
@@ -181,15 +183,25 @@ export async function verifyConnections(browser, binary, targets, fixtures) {
       await request(owner, operation('check', original))
       const sealed = encrypted(db, fingerprint)
       const saved = []
+      const verifyReaders = []
       for (const fixture of fixtures) {
         saved.push(await exercise(db, file, fixture, sessions))
         await lifecycle(request, db, file, fixture, saved.at(-1), sessions)
+        verifyReaders.push(
+          await workspace({ fixture, record: saved.at(-1), sessions, db, pid, request }),
+        )
         console.log(
           fixture.engine + ' verified TLS, rollback, concurrent edits and role boundaries passed.',
         )
       }
+      execFileSync(
+        'cargo',
+        ['+1.97.1', 'test', '--locked', 'workspace_protocol', '--', '--ignored'],
+        { cwd: 'apps/api', env: { ...process.env, ...targets }, stdio: 'inherit' },
+      )
       for (const record of saved) await request(owner, operation('check', record))
       await screens(browser, fixtures)
+      for (const verify of verifyReaders) await verify()
       console.log('Redacted previews and one-time URLs passed in Chromium.')
       for (const fixture of fixtures) {
         const { connections } = await request(owner, { action: 'list' })

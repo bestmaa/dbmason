@@ -24,6 +24,8 @@ const env = {
   DATABASE_HOST_ALLOWLIST: '127.0.0.1,localhost',
   DATABASE_URL: 'file:./data/check.db',
   NEXT_TELEMETRY_DISABLED: '1',
+  DB_CONTROL_E2E_PORT: '29112',
+  DBMASON_MYSQL_E2E_PORT: '29116',
 }
 const read = (tool, ...args) =>
   execFileSync(tool, args, { cwd: root, env, encoding: 'utf8' }).trim()
@@ -36,7 +38,11 @@ async function preflight() {
   const endpoint =
     env.DOCKER_HOST || docker('context', 'inspect', '--format', '{{.Endpoints.docker.Host}}')
   if (!endpoint.startsWith('unix:///')) throw new Error('A local Docker socket is required.')
-  for (const port of [...engines.map((item) => item.port), 39112, 39116]) {
+  for (const port of [
+    ...engines.map((item) => item.port),
+    Number(env.DB_CONTROL_E2E_PORT),
+    Number(env.DBMASON_MYSQL_E2E_PORT),
+  ]) {
     await new Promise((resolve, reject) => {
       const server = createServer()
       server.once('error', reject)

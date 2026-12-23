@@ -1,4 +1,5 @@
 mod change;
+pub(super) mod read;
 pub use change::apply;
 mod options;
 mod principals;
