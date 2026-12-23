@@ -5,6 +5,9 @@ requires an approved manual run. Existing stable tags and installed volumes
 remain unchanged.
 Public rollout and recovery approval are tracked separately in #73.
 
+The runtime asset allowlist includes the hashed main web bundle and the
+separately loaded SQL editor's JavaScript and stylesheet.
+
 ## Verification
 
 On a clean Linux checkout use Node 24.18.0, pnpm 11.10.0, Python 3.11+,
