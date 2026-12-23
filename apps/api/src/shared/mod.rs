@@ -1,6 +1,7 @@
 mod budget;
 mod config;
 pub mod identity;
+pub mod jobs;
 mod load;
 pub mod reader;
 mod session;
@@ -15,6 +16,7 @@ pub struct App {
     pub pilot: Option<Arc<(Target, Target)>>,
     pub inventory: Arc<tokio::sync::Semaphore>,
     pub reads: Arc<budget::Budget>,
+    pub jobs: Arc<jobs::Jobs>,
     pub probes: Arc<tokio::sync::Semaphore>,
     pub slots: Arc<tokio::sync::Semaphore>,
 }

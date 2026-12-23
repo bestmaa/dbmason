@@ -243,6 +243,11 @@ A star requires at most 32 supported columns. Choose named columns for wider
 tables. The reader returns text or null. A missing or truncated row is
 insufficient evidence of absence.
 
+The SQL query form streams rows as they arrive. During a read, choose
+**Cancel read** to stop the job, including while it is waiting for a slot.
+Rows received before a cancellation or failure are cleared. A completed
+result can still be marked truncated when it reaches the usual limits.
+
 ## Session boundaries
 
 The saved login performs fixed preflight checks and disconnects. The requested
@@ -260,6 +265,22 @@ two active operations and eight waiters for up to three seconds. Inventory
 and management each have separate capacity. Statements are bounded at five
 seconds and lock waits at one second. A seven-second operation deadline covers
 resolution, preflight, login, reads and rollback after queue admission.
+
+For streamed queries, a second transient connection using the same restricted
+login verifies the dedicated read session. PostgreSQL checks the backend's
+random application name and identity before terminating the session. MySQL
+checks a private named lock and the connection ID before terminating it.
+Both connections are discarded on completion or cancellation. No public
+request accepts an engine session ID or sends arbitrary cancellation SQL.
+The random markers bind cancellation to a live connection held by the job.
+Native termination uses the engine's session ID, so an external privileged
+termination and rapid ID reuse between proof and signal remain an engine-level
+race. A same-account control connection limits that authority.
+The seven-second deadline signals cancellation, followed by up to 900 ms of
+remote cleanup. If termination cannot be confirmed, the read reports a remote
+failure and closes the socket; server limits remain in effect. The same
+cleanup starts if the browser disconnects. At most two streamed queries may
+be active, with up to two transient connections per active query.
 
 SQL requests, result rows and passwords are excluded from audit records.
 An interrupted request may leave a requested event without a terminal event.

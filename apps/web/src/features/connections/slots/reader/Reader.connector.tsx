@@ -15,13 +15,14 @@ type Props = {
   onBack: () => void
 }
 type State = ReturnType<typeof useReader>
-function Result({ data }: { data: ReadResult }) {
+function Result({ data, partial }: { data: ReadResult; partial: boolean }) {
   return (
     <>
       <p role="status">
-        {data.rows.length} rows{data.truncated ? ' · Result truncated' : ''}
+        {data.rows.length} rows{partial ? ' received · Query running; partial result' : ''}
+        {data.truncated ? ' · Result truncated' : ''}
       </p>
-      <div className="read-grid">
+      <div className="read-grid" aria-busy={partial}>
         <table>
           <thead>
             <tr>
@@ -204,8 +205,8 @@ export function ReaderConnector({ actor, source, onBack, initial, identify }: Pr
             </button>
           )}
           {state.busy ? (
-            <button type="button" onClick={state.clear}>
-              Cancel read
+            <button type="button" disabled={state.cancelling} onClick={() => void state.cancel()}>
+              {state.cancelling ? 'Cancelling query…' : 'Cancel read'}
             </button>
           ) : (
             state.mode !== 'explore' &&
@@ -239,7 +240,7 @@ export function ReaderConnector({ actor, source, onBack, initial, identify }: Pr
           !('page' in state.result) &&
           !('inspection' in state.result) &&
           (state.mode !== 'explore' || state.branch.table) ? (
-          <Result data={state.result} />
+          <Result data={state.result} partial={state.busy && state.mode === 'query'} />
         ) : null
       }
     />

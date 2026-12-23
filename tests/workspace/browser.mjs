@@ -1,8 +1,11 @@
 import { treeScreen } from './tree.mjs'
+import { lock as mysqlLock } from '../mysql/readLock.mjs'
+import { lock as postgresLock } from '../postgres/readLock.mjs'
 import assert from 'node:assert/strict'
 import { redacted } from '../identity/fixture.mjs'
 export async function readScreen({ page, field, button, choose }, fixtures) {
-  for (const { engine, user, password, database } of fixtures) {
+  for (const fixture of fixtures) {
+    const { engine, user, password, database } = fixture
     const mysql = engine === 'mysql'
     await choose(engine)
     await button('Read data').click()
@@ -11,16 +14,31 @@ export async function readScreen({ page, field, button, choose }, fixtures) {
     if (mysql) await field('Account host').fill('%')
     const mode = page.getByRole('combobox', { name: 'Read mode' })
     const read = async (expected = 200) => {
+      const streaming = (await mode.inputValue()) === 'query'
+      const route = '/' + engine + (streaming ? '/stream' : '/read')
       await field('Temporary password').fill(password)
       const [payload] = await Promise.all([
-        page.waitForResponse((r) => r.url().endsWith('/' + engine + '/read')),
+        page.waitForResponse((r) => r.url().endsWith(route)),
         button('Run read').click(),
       ])
-      assert.equal(payload.status(), expected)
+      assert.equal(payload.status(), streaming ? 200 : expected)
       assert.equal(payload.headers()['cache-control'], 'no-store')
       if (expected === 200) {
-        redacted(await payload.text())
+        const body = await payload.text()
+        redacted(body)
         await page.locator('.read-grid').waitFor()
+        if (streaming) {
+          assert.match(payload.headers()['content-type'], /^application\/x-ndjson/)
+          const events = body
+            .trimEnd()
+            .split('\n')
+            .map((line) => JSON.parse(line))
+          assert.equal(events[0].kind, 'job')
+          assert.match(events[0].id, /^[0-9a-f]{32}$/)
+          assert.equal(events[1].kind, 'columns')
+          assert.equal(events.at(-1).kind, 'complete')
+          await page.locator('.read-grid[aria-busy="false"]').waitFor()
+        }
       } else {
         await page.getByText(/Access denied/).waitFor()
         assert.equal(await page.locator('.read-grid').count(), 0)
@@ -64,10 +82,10 @@ export async function readScreen({ page, field, button, choose }, fixtures) {
     assert.equal(await page.locator('.read-grid tbody tr').count(), 3)
     await mode.selectOption('query')
     await field('SQL').fill('SELECT notes FROM scoped_data')
-    // The client discards error bodies. Inspect the real upstream response before delivery.
+    // Inspect the terminal error event from the real upstream stream.
     let failure
     await page.route(
-      '**/workspace/' + engine + '/read',
+      '**/workspace/' + engine + '/stream',
       async (route) => {
         const response = await route.fetch()
         failure = await response.text()
@@ -77,7 +95,52 @@ export async function readScreen({ page, field, button, choose }, fixtures) {
     )
     await read(403)
     redacted(failure)
-    assert.deepEqual(JSON.parse(failure), { error: { code: 'FORBIDDEN' } })
+    assert.deepEqual(JSON.parse(failure.trimEnd().split('\n').at(-1)), {
+      kind: 'error',
+      code: '403',
+    })
+    await field('SQL').fill('SELECT id, label FROM read_items WHERE id = 19')
+    await read()
+    await page.getByRole('cell', { name: 'item_19' }).waitFor()
+    await field('SQL').fill('SELECT id FROM read_items')
+    const lock = mysql ? mysqlLock : postgresLock
+    await lock(fixture, async (wait) => {
+      await field('Temporary password').fill(password)
+      await Promise.all([
+        page.waitForResponse((r) => r.url().endsWith('/' + engine + '/stream')),
+        button('Run read').click(),
+      ])
+      await wait()
+      const [cancelled] = await Promise.all([
+        page.waitForResponse((r) => r.url().endsWith('/' + engine + '/cancel')),
+        button('Cancel read').click(),
+      ])
+      assert.equal(cancelled.status(), 204)
+      await page.getByText('Query cancelled.', { exact: true }).waitFor()
+      assert.equal(await page.locator('.read-grid').count(), 0)
+      assert.equal(await field('Temporary password').inputValue(), '')
+    })
+    await page.route(
+      '**/workspace/' + engine + '/stream',
+      (route) =>
+        route.fulfill({
+          contentType: 'application/x-ndjson',
+          body: [
+            { kind: 'job', id: '1'.repeat(32) },
+            { kind: 'columns', columns: ['id'] },
+            { kind: 'rows', rows: [['incomplete']] },
+          ]
+            .map((event) => JSON.stringify(event) + '\n')
+            .join(''),
+        }),
+      { times: 1 },
+    )
+    await field('Temporary password').fill(password)
+    await button('Run read').click()
+    await page
+      .getByText('Query stream ended before completion. Read again.', { exact: true })
+      .waitFor()
+    assert.equal(await page.locator('.read-grid').count(), 0)
     await field('SQL').fill('SELECT id, label FROM read_items WHERE id = 19')
     await read()
     await page.getByRole('cell', { name: 'item_19' }).waitFor()
@@ -92,5 +155,5 @@ export async function readScreen({ page, field, button, choose }, fixtures) {
     assert.equal(await page.locator('.reader').count(), 0)
   }
   for (const fixture of fixtures) await treeScreen({ page, field, button, choose }, fixture)
-  console.log('Browser catalog, browse, SQL and identity reset passed.')
+  console.log('Browser catalog, browse, streamed SQL, cancellation and identity reset passed.')
 }

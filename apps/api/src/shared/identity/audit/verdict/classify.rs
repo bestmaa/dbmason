@@ -10,6 +10,7 @@ impl Reason {
             Err(Error::Invalid) => Self::Invalid,
             Err(Error::Remote) => Self::Remote,
             Err(Error::Timeout) => Self::Timeout,
+            Err(Error::Cancelled) => Self::Cancelled,
         }
     }
     pub fn outcome(self) -> &'static str {

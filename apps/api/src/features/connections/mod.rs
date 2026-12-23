@@ -1,4 +1,5 @@
 pub use read::execute as workspace;
+pub use read::{start_query as stream_workspace, stop_query as cancel_workspace};
 mod doctor;
 mod grants;
 mod lifecycle;

@@ -1,4 +1,5 @@
 mod access;
+mod buffered;
 mod columns;
 mod explore;
 mod failure;
@@ -8,6 +9,7 @@ mod metadata;
 
 mod preflight;
 mod query;
+mod stream;
 use super::{
     super::{
         Error, Result, Value,
@@ -16,13 +18,6 @@ use super::{
     options,
 };
 use crate::shared::reader::{mysql_check as check, mysql_configure as configure, mysql_grants};
+pub use buffered::run;
 use sqlx::{AssertSqlSafe, Connection, MySqlConnection as Db, Row, query_as, query_scalar};
-pub async fn run(ctx: &Session<'_>) -> Result<Value> {
-    preflight::run(ctx).await?;
-    let mut db = Db::connect_with(&options::build(ctx.ip, &ctx.reader)).await?;
-    configure(&mut db).await?;
-    let mut tx = db.begin().await?;
-    let result = access::read(&mut tx, ctx).await;
-    tx.rollback().await?;
-    result
-}
+pub use stream::run as run_stream;

@@ -22,5 +22,6 @@ pub fn status(error: Error) -> StatusCode {
         Error::Busy => StatusCode::TOO_MANY_REQUESTS,
         Error::Remote => StatusCode::BAD_GATEWAY,
         Error::Timeout => StatusCode::GATEWAY_TIMEOUT,
+        Error::Cancelled => StatusCode::CONFLICT,
     }
 }

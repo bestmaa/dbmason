@@ -1,0 +1,29 @@
+mod query;
+mod target;
+use super::{Error, Operation, Result, Session, Value};
+use crate::features::connections::read::StreamJob;
+use tokio::time::{Duration, timeout};
+
+pub async fn run(ctx: &Session<'_>, job: &StreamJob) -> Result<Value> {
+    if !matches!(ctx.request.operation, Operation::Query { .. }) || ctx.plan.is_none() {
+        return Err(Error::Invalid);
+    }
+    let (mut db, mut control) = tokio::select! {
+        biased;
+        _ = job.cancelled() => return Err(Error::Cancelled),
+        opened = target::open(ctx) => opened?,
+    };
+    let result = tokio::select! {
+        biased;
+        _ = job.cancelled() => Err(Error::Cancelled),
+        result = query::read(&mut db, ctx, job) => result,
+    };
+    if matches!(result, Err(Error::Cancelled)) {
+        // Keep the dedicated data connection alive until its backend has been terminated.
+        // No later query can inherit this session.
+        let stopped = timeout(Duration::from_millis(900), control.stop()).await;
+        drop(db);
+        return if matches!(stopped, Ok(Ok(()))) { Err(Error::Cancelled) } else { Err(Error::Remote) };
+    }
+    result
+}

@@ -15,6 +15,9 @@ impl Output {
     pub fn names(&self) -> &[String] {
         &self.columns
     }
+    pub fn last_row(&self) -> Option<&[Option<String>]> {
+        self.rows.last().map(Vec::as_slice)
+    }
     pub fn key(&self) -> Option<&str> {
         self.page.as_ref()?.key.as_deref()
     }

@@ -14,16 +14,16 @@ export async function lock({ username, user, database, port, secret }, during) {
   const observer = await mysql.createConnection(options)
   try {
     await owner.query('LOCK TABLES read_items WRITE')
-    await during(async () => {
+    await during(async (expected = 1) => {
       for (let i = 0; i < 80; i++) {
         const [rows] = await observer.query(
           "SELECT ID FROM information_schema.processlist WHERE USER=? AND STATE LIKE 'Waiting for%lock%'",
           [user],
         )
-        if (rows.length) return
+        if (rows.length === expected) return
         await delay(10)
       }
-      assert.fail('Expected blocked MySQL reader')
+      assert.fail('Expected MySQL blocked-reader count ' + expected)
     })
   } finally {
     await owner.end()

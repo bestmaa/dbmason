@@ -1,27 +1,23 @@
-use super::{AssertSqlSafe, Db, Plan, Result, Row, Value, columns, query};
-use futures_util::TryStreamExt;
+mod rows;
+use super::{Db, Plan, Result, Value, columns, query};
+use crate::features::connections::read::StreamJob;
 pub async fn run(db: &mut Db, p: &Plan) -> Result<Value> {
+    read(db, p, None).await
+}
+pub async fn stream(db: &mut Db, p: &Plan, job: &StreamJob) -> Result<Value> {
+    read(db, p, Some(job)).await
+}
+async fn read(db: &mut Db, p: &Plan, job: Option<&StreamJob>) -> Result<Value> {
     let output = columns::resolve(db, p).await?;
     let (sql, args) = query::build(p, &output);
-    execute(db, p, output, sql, args).await
+    rows::read(db, p, output, (sql, args), job).await
 }
 pub async fn execute(
     db: &mut Db,
     p: &Plan,
-    mut output: super::Output,
+    output: super::Output,
     sql: String,
     args: Vec<String>,
 ) -> Result<Value> {
-    let width = output.names().len();
-    let request = sqlx::query(AssertSqlSafe(sql)).persistent(false);
-    let request = args.into_iter().fold(request, |q, v| q.bind(v));
-    let request = request.bind((p.limit + 1) as i64).bind(p.skip());
-    let mut rows = request.fetch(db);
-    while let Some(row) = rows.try_next().await.map_err(super::failure::map)? {
-        let values = (0..width).map(|i| row.try_get(i)).collect::<sqlx::Result<Vec<Option<String>>>>()?;
-        if !output.push(values)? {
-            break;
-        }
-    }
-    output.finish()
+    rows::read(db, p, output, (sql, args), None).await
 }
