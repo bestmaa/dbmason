@@ -8,9 +8,10 @@ pub use types::{Catalog, Failure};
 
 pub async fn read(app: &App, command: Command) -> Result<Catalog, Failure> {
     let _permit = app.inventory.try_acquire().map_err(|_| Failure::Busy)?;
+    let (pg, my) = app.pilot.as_deref().ok_or(Failure::Unavailable)?;
     let (target, rows) = match command {
-        Command::PostgresCatalog => (&app.postgres, postgresql::list(&app.postgres).await),
-        Command::MysqlCatalog => (&app.mysql, mysql::list(&app.mysql).await),
+        Command::PostgresCatalog => (pg, postgresql::list(pg).await),
+        Command::MysqlCatalog => (my, mysql::list(my).await),
     };
     let mut relations = rows?;
     let truncated = relations.len() > 100;

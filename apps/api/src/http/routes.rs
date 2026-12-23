@@ -1,7 +1,8 @@
 use super::{audit, auth, compat, connections, guard, headers, identity, inventory, read};
 use axum::routing::{get, post};
-pub fn router(app: crate::shared::App) -> axum::Router {
+pub fn router(app: crate::shared::App, origin: String) -> axum::Router {
     axum::Router::new()
+        .route("/api/health", get(super::health::ready))
         .route("/api/v1/audit/{view}/{cursor}", get(audit::review))
         .route("/api/v1/connections", post(connections::handle))
         .route("/api/v1/identity", get(identity::current).post(identity::update))
@@ -11,6 +12,6 @@ pub fn router(app: crate::shared::App) -> axum::Router {
         .layer(axum::middleware::from_fn(guard::validate))
         .fallback_service(tower_http::services::ServeDir::new("apps/web/dist"))
         .layer(axum::extract::DefaultBodyLimit::max(262_144))
-        .layer(axum::middleware::from_fn(headers::headers))
+        .layer(axum::middleware::from_fn_with_state(origin, headers::headers))
         .with_state(app)
 }

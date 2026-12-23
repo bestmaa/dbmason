@@ -1,0 +1,46 @@
+FROM rust:1.97.1-bookworm@sha256:0e2bcaef56d041a486784e54104a81aebe0da44bd03019bd70bc0401e42e4a97 AS native
+WORKDIR /build
+COPY apps/api/Cargo.toml apps/api/Cargo.lock ./
+RUN mkdir src && touch src/main.rs && cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')" && rm src/main.rs
+COPY apps/api/src ./src
+COPY apps/api/control ./control
+RUN cargo build --frozen --release && ldd target/release/dbmason-api && python3 --version
+COPY scripts/native/assemble.py .
+RUN python3 assemble.py
+
+FROM node:24.18.0-alpine3.23@sha256:595398b0081eacda8e1c4c5b97b76cd1020e4d58a8ebcb4843b9bca1e79e7436 AS web
+WORKDIR /web
+RUN corepack enable
+COPY apps/web/package.json apps/web/pnpm-lock.yaml apps/web/pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY apps/web/srijika.config.json apps/web/tsconfig.json apps/web/index.html ./
+COPY apps/web/src ./src
+COPY scripts/native/notices.mjs .
+RUN pnpm check && pnpm exec vite build --mode native && node notices.mjs
+
+ARG REVISION
+RUN echo "$REVISION" | grep -Eq '^[a-f0-9]{40}$' && \
+    sed -i "s|dbmason\"|dbmason/tree/$REVISION\"|;s|blob/main/LICENSE|blob/$REVISION/LICENSE|" dist/index.html
+
+FROM native AS packaged
+COPY --from=web /web/licenses/ /runtime/app/licenses/web/
+COPY scripts/native/sbom.py .
+RUN python3 sbom.py
+
+FROM scratch
+ARG REVISION
+LABEL org.opencontainers.image.licenses="AGPL-3.0-only" \
+  org.opencontainers.image.source="https://github.com/bestmaa/dbmason" \
+  org.opencontainers.image.title="DBMason" \
+  org.opencontainers.image.revision="${REVISION}"
+COPY --from=packaged /runtime/ /
+WORKDIR /app
+COPY --from=web /web/dist/ ./apps/web/dist/
+COPY LICENSE NOTICE TRADEMARKS.md THIRD_PARTY_NOTICES.md apps/web/pnpm-lock.yaml ./licenses/
+ENV DBMASON_CONTROL_STORE=/app/data/control.sqlite
+USER 1001:1001
+EXPOSE 39150
+STOPSIGNAL SIGTERM
+HEALTHCHECK --interval=10s --timeout=4s --start-period=3s --retries=2 CMD ["/app/dbmason-api", "health"]
+ENTRYPOINT ["/app/dbmason-api"]
+CMD ["serve"]

@@ -6,6 +6,7 @@ engine reads. Keep the shipped application, owner login, encrypted connections,
 audit records and deployment entrypoint in place. The launch-key pilot has no access to the
 control database. [Account mode](NATIVE_ACCOUNTS.md) runs separately against
 an explicit v1 test store. Stopping it restores the previous development workflow.
+See the separate [native image rehearsal](NATIVE_IMAGE.md) for packaged startup and verification.
 
 ## Reproduce on Linux or WSL
 

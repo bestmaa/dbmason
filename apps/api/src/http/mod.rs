@@ -6,6 +6,7 @@ mod connections;
 mod failure;
 mod guard;
 mod headers;
+mod health;
 mod identity;
 mod inventory;
 mod read;
