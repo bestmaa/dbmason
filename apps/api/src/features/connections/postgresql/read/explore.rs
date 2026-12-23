@@ -1,5 +1,6 @@
 mod sql;
 use super::{Db, Error, Explore, Level, Output, Result, Value, query_as, query_scalar};
+pub(super) use sql::VISIBLE as VISIBLE_SCHEMA;
 pub fn statement(level: &Level) -> &'static str {
     match level {
         Level::Databases => sql::DATABASES,

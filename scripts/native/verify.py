@@ -103,7 +103,8 @@ def runtime():
     assert expected <= files.keys()
     for path in files.keys() - expected:
         assert re.fullmatch(
-            r'app/apps/web/dist/assets/index-[\w-]+\.(css|js)|app/licenses/('
+            r'app/apps/web/dist/assets/(index-[\w-]+\.(css|js)|'
+            r'SqlEditor-[\w-]+\.css|SqlEditor\.connector-[\w-]+\.js)|app/licenses/('
             r'LICENSE|NOTICE|TRADEMARKS.md|THIRD_PARTY_NOTICES.md|Cargo.lock|pnpm-lock.yaml|'
             r'inventory.json|sbom.spdx.json|system/[\w.-]+\.txt|web/(packages.json|[\w.-]+\.txt)|'
             r'rust/[\w.+-]+/(LICENSE|LICENCE|NOTICE|COPYING|UNLICENSE|COPYRIGHT)[\w.-]*|'

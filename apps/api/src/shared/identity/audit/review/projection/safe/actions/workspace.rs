@@ -10,6 +10,7 @@ pub fn valid(op: &str) -> bool {
             | "explore"
             | "query"
             | "catalog"
+            | "completion"
             | "rows"
             | "structure"
             | "relationships"

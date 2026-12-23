@@ -92,6 +92,27 @@ It rechecks access and revision before publishing each frame of data. The
 one-frame channel applies backpressure to engine reads. Existing query and
 response limits apply. A complete response follows rollback and audit.
 
+## Query completion
+
+Use the ordinary restricted read envelope with a `completion` operation,
+the selected schema and a case-insensitive literal relation search. The MySQL
+schema must match the database selected in the envelope. For example:
+
+```json
+{
+  "kind": "completion",
+  "schema": "public",
+  "search": "order"
+}
+```
+
+The response columns are `schema`, `table` and `column`. The service resolves
+only query-compatible names and directly approved columns under the transient
+login. It verifies up to 25 candidate relations using bounded, zero-row reads.
+It returns up to 200 suggestions and indicates clipped coverage with
+`truncated`. Narrow the search if the response is limited. A suggestion grants
+no permission, and each query run resolves its projection and access again.
+
 ## Regeneration and testing
 
 From the repository root run `node scripts/generate-workspace.mjs` after a

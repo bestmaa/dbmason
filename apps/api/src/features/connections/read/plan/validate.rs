@@ -17,6 +17,7 @@ impl Plan {
             Operation::Page(page) => Self::page(page, pg)?,
             Operation::Cell(cell) => Self::cell(cell, pg)?,
             Operation::Catalog {} => return Ok(None),
+            Operation::Completion(c) => return c.validate(pg, &r.database).map(|()| None),
             Operation::Rows { schema, table, limit, offset } => Self::rows(schema, table, *limit, *offset),
             Operation::Query { sql } => Self::parse(sql, if pg { "public" } else { &r.database })?,
         };

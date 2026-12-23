@@ -1,7 +1,7 @@
 mod columns;
 mod tail;
 mod tokens;
-use super::{Error, Plan, Result, identifier};
+use super::{Error, Plan, Result, query_identifier};
 use tokens::Tokens;
 impl Plan {
     pub(super) fn parse(sql: &str, default: &str) -> Result<Self> {

@@ -1,8 +1,9 @@
-use super::{Explore, window};
+use super::{Completion, Explore, window};
 #[derive(serde::Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Operation {
     Catalog {},
+    Completion(Completion),
     Confirm(super::Record),
     Page(window::Page),
     Search { page: window::Page, criteria: super::super::browse::Criteria },
