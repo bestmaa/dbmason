@@ -103,6 +103,7 @@ async function run() {
   await drain(restarted, password)
   console.log('Persistent owner, single writer, navigation, restart and shutdown passed.')
   const fixtures = [await provision('postgres'), await provision('mysql')]
+  const grants = fixtures.map((db) => db.grants())
   const damaged = volume('failed')
   importStore(damaged, Buffer.from('incomplete migration'))
   exit(damaged, fresh)
@@ -114,7 +115,10 @@ async function run() {
   const id = await serve(upgraded, settings)
   await visit(password, fixtures)
   await drain(id, password)
-  for (const db of fixtures) db.verify()
+  for (const [index, db] of fixtures.entries()) {
+    db.verify()
+    assert.ok(grants[index] && grants[index] === db.grants(), 'Remote permissions changed')
+  }
   console.log('Migrated owner, catalog permissions, read limits, drain and session cleanup passed.')
 }
 

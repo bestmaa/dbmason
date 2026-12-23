@@ -2,6 +2,10 @@
 
 > Self-hosted database access control plane.
 
+The [native candidate guide](docs/NATIVE_GUIDE.md) describes the Rust
+service, browser workflow, compatibility and isolated rehearsal. The
+installation instructions below apply to the stable Payload application.
+
 DBMason is a lightweight, self-hosted database access manager for PostgreSQL and MySQL. Save an administrator connection, inspect the live catalog, create databases and restricted accounts, manage their lifecycle through allowlisted access presets, inspect honest engine-native metrics, and browse/query data through a guarded read-only workspace.
 
 The v0.2.1 release is validated against PostgreSQL 17 and MySQL 8.4 LTS. Other

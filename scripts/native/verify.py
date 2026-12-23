@@ -65,6 +65,7 @@ assert [digest(raw) for raw in unpacked] == config['rootfs']['diff_ids']
 
 def runtime():
     labels = {
+        'version': json.loads(Path('package.json').read_text())['version'],
         'title': 'DBMason', 'revision': revision, 'licenses': 'AGPL-3.0-only',
         'source': 'https://github.com/bestmaa/dbmason',
     }
@@ -88,7 +89,9 @@ def runtime():
                 assert not member.mode & 0o6000
                 files[member.name] = tar.extractfile(member).read()
     assert files['app/dbmason-api'].startswith(b'\x7fELF')
-    assert ('/tree/' + revision).encode() in files['app/apps/web/dist/index.html']
+    page = files['app/apps/web/dist/index.html']
+    for link in ['/tree/' + revision, '/blob/' + revision + '/LICENSE']:
+        assert (labels['source'] + link).encode() in page
     assert files['app/licenses/Cargo.lock'] == Path('apps/api/Cargo.lock').read_bytes()
     assert files['app/licenses/pnpm-lock.yaml'] == Path('apps/web/pnpm-lock.yaml').read_bytes()
     for name in ['LICENSE', 'NOTICE', 'TRADEMARKS.md', 'THIRD_PARTY_NOTICES.md']:
@@ -134,6 +137,7 @@ def attest(packages):
     params = definition['externalParameters']
     assert params['configSource']['path'] == 'Dockerfile.native'
     assert params['request']['args']['build-arg:REVISION'] == revision
+    assert params['request']['args']['build-arg:VERSION'] == config['config']['Labels']['org.opencontainers.image.version']
     materials = {item['digest']['sha256'] for item in definition['resolvedDependencies']}
     pins = set(re.findall(r'@sha256:([0-9a-f]{64})', Path('Dockerfile.native').read_text()))
     assert len(pins) == 2 and pins <= materials

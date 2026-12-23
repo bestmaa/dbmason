@@ -22,24 +22,22 @@ cleanup() {
 }
 trap cleanup EXIT
 
-scanner=docker/buildkit-syft-scanner:stable-1@sha256:a190379321cf51fba8c284a1834555b55e7bf58d577d574db23370461defc430
 build() {
-  docker buildx build --progress plain --platform "linux/$arch" \
-    --build-arg REVISION="$revision" --build-arg SOURCE_DATE_EPOCH=0 \
-    --provenance=mode=max --sbom="generator=$scanner" \
-    --output "type=oci,dest=$work/native.tar,rewrite-timestamp=true" \
-    -t dbmason-native:check -f Dockerfile.native "$@" .
+  bash scripts/native/build.sh "$work" "$arch" "$@"
   python3 scripts/native/verify.py "$work/native.tar" "$arch" "$revision" "$work/id" | tee "$work/result"
-  rm -- "$work/native.tar"
 }
 build
+rm -- "$work/native.tar"
 cp "$work/id.digest" "$work/first"
 build --no-cache
 cmp "$work/first" "$work/id.digest"
-node --import tsx scripts/native/smoke.mjs "$(cat "$work/id")"
+bash scripts/release/stage.sh "$work" "$arch"
 if [[ "$arch" == amd64 ]]; then
   bash tests/recovery/check.sh "$(cat "$work/id")"
 fi
 if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then
   grep '^Verified linux/' "$work/result" >> "$GITHUB_STEP_SUMMARY"
+fi
+if [[ -n ${GITHUB_OUTPUT:-} ]]; then
+  echo "$arch=$(cat "$work/id.digest")" >> "$GITHUB_OUTPUT"
 fi
