@@ -1,16 +1,24 @@
-use super::{Db, Error, Plan, Result, query_as};
-const COLUMNS: &str = "SELECT c.COLUMN_NAME,CAST((c.GENERATION_EXPRESSION=''
- AND c.DATA_TYPE IN ('tinyint','smallint','mediumint','int','bigint','decimal','float','double',
- 'char','varchar','tinytext','text','mediumtext','longtext','date','time','timestamp','datetime','json')) AS SIGNED)
- FROM information_schema.columns c JOIN information_schema.tables t USING(TABLE_SCHEMA,TABLE_NAME)
- WHERE t.TABLE_TYPE='BASE TABLE' AND t.ENGINE='InnoDB' AND t.TABLE_SCHEMA=DATABASE()
- AND BINARY t.TABLE_NAME=BINARY ?
- ORDER BY c.ORDINAL_POSITION LIMIT 513";
-pub async fn resolve(db: &mut Db, p: &Plan) -> Result<Vec<String>> {
-    let columns: Vec<(String, i64)> =
+use super::{AssertSqlSafe, Db, Error, Plan, Result, query, query_as};
+const COLUMNS: &str = include_str!("columns.sql");
+
+pub type Column = (String, String, String, String);
+
+pub async fn visible(db: &mut Db, p: &Plan) -> Result<Vec<Column>> {
+    let mut rows: Vec<Column> =
         query_as(COLUMNS).bind(&p.table).fetch_all(db).await.map_err(super::failure::map)?;
-    if columns.len() > 512 || (p.columns.is_empty() && columns.iter().any(|(_, safe)| *safe != 1)) {
+    if rows.len() > 512 {
         return Err(Error::Invalid);
     }
-    p.columns(columns.into_iter().filter_map(|(name, safe)| (safe == 1).then_some(name)).collect())
+    rows.retain(|row| Plan::publishable(&row.0));
+    if rows.is_empty() {
+        return Err(Error::Forbidden);
+    }
+    Ok(rows)
+}
+
+pub async fn resolve(db: &mut Db, p: &Plan) -> Result<Vec<String>> {
+    visible(db, p).await?;
+    let lock = format!("SELECT 1 FROM {}.{} LIMIT 0", query::quote(&p.schema), query::quote(&p.table));
+    sqlx::query(AssertSqlSafe(lock)).execute(&mut *db).await.map_err(super::failure::map)?;
+    p.columns(visible(db, p).await?.into_iter().map(|row| row.0).collect())
 }

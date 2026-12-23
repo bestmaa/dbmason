@@ -29,3 +29,24 @@ fn parses_projection_and_numeric_bounds() {
     assert_eq!(p.order, Some(("id".into(), true)));
     assert_eq!((p.limit, p.offset), (10, 3));
 }
+
+#[test]
+fn grants_and_exclusions_cover_the_entire_statement() {
+    let granted = || {
+        ["id", "password_hash", "accessToken", "private note", "API-key", "session_id"]
+            .map(str::to_owned)
+            .to_vec()
+    };
+    let all = Plan::new("public".into(), "records".into());
+    assert!(matches!(all.columns(granted()), Ok(v) if v == ["id"]));
+    for text in [
+        "SELECT password_hash FROM records",
+        "SELECT id FROM records WHERE accessToken = 7",
+        "SELECT id FROM records ORDER BY session_id",
+        "SELECT ordinary FROM records",
+    ] {
+        let Ok(plan) = Plan::parse(text, "public") else { panic!() };
+        assert!(plan.columns(granted()).is_err());
+    }
+    assert!(all.columns(vec!["recovery_code".into()]).is_err());
+}

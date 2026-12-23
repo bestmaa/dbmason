@@ -5,6 +5,12 @@ All notable changes to DBMason are recorded here. The project follows
 
 ## [Unreleased]
 
+### Changed
+
+- Require explicit column grants for native data reads. Review existing
+  reader accounts and invoker views before upgrading. See the
+  [column policy](docs/RESTRICTED_READS.md#column-policy-and-upgrade).
+
 ## [0.3.0-rc.1] - 2026-12-23
 
 ### Release candidate

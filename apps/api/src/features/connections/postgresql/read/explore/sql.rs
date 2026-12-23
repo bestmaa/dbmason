@@ -14,5 +14,5 @@ pub const RELATIONS: &str = "SELECT c.relname::text,CASE c.relkind
  WHEN 'v' THEN 'view' WHEN 'm' THEN 'materialized view' WHEN 'p' THEN 'partitioned table'
  ELSE 'table' END FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
  WHERE n.nspname=$3 AND c.relkind IN ('r','p','v','m')
- AND has_schema_privilege(n.oid,'USAGE') AND has_table_privilege(c.oid,'SELECT')
+ AND has_schema_privilege(n.oid,'USAGE') AND has_any_column_privilege(c.oid,'SELECT')
  AND strpos(lower(c.relname),lower($1))>0 ORDER BY c.relname COLLATE \"C\" LIMIT 101 OFFSET $2";

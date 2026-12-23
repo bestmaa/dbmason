@@ -14,6 +14,7 @@ export function seedTree(sql, user) {
   CREATE TABLE temporary_name(id int);
   CREATE VIEW named_view AS SELECT 1 AS id;
   ${Array.from({ length: 205 }, (_, i) => 'CREATE TABLE sample_' + i + '(id int);').join('\n')}
+  GRANT SELECT(id) ON read_items,"quoted ""name""%._" TO ${user};
   GRANT SELECT ON ALL TABLES IN SCHEMA "Peer ""Area""" TO ${user};`)
   return {
     schema: 'Peer "Area"',

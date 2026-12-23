@@ -10,6 +10,56 @@ identity clears the previous result and password.
 
 ![Restricted query form with empty login fields](images/native-restricted-read.png)
 
+## Column policy and upgrade
+
+The native reader requires direct, non-grantable column SELECT privileges
+for data, structure and relationship columns. An existing table or database
+grant can make an object discoverable. It cannot opt its columns into the
+reader. Configure a separate non-owner account for each access level.
+Review its effective grants outside the application before enabling it.
+Remove wider grants at their source. Never switch to a management login
+when the reader denies access.
+
+For example, a database owner can approve just two fields for a dedicated
+reporting login on an isolated database. Adapt the relation and principal
+after review. These are engine administration commands.
+
+```sql
+-- PostgreSQL
+GRANT USAGE ON SCHEMA reporting TO report_reader;
+GRANT SELECT (id, label) ON reporting.items TO report_reader;
+
+-- MySQL
+GRANT SELECT (id, label) ON reporting.items TO 'report_reader'@'localhost';
+```
+
+The service checks [PostgreSQL column privileges](https://www.postgresql.org/docs/17/catalog-pg-attribute.html)
+or [MySQL column privileges](https://dev.mysql.com/doc/refman/8.4/en/information-schema-column-privileges-table.html)
+on the transient session. New fields receive no implicit approval. Keep
+private data, credentials and derived values out of granted columns.
+Review JSON and other compound fields as a whole. The reader additionally
+excludes common password, hash, key, token and private-field names, even
+with an explicit grant. It cannot classify arbitrary values or undo earlier
+disclosure. Review the data behind every grant.
+
+Browse, previews and SELECT * return only the approved projection. Naming
+an excluded field in a projection, filter or sort denies the request.
+The browser receives only those cells and discards results on a login
+change. Ordinary selection can copy visible text. Separate detail, copy and
+export operations are unavailable. Responses use no-store. Grant changes
+take effect on the next request. Clear any displayed result before sharing
+a browser and treat copied data as independent of the session.
+
+For reviewed views, grant only the approved result columns and restrict
+the underlying login to the required source columns. On PostgreSQL use
+[security_invoker and security_barrier](https://www.postgresql.org/docs/17/sql-createview.html)
+set to true. Use simple projections from heap tables with the required row
+policies enabled. On MySQL use SQL SECURITY INVOKER and grant SHOW VIEW
+on that view for verification. Keep view definitions, dependencies and
+schema changes under trusted administration. Review aliases and derived
+fields again when the definition or its sources change. Never use a
+definer view to elevate access.
+
 ## Supported reads
 
 | Mode | Scope |
@@ -19,7 +69,7 @@ identity clears the previous result and password.
 | Browse rows | A named schema and table, up to 200 rows, offset up to 100,000 |
 | Structure | Up to 200 columns on a readable table |
 | Relationships | Up to 200 visible outgoing foreign key column pairs |
-| SQL query | One simple SELECT on a base table, at most 32,768 characters |
+| SQL query | One simple SELECT on an approved table or view, at most 32,768 characters |
 
 ### Explore objects
 
@@ -31,7 +81,8 @@ that step. A listed database can still reject the login on connection.
 
 Follow the path buttons to move up. Each button represents a single name,
 including any spaces, dots or quotes. Select a table to preview its rows.
-Views and other unsupported relation kinds are labeled for discovery only.
+The explorer labels views for discovery. Use the table field or SQL mode
+for a reviewed view.
 Enter the temporary password again for each step, including **Refresh**.
 
 Search matches literal text in names at the current level. It covers entries
@@ -45,7 +96,7 @@ Switching the login or connection clears the path and cancels pending reads.
 
 The [workspace](WORKSPACE_SHELL.md) also accepts structure and relationships
 operations with schema and table fields under the same reader session rules.
-PostgreSQL requires schema usage and table SELECT for each side of a
+PostgreSQL requires schema usage and column SELECT for each side of a
 relationship. MySQL limits both sides to the selected database and checks
 visible column privileges. These operations return metadata only.
 
@@ -63,9 +114,10 @@ joins, CTEs, calls, comments, variables, DDL and stacked statements. The
 existing application remains available for its broader SQL dialect.
 
 Adapters resolve columns from the live catalog and build one prepared
-statement from the validated plan. User SQL is never forwarded. Only ordinary
-PostgreSQL heap tables and MySQL InnoDB tables are readable. Views, foreign
-tables, generated expressions and unsupported data types cannot be projected.
+statement from the validated plan. User SQL is never forwarded. Supported relations include
+ordinary PostgreSQL heap tables, MySQL InnoDB tables and reviewed invoker
+views. Foreign tables, generated base columns and unsupported types are
+excluded.
 A star requires at most 32 supported columns. Choose named columns for wider
 tables. The reader returns text or null. A missing or truncated row is
 insufficient evidence of absence.
