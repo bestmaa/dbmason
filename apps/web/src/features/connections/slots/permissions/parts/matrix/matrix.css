@@ -1,0 +1,127 @@
+.matrix {
+  margin: 16px 0;
+  min-width: 0;
+  max-width: 100%;
+}
+.matrix-tools {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.matrix-tools button {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--line);
+  flex: 1;
+}
+.matrix-tools button:disabled {
+  opacity: 0.5;
+}
+.matrix-results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.matrix-scroll {
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.matrix-scroll table {
+  table-layout: auto;
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
+}
+.matrix-scroll td,
+.matrix-scroll th {
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  overflow-wrap: normal;
+  font-family: inherit;
+}
+.matrix-scroll th {
+  min-width: 112px;
+}
+.matrix-scroll tr > :first-child {
+  position: sticky;
+  left: 0;
+  background: #17252b;
+  border-right: 1px solid var(--line);
+  min-width: 130px;
+  max-width: 150px;
+  overflow-wrap: anywhere;
+  z-index: 1;
+}
+.matrix-scroll thead th {
+  background: #17252b;
+  color: var(--subtle);
+  font-size: 13px;
+}
+.matrix-scroll td:nth-child(2) {
+  min-width: 184px;
+}
+.matrix-scroll small,
+.matrix-scroll time {
+  display: block;
+  margin-top: 6px;
+  color: var(--subtle);
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.matrix-scroll button {
+  white-space: nowrap;
+  width: 84px;
+  font-family: inherit;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 9px;
+  font-size: 13px;
+  color: #ffd497;
+  background: #342b1c;
+}
+.matrix-scroll button[data-result='Allowed'] {
+  color: var(--accent);
+  background: #14392e;
+}
+.matrix-scroll button[data-result='Denied'] {
+  color: #ffada7;
+  background: #402227;
+}
+.matrix-scroll button[aria-pressed='true'],
+.matrix-scroll button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.matrix-scroll bdi {
+  white-space: pre-wrap;
+}
+
+.matrix-hint {
+  font-size: 14px;
+  color: var(--subtle);
+}
+@media (max-width: 560px) {
+  .matrix-scroll tr > :first-child {
+    min-width: 108px;
+    max-width: 108px;
+    padding: 10px 8px;
+  }
+  .matrix-scroll td:nth-child(2) {
+    min-width: 142px;
+  }
+  .matrix-scroll small {
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 360px) {
+  .matrix-scroll tr > :first-child {
+    position: static;
+  }
+}

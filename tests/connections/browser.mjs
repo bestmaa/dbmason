@@ -1,3 +1,4 @@
+import { matrixScreen } from './matrixScreen.mjs'
 import { actionScreen } from './actionScreen.mjs'
 import { mysqlPermissionsScreen } from '../mysql/permissionsScreen.mjs'
 import { permissionsScreen } from '../postgres/permissionsScreen.mjs'
@@ -141,6 +142,7 @@ export async function screens(browser, fixtures) {
     const role = await signedIn(browser, id)
     if (id === 3) await readScreen(role, fixtures)
     if (id === 3) await actionScreen(role, fixtures)
+    await matrixScreen(role, fixtures, id === 4)
     await role.choose('postgresql')
     assert.equal(await role.page.getByRole('tab', { name: 'Structure' }).count(), id === 3 ? 1 : 0)
     assert.equal(

@@ -125,6 +125,7 @@ const right = z.strictObject({
       z.enum([
         'Role attribute',
         'Direct',
+        'Direct grant option',
         'Owner ACL',
         'Inherited',
         'PUBLIC',
@@ -133,7 +134,7 @@ const right = z.strictObject({
         'Grant after SET ROLE',
       ]),
     )
-    .max(8),
+    .max(9),
 })
 const report = z.strictObject({
   status: z.enum(['complete', 'partial', 'limit', 'unavailable']),
@@ -232,4 +233,17 @@ export async function actionDecision(
   const result = decision.parse(data)
   if (result.operation !== operation) throw new Error('Mismatched action')
   return result
+}
+const matrixRow = decision.pick({ identity: true, observedAt: true }).extend({
+  profile: z.enum(['Connect', 'Read', 'Write', 'Developer', 'Custom', 'Unknown']),
+  reason: z.string(),
+  cells: z
+    .array(decision.pick({ operation: true, decision: true, missing: true, evidence: true }))
+    .min(1)
+    .max(11),
+})
+export async function matrix(row: Saved, accounts: object[], signal: AbortSignal) {
+  const targets = accounts.map((account) => ({ ...account, connection: reference(row) }))
+  const reply = await call({ action: 'matrix', targets }, signal)
+  return z.strictObject({ rows: z.array(matrixRow).length(targets.length) }).parse(reply).rows
 }

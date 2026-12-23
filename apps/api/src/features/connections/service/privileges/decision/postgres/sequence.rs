@@ -13,5 +13,6 @@ pub fn check(rows: &[Value]) -> Evidence {
         (Some(false), Some(false)) => "Neither privilege available",
         _ => "Sequence not visible or unsupported",
     };
-    Evidence::new("sequence USAGE or UPDATE", met, reason)
+    let detail = format!("{reason}. USAGE from {}. UPDATE from {}", usage.source, update.source);
+    Evidence::new("sequence USAGE or UPDATE", met, detail)
 }

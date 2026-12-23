@@ -1,3 +1,4 @@
+import { postgresMatrix } from '../connections/matrix.mjs'
 import assert from 'node:assert/strict'
 import { actionCheck } from '../connections/actionCheck.mjs'
 
@@ -9,6 +10,7 @@ export async function postgresActions(request, base, sql, operator, viewer, owne
  SELECT last_value,is_called FROM app_data.items_id_seq;
  SELECT count(*) FROM app_data.items;`)
   const before = snapshot()
+  await postgresMatrix(request, viewer, base, sql)
   await actionCheck(request, viewer, base)('login', null, {}, 403)
   await check('login', null, { connection: { ...base.connection, revision: 'old' } }, 409)
   assert.equal((await check('login', 'Allowed')).application.manage, false)

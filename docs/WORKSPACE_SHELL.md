@@ -52,6 +52,31 @@ connection needs a fresh assignment. Missing, invalid and stale labels show
 an explicit warning to treat the server as production. Labels do not grant
 access. This mapping requires no migration or changes on the managed engines.
 
+## Compare permissions
+
+Open **Permissions → Compare permissions**. Enter a database, one table and
+one to eight distinct logins. For PostgreSQL, supply the schema and optionally
+a sequence in that schema. For MySQL enter each exact host, including a literal
+`%` when appropriate. Two hosts with the same user name produce separate rows.
+
+**Compare logins** reads each account in turn. The table shows three rows per
+page. Scroll across the actions and select a cell to see prerequisites, missing
+rights and sources. Each timestamp belongs to that row. **Refresh comparison**
+reads all rows again. Editing the scope clears the results. A comparison expires
+after one minute. Inaccessible objects and clipped inspections show **Unknown**.
+
+**Direct pattern** describes direct grants in the requested scope. On PostgreSQL
+the comparison covers the selected objects only. A Read pattern can coexist
+with immediate UPDATE from membership, or with rights available only after
+SET ROLE. Check the action cells to distinguish those cases. On MySQL a
+separate table grant anywhere in the database makes the pattern **Custom**,
+even with a matching database grant. Role activation can leave an action
+unknown. No pattern can be applied from this view.
+
+Viewers can inspect the comparison. Operators, owners and admins can also
+choose **Open single-action check** to fill in a fresh check. Submit it to
+read the catalog again. The comparison never changes grants or roles.
+
 ## Check one action
 
 Select a saved connection and open **Permissions → Check one action**.

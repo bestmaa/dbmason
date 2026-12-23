@@ -1,11 +1,11 @@
 mod result;
 use super::{Operation, Value, json};
-pub use result::render;
+pub use result::{observed, render, single};
 #[derive(serde::Serialize)]
 pub struct Evidence {
     pub requirement: String,
     pub met: Option<bool>,
-    source: String,
+    pub source: String,
 }
 impl Evidence {
     pub fn new(label: impl Into<String>, met: Option<bool>, source: impl Into<String>) -> Self {

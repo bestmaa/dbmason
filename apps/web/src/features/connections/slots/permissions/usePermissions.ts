@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   actionChoices,
+  compare,
+  type Selection,
   checkAction,
   inspectPrivileges,
   inspectMysql,
@@ -15,11 +17,21 @@ export function useMysqlPermissions(row: Saved) {
   return useInspection(row, inspectMysql)
 }
 export function useAction(row: Saved) {
+  const [prefill, setPrefill] = useState<Selection>()
+  const [version, bump] = useState(0)
   const [operation, setOperation] = useState('login')
   const mysql = row.engine === 'mysql'
   const state = useInspection(row, checkAction)
   return {
     ...state,
+    prefill,
+    version,
+    open(selection: Selection) {
+      state.clear()
+      setPrefill(selection)
+      setOperation(selection.operation)
+      bump((n) => n + 1)
+    },
     operation,
     setOperation,
     mysql,
@@ -27,6 +39,50 @@ export function useAction(row: Saved) {
     schema: !mysql && !['login', 'connect', 'createSchema'].includes(operation),
     table: ['select', 'insert', 'update', 'delete', 'insertWithSequence'].includes(operation),
     sequence: ['nextValue', 'insertWithSequence'].includes(operation),
+  }
+}
+export function useMatrix(row: Saved) {
+  const inspection = useInspection(row, compare)
+  const [count, setCount] = useState(2)
+  const [page, setPage] = useState(0)
+  const [selected, select] = useState<[number, number]>()
+  const [stale, setStale] = useState(false)
+  const report = inspection.report
+  useEffect(() => {
+    if (!report) return
+    const timer = setTimeout(() => setStale(true), 60000)
+    return () => clearTimeout(timer)
+  }, [report])
+  function clear() {
+    inspection.clear()
+    setPage(0)
+    setStale(false)
+    select(undefined)
+  }
+  function resize(delta: number) {
+    clear()
+    setCount((n) => Math.min(8, Math.max(1, n + delta)))
+  }
+  return {
+    ...inspection,
+    count,
+    page,
+    selected,
+    select,
+    stale,
+    clear,
+    resize,
+    mysql: row.engine === 'mysql',
+    database: row.target?.database ?? '',
+    changePage(next: number) {
+      select(undefined)
+      setPage(next)
+    },
+    inspect(form: HTMLFormElement) {
+      if (inspection.busy) return
+      clear()
+      void inspection.inspect(form)
+    },
   }
 }
 function useInspection<T>(

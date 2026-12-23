@@ -74,6 +74,7 @@ WITH RECURSIVE subject AS MATERIALIZED (
         array_remove(ARRAY[
             CASE WHEN s.rolsuper THEN 'Superuser' END,
             CASE WHEN grants.direct THEN 'Direct' END,
+            CASE WHEN grants.delegable THEN 'Direct grant option' END,
             CASE WHEN grants.owner_acl THEN 'Owner ACL' END,
             CASE WHEN grants.everyone THEN 'PUBLIC' END,
             CASE WHEN grants.inherited THEN 'Inherited' END,
@@ -84,6 +85,7 @@ WITH RECURSIVE subject AS MATERIALIZED (
     CROSS JOIN LATERAL (
         SELECT bool_or(g.grantee = s.oid AND g.grantee <> o.owner_id) AS direct,
                bool_or(g.grantee = s.oid AND g.grantee = o.owner_id) AS owner_acl,
+               bool_or(g.grantee = s.oid AND g.is_grantable) AS delegable,
                bool_or(g.grantee = 0) AS everyone,
                bool_or(CASE WHEN g.grantee NOT IN (0,s.oid) AND NOT s.rolsuper
                    THEN pg_has_role(s.oid, g.grantee, 'USAGE') ELSE false END) AS inherited

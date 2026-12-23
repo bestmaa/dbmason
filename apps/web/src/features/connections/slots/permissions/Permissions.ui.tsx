@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 export interface PermissionsUIProps {
+  matrixSlot: ReactNode
   actionSlot: ReactNode
   inventorySlot: ReactNode
   roles: string
@@ -30,6 +31,7 @@ export function PermissionsUI(props: PermissionsUIProps) {
         Database grants are checked separately for each login. Workspace access alone does not grant
         access to a table.
       </p>
+      {props.matrixSlot}
       {props.actionSlot}
       {props.inventorySlot}
     </section>

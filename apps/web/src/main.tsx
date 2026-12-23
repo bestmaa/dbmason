@@ -5,6 +5,7 @@ import './styles.css'
 import './connections.css'
 import './workspace.css'
 import './features/connections/slots/permissions/permissions.css'
+import './features/connections/slots/permissions/parts/matrix/matrix.css'
 import './features/audit/audit.css'
 
 const root = document.getElementById('root')
