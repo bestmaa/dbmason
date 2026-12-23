@@ -1,3 +1,4 @@
+mod confirm;
 mod describe;
 mod links;
 mod related;
@@ -10,6 +11,9 @@ fn qualified(p: &Plan) -> String {
 }
 pub async fn run(db: &mut Db, p: &Plan, operation: &Operation) -> Result<Value> {
     let visible = columns::locked(db, p, &qualified(p)).await?;
+    if let Operation::Confirm(record) = operation {
+        return confirm::run(db, p, visible, record).await;
+    }
     if matches!(operation, Operation::Structure { .. }) {
         return Output::metadata(false, visible);
     }

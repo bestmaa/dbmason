@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "DBMason workspace",
-    "version": "1.5.0"
+    "version": "1.6.0"
   },
   "paths": {
     "/api/v1/workspace/{engine}/catalog": {
@@ -981,6 +981,63 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 100000
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "schema",
+                  "table",
+                  "relation",
+                  "columns",
+                  "values",
+                  "clipped"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "confirm"
+                    ]
+                  },
+                  "schema": {
+                    "type": "string"
+                  },
+                  "table": {
+                    "type": "string"
+                  },
+                  "relation": {
+                    "type": "string",
+                    "maxLength": 32
+                  },
+                  "columns": {
+                    "type": "array",
+                    "maxItems": 32,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "values": {
+                    "type": "array",
+                    "maxItems": 32,
+                    "items": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "clipped": {
+                    "type": "array",
+                    "maxItems": 32,
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 31
+                    }
                   }
                 }
               }

@@ -11,7 +11,7 @@ mod query;
 use super::{
     super::{
         Error, Result, Value,
-        read::{Explore, Level, Operation, Output, Plan, Session, browse, inspection},
+        read::{Explore, Level, Operation, Output, Plan, Record, Session, browse, inspection},
     },
     options,
 };

@@ -1,4 +1,5 @@
 @import './sheet.css';
+@import './record.css';
 @import './inspector.css';
 @import './filters.css';
 :root {

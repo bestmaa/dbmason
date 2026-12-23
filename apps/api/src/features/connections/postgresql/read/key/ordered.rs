@@ -9,7 +9,11 @@ pub async fn ordered(db: &mut Db, p: &Plan) -> Result<Vec<String>> {
     if p.criteria.is_none() {
         return Ok(vec![]);
     }
+    normalize(db).await?;
+    Ok(query_scalar(KEYS).bind(&p.schema).bind(&p.table).fetch_all(db).await?)
+}
+pub async fn normalize(db: &mut Db) -> Result<()> {
     sqlx::query("SET LOCAL TIME ZONE 'UTC'").execute(&mut *db).await?;
     sqlx::query("SET LOCAL DateStyle='ISO, YMD'").execute(&mut *db).await?;
-    Ok(query_scalar(KEYS).bind(&p.schema).bind(&p.table).fetch_all(db).await?)
+    Ok(())
 }

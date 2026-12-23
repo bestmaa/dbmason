@@ -40,7 +40,19 @@ export async function inspector(fixture, ctx, read) {
     assert.deepEqual(link.target, ['zone', 'city no'])
     assert.equal(link.schema, dest)
     assert.equal(link.table, 'city list')
-    assert.deepEqual((await related(link.id)).rows, [row])
+    const result = await related(link.id)
+    assert.deepEqual(result.rows, [row])
+    const op = {
+      kind: 'confirm',
+      schema,
+      table,
+      relation: link.id,
+      columns: result.columns,
+      values: row,
+      clipped: [],
+    }
+    assert.deepEqual(await read(op), { columns: [], rows: [], truncated: false })
+    await read({ ...op, relation: links.find((other) => other.id !== link.id).id }, 403)
   }
   await related('0'.repeat(32), 403)
   await related(links[0].id, 400, 100001)

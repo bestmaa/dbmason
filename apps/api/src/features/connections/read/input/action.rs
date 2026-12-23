@@ -1,13 +1,8 @@
 use super::Operation;
 impl Operation {
-    pub fn metadata(&self) -> bool {
-        matches!(
-            self,
-            Self::Structure { .. } | Self::Relationships { .. } | Self::Inspect { .. } | Self::Related { .. }
-        )
-    }
     pub fn action(&self) -> &'static str {
         match self {
+            Self::Confirm(_) => "workspace.confirm",
             Self::Inspect { .. } => "workspace.inspect",
             Self::Related { .. } => "workspace.related",
             Self::Structure { .. } => "workspace.structure",

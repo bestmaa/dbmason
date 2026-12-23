@@ -1,5 +1,7 @@
 mod operation;
+mod record;
 pub use operation::Operation;
+pub use record::Record;
 mod action;
 mod explore;
 mod level;
@@ -19,3 +21,4 @@ pub struct Request {
     pub password: String,
     pub operation: Operation,
 }
+mod metadata;

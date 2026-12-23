@@ -3,6 +3,7 @@ use super::{Explore, window};
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Operation {
     Catalog {},
+    Confirm(super::Record),
     Page(window::Page),
     Search { page: window::Page, criteria: super::super::browse::Criteria },
     Cell(window::Cell),

@@ -6,6 +6,7 @@ import { useIdentity } from './useIdentity'
 
 export function IdentityConnector() {
   const {
+    actor,
     screen,
     open,
     action,
@@ -24,18 +25,15 @@ export function IdentityConnector() {
     edit,
     reset,
   } = useIdentity()
-  if (!state)
-    return (
-      <main>
-        <p role="status">{message || 'Opening workspace…'}</p>
-      </main>
-    )
+  if (!state) return <main role="status">{message || 'Opening workspace…'}</main>
   if (state.mode === 'pilot') return <CatalogConnector />
   const { user, setup } = state
   if (user?.manage && screen === 'audit') return <AuditConnector onBack={() => open('account')} />
   if (user && screen === 'connections')
     return (
       <ConnectionsConnector
+        key={JSON.stringify([user.id, user.roles])}
+        actor={actor}
         account={user.name}
         roles={user.roles.join(', ')}
         manage={user.manage}

@@ -1,0 +1,151 @@
+.windowed .record-pin,
+.windowed .record-pin button {
+  user-select: none;
+}
+.windowed .record-pin {
+  position: sticky;
+  left: 0;
+  background: #18232a;
+  box-shadow: inset -1px 0 var(--line);
+  z-index: 1;
+}
+.windowed th.record-pin {
+  z-index: 2;
+}
+.windowed .record-pin button {
+  width: 100%;
+  height: 35px;
+  padding: 0 5px;
+  font-size: 12px;
+  color: var(--accent);
+  border: 0;
+  background: transparent;
+}
+.record-drawer {
+  color: inherit;
+  background: #11191e;
+  border: 0;
+  border-left: 1px solid var(--line);
+  width: min(520px, 100vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0 0 0 auto;
+  padding: 0;
+  box-shadow: -12px 0 60px #060a0d66;
+  overflow-wrap: anywhere;
+}
+.record-drawer::backdrop {
+  background: #060b10ad;
+}
+body:has(.record-drawer[open]) {
+  overflow: hidden;
+}
+.record-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.record-drawer .record-shell header,
+.record-shell dt,
+.record-tabs {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.record-drawer .record-shell header,
+.record-shell dt {
+  justify-content: space-between;
+}
+.record-drawer .record-shell header,
+.record-shell footer,
+.record-tabs {
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--line);
+}
+.record-shell footer {
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--subtle);
+}
+.record-shell header span {
+  color: var(--accent);
+  font-size: 13px;
+}
+.record-drawer .record-shell h2 {
+  color: #edf3f9;
+  font-size: 22px;
+  margin: 4px 0 0;
+}
+.record-shell button {
+  white-space: nowrap;
+  padding: 7px 12px;
+  margin: 0;
+  border: 1px solid var(--line);
+  background: #202d36;
+  color: #edf3f9;
+  font-weight: 500;
+}
+.record-shell button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.record-shell button[aria-pressed='true'],
+.record-shell form button {
+  background: var(--accent);
+  color: #102028;
+}
+.record-content,
+.record-shell form {
+  overflow: auto;
+  padding: 0 22px 20px;
+  flex: 1;
+  min-height: 0;
+}
+.record-shell form {
+  display: block;
+}
+.record-shell form button {
+  margin-top: 20px;
+}
+.record-shell p,
+.record-shell dd em {
+  color: var(--subtle);
+}
+.record-shell p.record-warning {
+  color: #ffce88;
+  font-size: 14px;
+}
+.record-shell dl,
+.record-shell pre {
+  margin: 0;
+}
+.record-shell dl > div {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.record-shell dt {
+  color: var(--accent);
+  font-weight: 600;
+}
+.record-shell dt button {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+.record-shell dd {
+  margin: 8px 0 0;
+}
+.record-shell pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    14px/1.6 ui-monospace,
+    monospace;
+  padding: 10px 12px;
+  background: #0c1217;
+  border-radius: 6px;
+  user-select: text;
+}
+.record-shell :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}

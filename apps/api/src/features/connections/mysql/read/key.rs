@@ -1,6 +1,6 @@
 mod ordered;
 use super::{Db, Plan, Result, query_scalar};
-pub use ordered::ordered as primary;
+pub use ordered::{normalize, ordered as primary};
 // Index metadata includes composite key parts omitted by column-level visibility.
 const PRIMARY: &str = "SELECT c.COLUMN_NAME FROM information_schema.columns c
  JOIN information_schema.statistics i ON BINARY i.TABLE_SCHEMA=BINARY c.TABLE_SCHEMA

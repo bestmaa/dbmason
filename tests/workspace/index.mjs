@@ -1,3 +1,4 @@
+import { records } from './records.mjs'
 import { inspector } from './inspect.mjs'
 import { search } from './search.mjs'
 import { pages } from './pages.mjs'
@@ -103,6 +104,7 @@ export async function workspace({ fixture, record, sessions, db, pid, request })
     sql.restore()
   }
   await budget({ fixture, record, sessions, request }, sql)
+  await records(fixture, sql, read, client(fixture, record, viewer))
   if (pg) {
     sql.own()
     await second(catalog, 403, other)
