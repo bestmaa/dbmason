@@ -1,5 +1,27 @@
 # DBMason validation report
 
+## Native candidate readiness · 23 December 2026
+
+The [previous verified commit](https://github.com/bestmaa/dbmason/actions/runs/51319372041)
+covered nine stages for each of v0.2.1, ce664e6 and the current schema.
+Its synthetic recovery measurements were 1,312 and 1,456 ms for v0.2.1
+and 1,489 and 1,624 ms for ce664e6, before and after cutover respectively.
+Those measurements describe the fixture sizes and runners used in that run.
+
+For each new candidate, use the CI and CodeQL push runs on its exact
+main commit. Each native job records the commit, platform manifest and
+attested index digests. The staging check imports that manifest into an
+isolated registry, pulls by digest without credentials, compares runtime
+configuration and layers, and exercises the pulled application. The amd64
+job also records four fresh recovery measurements. Review the source
+scan, all four legacy migrations, engine suites and dependency audits
+in the same run. Any failed or skipped requirement holds the release.
+
+Local staging covers only disposable data. The annotated tag, draft
+prerelease, public registry digest, signed attestation, public source,
+operator approval and installation checks are separate evidence under
+the [release process](RELEASE_PROCESS.md). No deployment is claimed here.
+
 ## Release 1 permissions rehearsal · 23 December 2026
 
 The [WSL baselines](WSL_REGRESSION.md) are v0.2.1 at `6d956d8` and the

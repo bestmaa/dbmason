@@ -1,5 +1,9 @@
 # DBMason architecture
 
+The [candidate topology](docs/NATIVE_IMAGE.md) serves the web bundle
+and API from one Rust process with a separate offline migration utility.
+The following topology describes the stable Payload deployment.
+
 ## Goals
 
 DBMason is an open-source, browser-based database access manager with four priorities:

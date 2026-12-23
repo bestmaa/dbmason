@@ -2,7 +2,7 @@
 
 [package]
 name = "dbmason-api"
-version = "0.1.0"
+version = "0.3.0-rc.1"
 edition = "2024"
 publish = false
 license = "AGPL-3.0-only"

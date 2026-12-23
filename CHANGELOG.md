@@ -5,6 +5,27 @@ All notable changes to DBMason are recorded here. The project follows
 
 ## [Unreleased]
 
+## [0.3.0-rc.1] - 2026-12-23
+
+### Release candidate
+
+- Package the Rust service and React client together. Use saved connections for
+  PostgreSQL 17 and MySQL 8.4 with a private, single-writer SQLite control store.
+- Add native owner setup, roles, optional second factors, audit review, access
+  previews and bounded read-only browsing. Review engine-specific limits in
+  the [candidate guide](docs/NATIVE_GUIDE.md).
+- Rehearse offline migration and recovery for the published v0.2.1 image and
+  source build ce664e6. Keep live data and the original deployment separate.
+- Verify rebuilt Linux amd64 and arm64 images, production dependencies,
+  provenance and a fresh installation through a disposable registry.
+
+### Compatibility
+
+This candidate changes the service port, control schema, authentication and
+browser routes. See the [recovery checks](docs/RECOVERY_DRILL.md) before
+planning a switch. Each installation requires separate authorization.
+The published stable channel remains on v0.2.1.
+
 ## [0.2.1] - 2026-07-22
 
 ### Fixed
@@ -81,7 +102,8 @@ All notable changes to DBMason are recorded here. The project follows
 - SQLite-backed Payload control plane, Docker deployment, real PostgreSQL 17
   integration tests, Chromium end-to-end tests, and operator documentation.
 
-[Unreleased]: https://github.com/bestmaa/dbmason/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/bestmaa/dbmason/compare/v0.3.0-rc.1...HEAD
+[0.3.0-rc.1]: https://github.com/bestmaa/dbmason/compare/v0.2.1...v0.3.0-rc.1
 [0.2.1]: https://github.com/bestmaa/dbmason/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/bestmaa/dbmason/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/bestmaa/dbmason/compare/v0.1.0...v0.1.1

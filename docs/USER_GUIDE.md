@@ -1,5 +1,8 @@
 # DBMason user guide
 
+For the Rust candidate use the [native workspace guide](NATIVE_GUIDE.md).
+This page describes the stable application.
+
 DBMason uses one Payload + Next.js process, SQLite for local control-plane
 metadata, and short-lived PostgreSQL or MySQL connections for live inventory
 and management. Each managed server remains the source of truth for its

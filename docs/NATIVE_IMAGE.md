@@ -1,7 +1,8 @@
 # Native image candidate
 
-The Rust API and the production web assets share one origin. The existing
-release workflow, registry tags and installed volumes remain unchanged.
+The Rust API and the production web assets share one origin. Publishing a candidate
+requires an approved manual run. Existing stable tags and installed volumes
+remain unchanged.
 Public rollout and recovery approval are tracked separately in #73.
 
 ## Verification
@@ -26,14 +27,17 @@ index also covers timestamped build evidence and can differ. Each job
 records both exact digests and the checkout revision in its summary.
 Use the **main** run for a merged revision. A pull request can build a
 temporary merge commit. These digests identify local verification outputs.
-No registry upload or signing occurs here.
+CI uploads only to a temporary registry on loopback. It pulls by digest
+without credentials and removes the registry after testing. Signing and
+public uploads are separate release steps.
 
 The verifier checks layer hashes, platform, revision, labels, file inventory,
 source and license links, lockfiles and the two in-toto subjects. It checks
 SLSA build inputs and compares the attached SPDX packages against the
 bundled inventory. This tests consistency. Publisher identity still needs
-verification at release. The verifier loads the same layers for browser
-tests and removes the temporary tag and archive. Test volumes, containers
+verification at release. A disposable registry on a random host loopback port stores the verified
+layers for an anonymous pull and browser test. The checks remove the
+temporary tag, registry and archive. Test volumes, containers
 and the network have unique ownership labels. The fixture databases live
 in memory. Use a disposable builder to reclaim the build cache afterwards.
 

@@ -29,9 +29,11 @@ RUN python3 sbom.py
 
 FROM scratch
 ARG REVISION
+ARG VERSION
 LABEL org.opencontainers.image.licenses="AGPL-3.0-only" \
   org.opencontainers.image.source="https://github.com/bestmaa/dbmason" \
   org.opencontainers.image.title="DBMason" \
+  org.opencontainers.image.version="${VERSION}" \
   org.opencontainers.image.revision="${REVISION}"
 COPY --from=packaged /runtime/ /
 WORKDIR /app

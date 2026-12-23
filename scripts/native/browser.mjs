@@ -20,6 +20,8 @@ export async function visit(password, fixtures = [], key) {
     await fill(key ? 'Password (12 characters minimum)' : 'Password', password)
     await button(key ? 'Create owner' : 'Sign in').click()
     await button('Sign out').waitFor()
+    await page.goto(origin)
+    await button('Sign out').waitFor()
     assert.equal(await button('Browse catalog').count(), 0)
     for (const name of [
       'Manage accounts',
@@ -29,6 +31,13 @@ export async function visit(password, fixtures = [], key) {
       'Saved connections',
     ]) {
       await button(name).click()
+      if (name === 'Audit trail') {
+        await page
+          .locator('.audit summary')
+          .getByText(key ? 'identity.setup' : 'identity.login', { exact: true })
+          .first()
+          .waitFor()
+      }
     }
     for (const fixture of fixtures) await read(page, button, fill, fixture)
     await button('My account').click()
