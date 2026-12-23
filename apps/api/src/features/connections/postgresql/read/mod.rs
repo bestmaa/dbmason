@@ -1,5 +1,6 @@
 mod access;
 mod columns;
+mod explore;
 mod failure;
 mod fetch;
 mod metadata;
@@ -9,7 +10,7 @@ mod session;
 use super::{
     super::{
         Error, Result, Value,
-        read::{Operation, Output, Plan, Session},
+        read::{Explore, Level, Operation, Output, Plan, Session},
     },
     options,
 };

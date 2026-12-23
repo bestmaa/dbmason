@@ -5,6 +5,10 @@ impl Plan {
             Operation::Structure { schema, table } | Operation::Relationships { schema, table } => {
                 Self::new(schema.clone(), table.clone())
             }
+            Operation::Explore(page) => {
+                page.validate(pg)?;
+                return Ok(None);
+            }
             Operation::Catalog {} => return Ok(None),
             Operation::Rows { schema, table, limit, offset } => {
                 let mut plan = Self::new(schema.clone(), table.clone());

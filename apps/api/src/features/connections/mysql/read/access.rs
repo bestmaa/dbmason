@@ -6,15 +6,14 @@ pub async fn read(db: &mut Db, ctx: &Session<'_>) -> Result<Value> {
     let r = ctx.request;
     let host = r.host.as_deref().ok_or(Error::Invalid)?;
     check(db, &r.user, host, &r.database).await.map_err(|_| Error::Forbidden)?;
+    if let super::Operation::Explore(page) = &r.operation {
+        return super::explore::run(db, page).await;
+    }
     if let Some(plan) = &ctx.plan {
         if matches!(r.operation, super::Operation::Structure { .. } | super::Operation::Relationships { .. })
         {
-            return super::metadata::run(
-                db,
-                plan,
-                matches!(r.operation, super::Operation::Relationships { .. }),
-            )
-            .await;
+            let links = matches!(r.operation, super::Operation::Relationships { .. });
+            return super::metadata::run(db, plan, links).await;
         }
         return fetch::run(db, plan).await;
     }

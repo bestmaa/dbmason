@@ -1,3 +1,4 @@
+import { BranchConnector } from './parts/branch/Branch.connector'
 import { ReaderUI } from './Reader.ui'
 import { useReader } from './useReader'
 import type { Source, Mode, ReadResult } from './useReader'
@@ -42,7 +43,7 @@ function Fields({ state, mysql }: { state: State; mysql: boolean }) {
     <>
       <div className="read-pair">
         <label>
-          Database
+          {state.mode === 'explore' ? 'Starting database' : 'Database'}
           <input name="database" required autoComplete="off" />
         </label>
         <label>
@@ -65,6 +66,7 @@ function Fields({ state, mysql }: { state: State; mysql: boolean }) {
             onChange={(event) => state.setMode(event.target.value as Mode)}
           >
             <option value="catalog">Visible tables</option>
+            <option value="explore">Explore objects</option>
             <option value="rows">Browse rows</option>
             <option value="query">SQL query</option>
           </select>
@@ -135,7 +137,9 @@ export function ReaderConnector({ source, onBack, initial, identify }: Props) {
           ? 'Outgoing foreign keys between visible tables.'
           : initial === 'structure'
             ? 'Column names, native types and nullability.'
-            : 'Browse visible tables or run a limited SELECT.'
+            : state.mode === 'explore'
+              ? 'Start with one accessible database. Enter the password before opening each level.'
+              : 'Browse visible tables or run a limited SELECT.'
       }
       formSlot={
         <form
@@ -151,22 +155,35 @@ export function ReaderConnector({ source, onBack, initial, identify }: Props) {
           }}
           onSubmit={(event) => {
             event.preventDefault()
-            void state.submit(event.currentTarget)
+            void state.submit(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter)
           }}
         >
           <fieldset disabled={state.busy}>
             <Fields state={state} mysql={mysql} />
+            {state.mode === 'explore' && (
+              <BranchConnector
+                onSearch={state.search}
+                server={source.name}
+                branch={state.branch}
+                level={state.level}
+                data={state.result}
+              />
+            )}
           </fieldset>
           {state.busy ? (
             <button type="button" onClick={state.clear}>
               Cancel read
             </button>
           ) : (
-            <button type="submit">Run read</button>
+            state.mode !== 'explore' && <button type="submit">Run read</button>
           )}
         </form>
       }
-      resultSlot={state.result ? <Result data={state.result} /> : null}
+      resultSlot={
+        state.result && (state.mode !== 'explore' || state.branch.table) ? (
+          <Result data={state.result} />
+        ) : null
+      }
     />
   )
 }

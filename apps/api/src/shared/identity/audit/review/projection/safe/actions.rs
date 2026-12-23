@@ -10,7 +10,7 @@ pub fn action(s: &str) -> &str {
             matches!(op, "CreateDatabase" | "CreateLogin" | "DropLogin" | "Rotate" | "Enable" | "Disable")
         }
         "workspace" => {
-            matches!(op, "query" | "catalog" | "rows" | "structure" | "relationships")
+            matches!(op, "explore" | "query" | "catalog" | "rows" | "structure" | "relationships")
                 || matches!(op, "catalog.read" | "data.read" | "query.read")
         }
         "account" => matches!(op, "two-factor.enable" | "two-factor.disable"),

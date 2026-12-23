@@ -1,3 +1,4 @@
+import { treeScreen } from './tree.mjs'
 import assert from 'node:assert/strict'
 import { redacted } from '../identity/fixture.mjs'
 export async function readScreen({ page, field, button, choose }, fixtures) {
@@ -17,7 +18,10 @@ export async function readScreen({ page, field, button, choose }, fixtures) {
       redacted(await page.locator('main').innerText())
     }
     await read()
-    assert.equal(await page.getByRole('cell', { name: 'read_items' }).count(), 1)
+    assert.equal(
+      await page.getByRole('cell', { name: 'read_items', exact: true }).count(),
+      mysql ? 1 : 2,
+    )
     await mode.selectOption('rows')
     await field('Table').fill('read_items')
     await field('Row limit').fill('3')
@@ -34,5 +38,6 @@ export async function readScreen({ page, field, button, choose }, fixtures) {
     await choose(mysql ? 'postgresql' : 'mysql')
     assert.equal(await page.locator('.reader').count(), 0)
   }
+  for (const fixture of fixtures) await treeScreen({ page, field, button, choose }, fixture)
   console.log('Browser catalog, browse, SQL and identity reset passed.')
 }

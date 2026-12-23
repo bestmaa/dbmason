@@ -1,5 +1,6 @@
 mod parse;
 mod scope;
+pub use scope::object_name;
 mod select;
 #[cfg(test)]
 mod tests;

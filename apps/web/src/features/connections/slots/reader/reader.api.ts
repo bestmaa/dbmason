@@ -20,6 +20,13 @@ export const ReadRequestSchema = z.strictObject({
       schema: z.string(),
       table: z.string(),
     }),
+    z.strictObject({
+      kind: z.enum(['explore']),
+      level: z.enum(['databases', 'schemas', 'relations']),
+      schema: z.string(),
+      search: z.string().max(128),
+      offset: z.number().int().min(0).max(100000),
+    }),
   ]),
 })
 export type ReadRequest = z.infer<typeof ReadRequestSchema>

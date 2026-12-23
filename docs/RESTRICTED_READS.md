@@ -14,11 +14,34 @@ identity clears the previous result and password.
 
 | Mode | Scope |
 | --- | --- |
+| Explore objects | Search one level at a time, 100 names per page, with a 50-row table preview |
 | Visible tables | Up to 500 base tables visible to the supplied login |
 | Browse rows | A named schema and table, up to 200 rows, offset up to 100,000 |
 | Structure | Up to 200 columns on a readable table |
 | Relationships | Up to 200 visible outgoing foreign key column pairs |
 | SQL query | One simple SELECT on a base table, at most 32,768 characters |
+
+### Explore objects
+
+On the Data tab select **Explore objects**. Enter a starting database that the
+restricted login can access, then choose **Load databases**. PostgreSQL lists
+connectable databases and opens schemas before relations. MySQL opens a
+database directly. Each request connects only to the database being used for
+that step. A listed database can still reject the login on connection.
+
+Follow the path buttons to move up. Each button represents a single name,
+including any spaces, dots or quotes. Select a table to preview its rows.
+Views and other unsupported relation kinds are labeled for discovery only.
+Enter the temporary password again for each step, including **Refresh**.
+
+Search matches literal text in names at the current level. It covers entries
+beyond the current page. Use up to 128 characters and narrow the search at
+offset 100,000. Pages reflect live permissions and names. After a rename or
+grant change, refresh to discard the preview and restart the list. Changes
+between pages can shift positions. An inaccessible path resets the explorer.
+Switching the login or connection clears the path and cancels pending reads.
+
+### Table metadata and SQL
 
 The [workspace](WORKSPACE_SHELL.md) also accepts structure and relationships
 operations with schema and table fields under the same reader session rules.
