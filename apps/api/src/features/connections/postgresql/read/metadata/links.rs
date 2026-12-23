@@ -1,14 +1,25 @@
-pub const SQL: &str = "SELECT a.attname::text,ns.nspname::text,d.relname::text,b.attname::text
- FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid=k.conrelid
- JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
- JOIN pg_catalog.pg_class d ON d.oid=k.confrelid JOIN pg_catalog.pg_namespace ns ON ns.oid=d.relnamespace
- CROSS JOIN LATERAL unnest(k.conkey,k.confkey) WITH ORDINALITY pairs(src,dst,seq)
- JOIN pg_catalog.pg_attribute a ON a.attrelid=c.oid AND a.attnum=pairs.src
- JOIN pg_catalog.pg_attribute b ON b.attrelid=d.oid AND b.attnum=pairs.dst
- WHERE n.nspname=$1 AND c.relname=$2 AND k.contype='f' AND c.relkind='r' AND d.relkind='r'
- AND has_schema_privilege(n.oid,'USAGE') AND has_column_privilege(c.oid,a.attnum,'SELECT')
- AND has_schema_privilege(ns.oid,'USAGE') AND has_column_privilege(d.oid,b.attnum,'SELECT')
- AND EXISTS (SELECT FROM aclexplode(b.attacl) g WHERE g.grantee=(SELECT oid FROM pg_roles WHERE rolname=current_user)
- AND g.privilege_type='SELECT' AND NOT g.is_grantable)
- AND left(ns.nspname,3)<>'pg_' AND ns.nspname<>'information_schema'
- ORDER BY k.oid,pairs.seq LIMIT 201";
+use super::super::{Error, inspection::Pair};
+use super::{Db, Plan, Report, Result, columns, query_as};
+pub async fn load(db: &mut Db, p: &Plan, visible: &[columns::Column]) -> Result<Report> {
+    let pairs: Vec<Pair> =
+        query_as(include_str!("links.sql")).bind(&p.schema).bind(&p.table).fetch_all(&mut *db).await?;
+
+    let mut report = Report::default();
+    let mut cache = std::collections::HashMap::new();
+    for link in report.candidates(p, visible, &pairs) {
+        let key = (link.schema.clone(), link.table.clone());
+        if let std::collections::hash_map::Entry::Vacant(entry) = cache.entry(key.clone()) {
+            let access = match p.reference(&key.0, &key.1, true) {
+                Ok(plan) => columns::visible(db, &plan).await,
+                Err(e) => Err(e),
+            };
+            entry.insert(match access {
+                Ok(cols) => cols,
+                Err(Error::Forbidden | Error::Invalid) => vec![],
+                Err(e) => return Err(e),
+            });
+        }
+        report.allow(link, &cache[&key]);
+    }
+    Ok(report)
+}

@@ -1,3 +1,4 @@
+import { InspectorConnector } from './parts/inspector/Inspector.connector'
 import { FiltersConnector } from './parts/filters/Filters.connector'
 import { GridConnector } from './parts/grid/Grid.connector'
 import { BranchConnector } from './parts/branch/Branch.connector'
@@ -145,9 +146,9 @@ export function ReaderConnector({ source, onBack, initial, identify }: Props) {
       message={state.message}
       hint={
         initial === 'relationships'
-          ? 'Outgoing foreign keys between visible tables.'
+          ? 'Follow complete foreign keys. Enter the temporary password again for each read.'
           : initial === 'structure'
-            ? 'Column names, native types and nullability.'
+            ? 'Inspect columns, defaults, keys and indexes. Default values and definitions stay hidden.'
             : state.mode === 'explore'
               ? 'Start with one accessible database. Enter the password before opening each level.'
               : 'Browse visible tables or run a limited SELECT.'
@@ -205,7 +206,19 @@ export function ReaderConnector({ source, onBack, initial, identify }: Props) {
             </button>
           ) : (
             state.mode !== 'explore' &&
-            !(paged && state.result) && <button type="submit">Run read</button>
+            !(paged && state.result) && (
+              <button type="submit">{state.cursor.link ? 'Back to inspection' : 'Run read'}</button>
+            )
+          )}
+          {state.result && 'inspection' in state.result && (
+            <InspectorConnector data={state.result} structure={state.mode === 'structure'} />
+          )}
+          {state.cursor.link && state.result && (
+            <p className="linked-title">
+              <strong>{state.cursor.link.name}</strong> · Referenced rows in{' '}
+              <bdi>{state.cursor.link.schema}</bdi> / <bdi>{state.cursor.link.table}</bdi> · First
+              32 visible columns
+            </p>
           )}
           {state.result && 'page' in state.result && (
             <GridConnector data={state.result} cursor={state.cursor} />
@@ -215,6 +228,7 @@ export function ReaderConnector({ source, onBack, initial, identify }: Props) {
       resultSlot={
         state.result &&
         !('page' in state.result) &&
+        !('inspection' in state.result) &&
         (state.mode !== 'explore' || state.branch.table) ? (
           <Result data={state.result} />
         ) : null

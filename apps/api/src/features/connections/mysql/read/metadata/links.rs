@@ -1,15 +1,24 @@
-pub const SQL: &str =
-    "SELECT k.COLUMN_NAME,k.REFERENCED_TABLE_SCHEMA,k.REFERENCED_TABLE_NAME,k.REFERENCED_COLUMN_NAME
- FROM information_schema.key_column_usage k
- JOIN information_schema.columns s USING(TABLE_SCHEMA,TABLE_NAME,COLUMN_NAME)
- JOIN information_schema.columns d ON d.TABLE_SCHEMA=k.REFERENCED_TABLE_SCHEMA
- AND d.TABLE_NAME=k.REFERENCED_TABLE_NAME AND d.COLUMN_NAME=k.REFERENCED_COLUMN_NAME
- WHERE k.TABLE_SCHEMA=DATABASE() AND BINARY k.TABLE_NAME=BINARY ?
- AND k.REFERENCED_TABLE_SCHEMA=DATABASE() AND FIND_IN_SET('select',LOWER(s.PRIVILEGES))>0
- AND FIND_IN_SET('select',LOWER(d.PRIVILEGES))>0
- AND EXISTS(SELECT 1 FROM information_schema.column_privileges g
- WHERE BINARY g.TABLE_SCHEMA=BINARY k.REFERENCED_TABLE_SCHEMA AND BINARY g.TABLE_NAME=BINARY k.REFERENCED_TABLE_NAME
- AND BINARY g.COLUMN_NAME=BINARY k.REFERENCED_COLUMN_NAME AND g.PRIVILEGE_TYPE='SELECT' AND g.IS_GRANTABLE='NO'
- AND BINARY g.GRANTEE=BINARY CONCAT(QUOTE(SUBSTRING_INDEX(CURRENT_USER(),'@',1)),'@',
- QUOTE(SUBSTRING_INDEX(CURRENT_USER(),'@',-1))))
- ORDER BY k.CONSTRAINT_NAME,k.ORDINAL_POSITION LIMIT 201";
+use super::super::{Error, inspection::Pair};
+use super::{Db, Plan, Report, Result, columns, query_as};
+pub async fn load(db: &mut Db, p: &Plan, visible: &[columns::Column]) -> Result<Report> {
+    let pairs: Vec<Pair> = query_as(include_str!("links.sql")).bind(&p.table).fetch_all(&mut *db).await?;
+
+    let mut report = Report::default();
+    let mut cache = std::collections::HashMap::new();
+    for link in report.candidates(p, visible, &pairs) {
+        let key = (link.schema.clone(), link.table.clone());
+        if let std::collections::hash_map::Entry::Vacant(entry) = cache.entry(key.clone()) {
+            let access = match p.reference(&key.0, &key.1, false) {
+                Ok(plan) => columns::visible(db, &plan).await,
+                Err(e) => Err(e),
+            };
+            entry.insert(match access {
+                Ok(cols) => cols,
+                Err(Error::Forbidden | Error::Invalid) => vec![],
+                Err(e) => return Err(e),
+            });
+        }
+        report.allow(link, &cache[&key]);
+    }
+    Ok(report)
+}

@@ -1,0 +1,65 @@
+.inspector,
+.linked-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.inspector {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.inspector > header,
+.inspector h3 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.inspector > header {
+  color: var(--subtle);
+}
+.inspector h3 {
+  margin: 20px 0 10px;
+  font-size: 16px;
+}
+.inspector header strong,
+.inspector h3 small {
+  font-weight: 600;
+  color: var(--accent);
+  background: #17302f;
+  padding: 2px 9px;
+  border-radius: 5px;
+}
+.inspector .read-grid {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.inspector table {
+  width: 100%;
+}
+.inspector td {
+  vertical-align: top;
+}
+.inspector td button {
+  margin: 0;
+  white-space: nowrap;
+  padding: 7px 11px;
+}
+.inspector .mapping {
+  display: grid;
+  grid-template-columns: minmax(7ch, 1fr) 1em minmax(7ch, 1fr);
+  gap: 8px;
+  font: 14px/1.6 monospace;
+}
+.mapping span,
+.linked-title strong {
+  color: var(--accent);
+}
+.inspector p {
+  margin: 8px 0;
+  color: var(--subtle);
+}
+.inspector .incomplete {
+  color: #f2c785;
+}

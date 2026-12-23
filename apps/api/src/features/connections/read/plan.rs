@@ -1,5 +1,6 @@
 mod init;
 mod parse;
+mod reference;
 mod scope;
 pub use scope::object_name;
 mod select;

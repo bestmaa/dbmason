@@ -10,10 +10,8 @@ pub async fn read(db: &mut Db, ctx: &Session<'_>) -> Result<Value> {
         return super::explore::run(db, page).await;
     }
     if let Some(plan) = &ctx.plan {
-        if matches!(r.operation, super::Operation::Structure { .. } | super::Operation::Relationships { .. })
-        {
-            let links = matches!(r.operation, super::Operation::Relationships { .. });
-            return super::metadata::run(db, plan, links).await;
+        if r.operation.metadata() {
+            return super::metadata::run(db, plan, &r.operation).await;
         }
         return fetch::run(db, plan).await;
     }

@@ -83,6 +83,14 @@ export const ReadRequestSchema = z.strictObject({
         after: z.array(z.string().nullable()).max(7),
       }),
     }),
+    z.strictObject({ kind: z.enum(['inspect']), schema: z.string(), table: z.string() }),
+    z.strictObject({
+      kind: z.enum(['related']),
+      schema: z.string(),
+      table: z.string(),
+      relation: z.string().max(32),
+      offset: z.number().int().min(0).max(100000),
+    }),
   ]),
 })
 export type ReadRequest = z.infer<typeof ReadRequestSchema>
@@ -126,6 +134,41 @@ export const ReadResultSchema = z.union([
       stable: z.boolean(),
       order: z.array(z.string()).max(7),
       after: z.array(z.string().nullable()).max(7),
+    }),
+  }),
+  z.strictObject({
+    columns: z.array(z.string()).max(32),
+    rows: z.array(z.array(z.string().nullable()).max(32)).max(500),
+    truncated: z.boolean(),
+    inspection: z.strictObject({
+      kind: z.string(),
+      policy: z.string(),
+      columnsIncomplete: z.boolean(),
+      indexes: z
+        .array(
+          z.strictObject({
+            name: z.string(),
+            kind: z.string(),
+            method: z.string(),
+            fields: z.array(z.string()).max(200),
+            included: z.array(z.string()).max(200),
+          }),
+        )
+        .max(200),
+      indexesIncomplete: z.boolean(),
+      links: z
+        .array(
+          z.strictObject({
+            id: z.string().max(32),
+            name: z.string(),
+            schema: z.string(),
+            table: z.string(),
+            source: z.array(z.string()).max(32),
+            target: z.array(z.string()).max(32),
+          }),
+        )
+        .max(32),
+      linksIncomplete: z.boolean(),
     }),
   }),
 ])

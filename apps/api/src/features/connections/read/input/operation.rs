@@ -7,6 +7,8 @@ pub enum Operation {
     Search { page: window::Page, criteria: super::super::browse::Criteria },
     Cell(window::Cell),
     Explore(Explore),
+    Inspect { schema: String, table: String },
+    Related { schema: String, table: String, relation: String, offset: usize },
     Structure { schema: String, table: String },
     Relationships { schema: String, table: String },
     Rows { schema: String, table: String, limit: usize, offset: usize },

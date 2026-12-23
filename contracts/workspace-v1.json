@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "DBMason workspace",
-    "version": "1.4.0"
+    "version": "1.5.0"
   },
   "paths": {
     "/api/v1/workspace/{engine}/catalog": {
@@ -926,6 +926,63 @@
                     }
                   }
                 }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "schema",
+                  "table"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "inspect"
+                    ]
+                  },
+                  "schema": {
+                    "type": "string"
+                  },
+                  "table": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "schema",
+                  "table",
+                  "relation",
+                  "offset"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "related"
+                    ]
+                  },
+                  "schema": {
+                    "type": "string"
+                  },
+                  "table": {
+                    "type": "string"
+                  },
+                  "relation": {
+                    "type": "string",
+                    "maxLength": 32
+                  },
+                  "offset": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  }
+                }
               }
             ]
           }
@@ -1174,6 +1231,157 @@
                         "null"
                       ]
                     }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "columns",
+              "rows",
+              "truncated",
+              "inspection"
+            ],
+            "properties": {
+              "columns": {
+                "type": "array",
+                "maxItems": 32,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "rows": {
+                "type": "array",
+                "maxItems": 500,
+                "items": {
+                  "type": "array",
+                  "maxItems": 32,
+                  "items": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "truncated": {
+                "type": "boolean"
+              },
+              "inspection": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "policy",
+                  "columnsIncomplete",
+                  "indexes",
+                  "indexesIncomplete",
+                  "links",
+                  "linksIncomplete"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string"
+                  },
+                  "policy": {
+                    "type": "string"
+                  },
+                  "columnsIncomplete": {
+                    "type": "boolean"
+                  },
+                  "indexes": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "name",
+                        "kind",
+                        "method",
+                        "fields",
+                        "included"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "method": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "maxItems": 200,
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "included": {
+                          "type": "array",
+                          "maxItems": 200,
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "indexesIncomplete": {
+                    "type": "boolean"
+                  },
+                  "links": {
+                    "type": "array",
+                    "maxItems": 32,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "name",
+                        "schema",
+                        "table",
+                        "source",
+                        "target"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "maxLength": 32
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "schema": {
+                          "type": "string"
+                        },
+                        "table": {
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "array",
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "target": {
+                          "type": "array",
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "linksIncomplete": {
+                    "type": "boolean"
                   }
                 }
               }

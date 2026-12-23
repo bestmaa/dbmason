@@ -155,7 +155,7 @@ function Inspect({ data, grid, cursor }: Props & { grid: Grid }) {
             Load cell
           </button>
         ) : (
-          <small>A visible single integer primary key is required for a separate read.</small>
+          <small>Full cell reads need a direct table page and a visible integer key.</small>
         ))}
     </section>
   )
@@ -196,7 +196,7 @@ function Pager({ data, cursor }: Props) {
           {data.page.more && (data.search.after.length ? ' · Next by cursor' : ' · Next by offset')}
         </small>
       )}
-      {('search' in data ? !data.search.stable : !data.page.key) && (
+      {!cursor.link && ('search' in data ? !data.search.stable : !data.page.key) && (
         <small>No complete supported primary key. Row order can change between pages.</small>
       )}
     </>
@@ -239,7 +239,7 @@ export function GridConnector(props: Props) {
   if (props.cursor.cell) return <Chunk {...props} />
   return (
     <GridUI
-      controlsSlot={<Controls {...props} grid={grid} />}
+      controlsSlot={props.cursor.link ? null : <Controls {...props} grid={grid} />}
       gridSlot={<Table {...props} grid={grid} />}
       detailSlot={<Inspect {...props} grid={grid} />}
       pagingSlot={<Pager {...props} />}

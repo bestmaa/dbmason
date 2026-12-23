@@ -2,6 +2,7 @@ mod audit;
 pub(super) mod browse;
 mod dispatch;
 mod input;
+pub(super) mod inspection;
 mod output;
 mod plan;
 mod service;

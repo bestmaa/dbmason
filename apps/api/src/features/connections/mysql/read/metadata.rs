@@ -1,11 +1,24 @@
+mod describe;
 mod links;
-use super::{Db, Output, Plan, Result, Value, columns, query_as};
-pub async fn run(db: &mut Db, p: &Plan, links: bool) -> Result<Value> {
-    let visible = columns::visible(db, p).await?;
-    if !links {
+mod related;
+mod statement;
+use super::{
+    Db, Operation, Output, Plan, Result, Value, columns, inspection::Report, query::quote, query_as,
+};
+fn qualified(p: &Plan) -> String {
+    format!("{}.{}", quote(&p.schema), quote(&p.table))
+}
+pub async fn run(db: &mut Db, p: &Plan, operation: &Operation) -> Result<Value> {
+    let visible = columns::locked(db, p).await?;
+    if matches!(operation, Operation::Structure { .. }) {
         return Output::metadata(false, visible);
     }
-    let mut rows: Vec<columns::Column> = query_as(links::SQL).bind(&p.table).fetch_all(db).await?;
-    rows.retain(|row| visible.iter().any(|col| col.0 == row.0) && Plan::publishable(&row.3));
-    Output::metadata(true, rows)
+    let report = links::load(db, p, &visible).await?;
+    if let Operation::Related { relation, .. } = operation {
+        return related::run(db, p, report, relation).await;
+    }
+    if matches!(operation, Operation::Relationships { .. }) {
+        return report.legacy();
+    }
+    describe::run(db, p, report, visible).await
 }

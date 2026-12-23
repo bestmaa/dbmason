@@ -2,7 +2,10 @@ import { readWorkspace } from './reader.api'
 import type { ReadRequest, ReadResult } from './reader.api'
 export type { ReadResult } from './reader.api'
 export type Source = { name: string; id: string; revision: string; engine: 'mysql' | 'postgresql' }
-export type Mode = Exclude<ReadRequest['operation']['kind'], 'page' | 'cell' | 'search'>
+export type Mode = Exclude<
+  ReadRequest['operation']['kind'],
+  'page' | 'cell' | 'search' | 'inspect' | 'related'
+>
 export type Branch = { path: string[]; search: string; offset: number; table?: string }
 export const root: Branch = { path: [], search: '', offset: 0 }
 export function navigate(branch: Branch, action: string, data?: ReadResult): Branch {
@@ -50,11 +53,11 @@ export function run(
         : mode === 'query'
           ? { kind: mode, sql: value('sql') }
           : mode === 'structure' || mode === 'relationships'
-            ? {
-                kind: mode,
-                schema: source.engine === 'mysql' ? database : value('schema'),
-                table: value('table'),
-              }
+            ? inspect(
+                source.engine === 'mysql' ? database : value('schema'),
+                value('table'),
+                cursor,
+              )
             : pageRequest(
                 source.engine === 'mysql' ? database : value('schema'),
                 value('table'),
@@ -87,6 +90,12 @@ export function failure(error: unknown) {
     messages[code] ?? 'Could not read from this server. Check the login and the selected database.'
   )
 }
+function inspect(schema: string, table: string, { link, offset }: Cursor): Operation {
+  return link
+    ? { kind: 'related', schema, table, relation: link.id, offset }
+    : { kind: 'inspect', schema, table }
+}
+export type Inspection = Extract<ReadResult, { inspection: unknown }>
 type Operation = ReadRequest['operation']
 type Cell = Omit<Extract<Operation, { kind: 'cell' }>, 'kind' | 'schema' | 'table'>
 export type PageData = Extract<ReadResult, { page: unknown }>
@@ -100,6 +109,7 @@ export type Cursor = {
   columns: string[]
   fields: Fields
   criteria: Criteria
+  link?: Inspection['inspection']['links'][number] | undefined
   cell?: Cell | undefined
 }
 export const empty: Criteria = { filters: [], sort: [], after: [] }
@@ -129,6 +139,9 @@ export function advance(
 ): Cursor {
   const limit = Number(fields.get('limit') ?? 50)
   const { offset, previous, cell, criteria } = current
+  if (step.startsWith('link-') && data && 'inspection' in data) {
+    return { ...firstPage, link: data.inspection.links[Number(step.slice(5))] }
+  }
   if (!step.startsWith('page-')) {
     const base = step === '' && fields.has('offset') ? restart(current) : firstPage
     return { ...base, limit, offset: Number(fields.get('offset') ?? 0) }
