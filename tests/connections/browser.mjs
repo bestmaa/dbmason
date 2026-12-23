@@ -1,3 +1,4 @@
+import { scopedScreen } from '../postgres/scopedScreen.mjs'
 import { grantScreen } from './grantScreen.mjs'
 import { matrixScreen } from './matrixScreen.mjs'
 import { actionScreen } from './actionScreen.mjs'
@@ -54,6 +55,7 @@ export async function screens(browser, fixtures) {
   )
   await mysqlPermissionsScreen({ page, field, button, choose })
   await grantScreen({ page, field, button, choose }, fixtures)
+  await scopedScreen({ page, button, choose }, fixtures)
   const restricted = 'a&bc:' + randomBytes(18).toString('hex')
   protect(restricted)
   const sent = []
@@ -159,6 +161,10 @@ export async function screens(browser, fixtures) {
     assert.equal(await role.button('Check login').count(), id === 3 ? 1 : 0)
     assert.equal(await role.button('Add connection').count(), id === 3 ? 1 : 0)
     await role.page.getByRole('tab', { name: 'Permissions', exact: true }).click()
+    assert.equal(
+      await role.page.getByText('Change PostgreSQL permissions', { exact: true }).count(),
+      0,
+    )
     assert.equal(await role.field('PostgreSQL role').count(), 0)
     assert.equal(await role.page.getByText('Preview a table grant', { exact: true }).count(), 0)
     assert.equal(

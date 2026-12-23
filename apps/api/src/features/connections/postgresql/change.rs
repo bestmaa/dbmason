@@ -1,5 +1,6 @@
 mod check;
 mod preview;
+pub mod scoped;
 pub use preview::grant_state;
 mod database;
 mod identifier;

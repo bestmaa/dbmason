@@ -1,5 +1,5 @@
 import { MysqlUI } from './Mysql.ui'
-import type { useMysqlPermissions } from '../../usePermissions'
+import type { useMysqlPermissions } from '../../hooks/usePermissions'
 type State = ReturnType<typeof useMysqlPermissions>
 type Report = NonNullable<State['report']>
 function rights(text: string) {

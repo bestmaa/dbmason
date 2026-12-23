@@ -1,6 +1,6 @@
 import { GrantUI } from './Grant.ui'
 import type { GrantPlan } from '../../permissions.logic'
-import type { useGrantPlan } from '../../usePermissions'
+import type { useGrantPlan } from '../../hooks/usePermissions'
 type State = ReturnType<typeof useGrantPlan>
 function Review({ plan, state }: { plan: GrantPlan; state: State }) {
   const { user, host, database, schema, table, right, operation } = plan.change

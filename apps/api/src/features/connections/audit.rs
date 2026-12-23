@@ -2,7 +2,7 @@ use super::{Arc, Command, Result, Store, Value, service};
 use crate::shared::identity::{Event, Reason};
 pub async fn execute(store: &Arc<Store>, token: &str, command: Command) -> Result<Value> {
     let (action, id, engine) = match &command {
-        Command::Lifecycle(_) | Command::GrantPlan(_) => {
+        Command::PostgresGrants(_) | Command::Lifecycle(_) | Command::GrantPlan(_) => {
             return service::dispatch(store, token, command).await;
         }
         Command::Privileges(r) => ("inventory.privileges", Some(r.reference()), r.engine()),
