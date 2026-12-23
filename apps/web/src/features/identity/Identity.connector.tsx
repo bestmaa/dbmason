@@ -114,7 +114,7 @@ export function IdentityConnector() {
                     Audit trail
                   </button>
                 )}
-                {user.catalog ? (
+                {import.meta.env.MODE === 'native' ? null : user.catalog ? (
                   <button disabled={pending} onClick={() => open('catalog')}>
                     Browse catalog
                   </button>
