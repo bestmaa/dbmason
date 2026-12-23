@@ -85,6 +85,11 @@ export function state(file, enrolled, native = false) {
     const rows = (q) => db.prepare(q).all()
     assert.equal(rows('PRAGMA integrity_check')[0].integrity_check, 'ok')
     assert.equal(rows('PRAGMA foreign_key_check').length, 0)
+    assert.equal(rows('PRAGMA user_version')[0].user_version, native ? 2 : 0)
+    if (native) {
+      assert.equal(rows('SELECT count(*) n FROM query_items')[0].n, 0)
+      assert.equal(rows('SELECT count(*) n FROM query_preferences')[0].n, 0)
+    }
     const migrations = native
       ? rows('SELECT version,source_revision,setup_completed FROM migration_history')
       : rows('SELECT id,name,batch FROM payload_migrations ORDER BY id')

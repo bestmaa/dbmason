@@ -1,5 +1,10 @@
-use super::super::{Arc, Error, Request, Result, Store, json, storage};
+use super::super::{Arc, Error, Operation, Request, Result, Store, json, storage};
 use crate::shared::identity::Event;
+
+pub fn query(request: &Request, engine: &str) -> Result<()> {
+    request.validate(engine)?;
+    matches!(request.operation, Operation::Query { .. }).then_some(()).ok_or(Error::Invalid)
+}
 
 pub async fn actor(store: &Arc<Store>, token: &str, request: &Request) -> Result<i64> {
     let reference = request.connection.clone();

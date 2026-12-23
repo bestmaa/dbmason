@@ -13,6 +13,7 @@ pub use level::Level;
 mod protected;
 mod validate;
 use super::Reference;
+pub use validate::target as validate_target;
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Request {

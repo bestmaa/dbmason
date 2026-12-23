@@ -1,7 +1,10 @@
 use super::super::{Error, Result, Value, json};
 
-pub fn message(result: Result<Value>) -> Value {
+pub fn message(result: Result<Value>, warning: bool) -> Value {
     match result {
+        Ok(data) if warning => {
+            json!({"kind":"complete", "truncated":data["truncated"], "historyWarning":true})
+        }
         Ok(data) => json!({"kind":"complete", "truncated":data["truncated"]}),
         Err(Error::Cancelled) => json!({"kind":"error", "code":"cancelled"}),
         Err(error) => json!({"kind":"error", "code":code(error)}),

@@ -272,6 +272,36 @@ its job, including while waiting for a slot. Other tabs have independent
 running jobs. Rows received before a cancellation or failure are cleared.
 A completed result can still be marked truncated at the usual limits.
 
+### Private query library
+
+Open **Query library** to save the active SQL draft deliberately. Enter a
+name and select a retention period, or keep the item until deletion. The
+native control store encrypts the name, SQL and exact target reference with
+an authenticated envelope derived from the installation's encryption key.
+The library lists private item metadata for the signed-in account. It opens
+SQL only on an explicit request by that owner. Other accounts, including
+administrators, cannot enumerate or open those items.
+
+Opening a saved item creates an unconfirmed draft in a new tab. Select
+**Use target** and enter the temporary password before running it. A changed
+or removed saved connection requires an explicit retarget. Use **Update saved
+query** to save the revised target or **Save as new** to retain both drafts.
+Query execution resolves live grants again.
+
+Query history starts disabled. To opt in, select **Record successful queries**,
+choose a retention period of one to thirty days and apply the setting.
+Only completed query text and its target are encrypted in history. Failed or
+cancelled reads, metadata requests, result rows and passwords are excluded.
+Turning recording off or clearing history prevents pending queries from
+adding a later entry. **Clear history** removes history entries for this
+account. Saved items have their own deletion and retention controls.
+
+An expired library item is omitted and pruned from the live control store.
+The offline recovery procedure and encrypted backups retain their own
+retention schedule. Unsaved drafts remain only in the open browser workspace
+when history recording is disabled. The service reports a history recording
+failure independently of a completed query result.
+
 ## Session boundaries
 
 The saved login performs fixed preflight checks and disconnects. The requested

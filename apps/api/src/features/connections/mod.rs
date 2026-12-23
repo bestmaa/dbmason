@@ -8,11 +8,14 @@ mod mysql;
 mod network;
 mod postgresql;
 mod probe;
+mod query_library;
+pub use query_library::execute as execute_query_library;
 mod read;
 mod save;
 mod service;
+mod startup;
 mod storage;
-pub use storage::preflight;
+pub use startup::preflight;
 
 use crate::shared::identity::{Error, Store};
 use model::{Destination, Endpoint, Profile, Reference, Secret};

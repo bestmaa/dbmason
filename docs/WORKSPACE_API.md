@@ -113,6 +113,41 @@ It returns up to 200 suggestions and indicates clipped coverage with
 `truncated`. Narrow the search if the response is limited. A suggestion grants
 no permission, and each query run resolves its projection and access again.
 
+## Private saved queries and history
+
+POST `/api/v1/query-library` is a same-origin, account-session endpoint with
+the workspace request limit. The JSON `action` selects `list`, `open`,
+`save`, `delete`, `settings`, `setHistory` or `clearHistory`. Library items
+are addressed by an opaque ID and belong to one account. Lists page at 25
+items and return metadata. An explicit `open` returns the encrypted item's
+SQL after ownership verification. Saving or updating an item requires a
+current saved connection reference and exact target. A stale item is marked
+`requiresRetarget` and remains a draft when opened.
+
+History preferences default to disabled. `setHistory` changes recording and
+its retention period. `clearHistory` removes that account's history. The
+server rechecks the opt-in revision at completion so a pending query cannot
+restore history after clearing or disabling it. Saved queries have independent
+retention and deletion. The audit trail records only action metadata and
+opaque item fingerprints.
+
+| Action | Additional input |
+| --- | --- |
+| `list` | `kind` (`saved` or `history`), `offset` |
+| `open` | `kind`, `id` |
+| `save` | `previous` (null or ID and version), `name`, `target`, `sql`, `retentionDays` (null or 1–365) |
+| `delete` | `kind`, `id`, `version` |
+| `settings` | none |
+| `setHistory` | `enabled`, `retentionDays` (1–30) |
+| `clearHistory` | none |
+
+The saved target contains the connection ID and revision, engine, database,
+restricted user, and nullable MySQL account host. It contains no password.
+
+For a successful streamed query, the optional terminal field
+`historyWarning: true` reports that an enabled history write failed. The
+query's completion and truncation result remain valid.
+
 ## Regeneration and testing
 
 From the repository root run `node scripts/generate-workspace.mjs` after a

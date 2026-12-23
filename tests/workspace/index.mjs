@@ -7,6 +7,8 @@ import { completion } from './completion.mjs'
 import { explore } from './explorer.mjs'
 import { budget } from './budget.mjs'
 import { streamWorkspace } from './stream.mjs'
+import { history } from './history.mjs'
+import { queryLibrary } from './queryLibrary.mjs'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -108,6 +110,8 @@ export async function workspace({ fixture, record, sessions, db, pid, request })
   }
   await budget({ fixture, record, sessions, request }, sql)
   await streamWorkspace({ fixture, record, sessions, request, db, pid }, sql)
+  await history({ fixture, record, sessions, request, db, pid }, sql, read)
+  await queryLibrary({ fixture, record, sessions, request, db, pid }, sql, read)
   await records(fixture, sql, read, client(fixture, record, viewer))
   if (pg) {
     sql.own()

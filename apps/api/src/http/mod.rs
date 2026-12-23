@@ -9,6 +9,7 @@ mod headers;
 mod health;
 mod identity;
 mod inventory;
+mod query_library;
 mod read;
 mod routes;
 mod verify;
