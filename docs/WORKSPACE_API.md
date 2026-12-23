@@ -8,6 +8,9 @@ Each server accepts only the session type for its configured mode.
 The GET catalog route accepts no remote credentials, SQL or connection ID.
 Account mode also supports POST /api/v1/workspace/{engine}/read with a saved
 connection reference, transient database login and a typed operation.
+For SQL queries, POST /api/v1/workspace/{engine}/stream accepts the same
+envelope with `operation.kind` equal to `query`. It returns newline-delimited
+JSON with `application/x-ndjson` and no-store headers.
 See [restricted reads](RESTRICTED_READS.md) for SQL scope and limits.
 Account mode has a separate [saved connection API](SAVED_CONNECTIONS.md).
 The production application keeps its own session, access checks and audit.
@@ -70,6 +73,24 @@ Use an empty schema except for PostgreSQL relations. MySQL skips `schemas`.
 The result columns are `name` and `kind`. Request the next 100 entries only
 when `truncated` is true, keeping the same parent and search. Wildcard
 characters are literal. No parent discovery comes from management inventory.
+
+## Streaming queries
+
+The first event contains `kind: "job"` and an opaque `id`. A successful
+query emits `columns` with the column names, then `rows` with bounded batches
+of strings and nulls. The final `complete` event contains `truncated`.
+An `error` event contains a sanitized string HTTP status or `cancelled`.
+A disconnected or otherwise incomplete response must discard partial rows.
+Clients may POST `{"id":"<job id>"}` to
+`/api/v1/workspace/{engine}/cancel` with the same session and exact origin.
+An accepted cancellation returns 204; await the stream's terminal event to
+know whether cleanup completed. Unknown, finished and foreign jobs return 409.
+
+Job references are in-memory only and bound to the requesting actor, session,
+engine and saved connection. The service retains at most ten references.
+It rechecks access and revision before publishing each frame of data. The
+one-frame channel applies backpressure to engine reads. Existing query and
+response limits apply. A complete response follows rollback and audit.
 
 ## Regeneration and testing
 

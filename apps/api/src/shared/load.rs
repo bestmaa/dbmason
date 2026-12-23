@@ -18,6 +18,7 @@ impl App {
             pilot: if release { None } else { Some(Arc::new((Target::load("PG")?, Target::load("MYSQL")?))) },
             inventory: Arc::new(tokio::sync::Semaphore::new(2)),
             reads: Arc::new(super::budget::Budget::new()),
+            jobs: Arc::new(super::jobs::Jobs::default()),
             probes: Arc::new(tokio::sync::Semaphore::new(2)),
             slots: Arc::new(tokio::sync::Semaphore::new(2)),
         })

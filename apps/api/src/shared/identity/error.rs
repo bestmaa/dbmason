@@ -9,6 +9,7 @@ pub enum Error {
     Attempt,
     Remote,
     Timeout,
+    Cancelled,
 }
 impl From<rusqlite::Error> for Error {
     fn from(_: rusqlite::Error) -> Self {

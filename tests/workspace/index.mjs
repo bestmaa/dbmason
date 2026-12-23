@@ -5,6 +5,7 @@ import { pages } from './pages.mjs'
 import { visibility } from './visibility.mjs'
 import { explore } from './explorer.mjs'
 import { budget } from './budget.mjs'
+import { streamWorkspace } from './stream.mjs'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -104,6 +105,7 @@ export async function workspace({ fixture, record, sessions, db, pid, request })
     sql.restore()
   }
   await budget({ fixture, record, sessions, request }, sql)
+  await streamWorkspace({ fixture, record, sessions, request, db, pid }, sql)
   await records(fixture, sql, read, client(fixture, record, viewer))
   if (pg) {
     sql.own()

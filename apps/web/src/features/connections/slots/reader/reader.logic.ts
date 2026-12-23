@@ -1,5 +1,7 @@
-import { readWorkspace } from './reader.api'
+import { readWorkspace, ReadRequestSchema } from './reader.api'
 import type { ReadRequest, ReadResult } from './reader.api'
+import { streamQuery } from '../../../../shared/capabilities/query-stream/queryStream.api'
+import type { StreamCallbacks } from '../../../../shared/capabilities/query-stream/queryStream.api'
 export type { ReadResult } from './reader.api'
 export type Source = { name: string; id: string; revision: string; engine: 'mysql' | 'postgresql' }
 export type Mode = Exclude<
@@ -42,7 +44,8 @@ export function run(
   signal: AbortSignal,
   branch: Branch,
   cursor: Cursor,
-) {
+  stream: StreamCallbacks,
+): Promise<ReadResult> {
   const value = (name: string) => String(form.get(name) ?? '')
   const database = branch.path[0] ?? value('database')
   const operation: ReadRequest['operation'] =
@@ -63,18 +66,24 @@ export function run(
                 value('table'),
                 cursor,
               )
-  return readWorkspace(
-    source.engine,
-    {
-      connection: { id: source.id, revision: source.revision },
-      database,
-      user: value('user').trim(),
-      host: value('host').trim() || null,
-      password: String(form.get('password') ?? ''),
-      operation,
-    },
-    signal,
-  )
+  const request = {
+    connection: { id: source.id, revision: source.revision },
+    database,
+    user: value('user').trim(),
+    host: value('host').trim() || null,
+    password: String(form.get('password') ?? ''),
+    operation,
+  }
+  return mode === 'query'
+    ? streamQuery(source.engine, JSON.stringify(ReadRequestSchema.parse(request)), signal, stream)
+    : readWorkspace(source.engine, request, signal)
+}
+
+export function identityText(values: FormData) {
+  const user = String(values.get('user') ?? '').trim()
+  const host = String(values.get('host') ?? '').trim()
+  const database = String(values.get('database') ?? '')
+  return user ? user + (host ? '@' + host : '') + (database ? ' / ' + database : '') : ''
 }
 export function failure(error: unknown) {
   const code = error instanceof Error ? error.message : ''
@@ -85,6 +94,9 @@ export function failure(error: unknown) {
     '409': 'This connection changed. Refresh it and try again.',
     '429': 'The read queue is full or the wait expired. Try again shortly.',
     '504': 'Read timed out. Try a smaller query.',
+    cancelled: 'Query cancelled.',
+    'incomplete-stream': 'Query stream ended before completion. Read again.',
+    'invalid-stream': 'Query stream could not be verified. Read again.',
   }
   return (
     messages[code] ?? 'Could not read from this server. Check the login and the selected database.'

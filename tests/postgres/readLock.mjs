@@ -14,17 +14,17 @@ export async function lock({ username, user, database, port, secret }, during) {
   try {
     await owner.query('BEGIN')
     await owner.query('LOCK TABLE public.read_items IN ACCESS EXCLUSIVE MODE')
-    await during(async () => {
+    await during(async (expected = 1) => {
       for (let i = 0; i < 80; i++) {
         await owner.query('SELECT pg_stat_clear_snapshot()')
         const result = await owner.query(
           'SELECT pid FROM pg_stat_activity WHERE usename=$1 AND pg_backend_pid()=ANY(pg_blocking_pids(pid))',
           [user],
         )
-        if (result.rowCount) return
+        if (result.rowCount === expected) return
         await delay(10)
       }
-      assert.fail('Expected blocked PostgreSQL reader')
+      assert.fail('Expected PostgreSQL blocked-reader count ' + expected)
     })
   } finally {
     await owner.query('ROLLBACK')

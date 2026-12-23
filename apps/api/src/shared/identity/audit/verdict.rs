@@ -15,6 +15,7 @@ pub enum Reason {
     Storage,
     Remote,
     Timeout,
+    Cancelled,
     Partial,
     Uncertain,
     Missing,
