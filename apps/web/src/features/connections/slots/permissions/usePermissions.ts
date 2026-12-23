@@ -1,3 +1,4 @@
+import { preview, recheck, type GrantPlan } from './permissions.logic'
 import { useEffect, useRef, useState } from 'react'
 import {
   actionChoices,
@@ -129,3 +130,66 @@ function useInspection<T>(
   return { busy, error, report, clear, inspect }
 }
 export type { Report }
+
+export function useGrantPlan(row: Saved) {
+  const active = useRef<AbortController | null>(null)
+  const [plan, setPlan] = useState<GrantPlan>()
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => () => active.current?.abort(), [])
+  useEffect(() => {
+    if (!plan?.proof) return
+    const timer = setTimeout(() => {
+      setPlan(undefined)
+      setError('Preview expired. Request a new preview.')
+    }, 120000)
+    return () => clearTimeout(timer)
+  }, [plan])
+  function clear() {
+    active.current?.abort()
+    active.current = null
+    setBusy(false)
+    setError('')
+    setPlan(undefined)
+  }
+  async function run(form?: HTMLFormElement) {
+    if (active.current || (!form && !plan?.proof)) return
+    clear()
+    const controller = new AbortController()
+    active.current = controller
+    setBusy(true)
+    try {
+      const result = form
+        ? await preview(row, form, controller.signal)
+        : plan && (await recheck(row, plan, controller.signal))
+      if (!controller.signal.aborted) setPlan(result)
+    } catch (reason) {
+      if (controller.signal.aborted) return
+      const code = reason instanceof Error ? reason.message : ''
+      setError(
+        code === '409'
+          ? 'The preview expired or its target changed. Start again.'
+          : code === '403'
+            ? 'Review blocked. Check your role, the target account, table and grant authority.'
+            : code === '400'
+              ? 'Check the names and select a supported table privilege.'
+              : messageFor(reason),
+      )
+    } finally {
+      if (!controller.signal.aborted) {
+        active.current = null
+        setBusy(false)
+      }
+    }
+  }
+  return {
+    plan,
+    error,
+    busy,
+    clear,
+    database: row.target?.database ?? '',
+    mysql: row.engine === 'mysql',
+    submit: (form: HTMLFormElement) => void run(form),
+    validate: () => void run(),
+  }
+}

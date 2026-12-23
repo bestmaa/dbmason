@@ -1,4 +1,4 @@
-mod confirmations;
+pub mod confirmations;
 use super::{Context, Error, Result, Value, json};
 use openssl::sha::sha256;
 impl Context<'_> {

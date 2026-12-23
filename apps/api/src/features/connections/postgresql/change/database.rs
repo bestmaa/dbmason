@@ -12,7 +12,7 @@ pub async fn create(db: &mut Db, ctx: &Context<'_>, c: &Change) -> Result<Value>
         if info.2 {
             return Err(Error::Forbidden);
         }
-        check::inspect(db, ctx, &info.0).await?;
+        check::inspect(db, ctx.ip, ctx.secret, &ctx.secret.target.database, &info.0).await?;
         state = json!(info);
         sql.push_str(&format!(" OWNER {}", ident(role)));
     }

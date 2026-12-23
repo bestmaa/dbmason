@@ -24,7 +24,7 @@ export type Saved = z.infer<typeof record>
 export type Draft = z.infer<typeof Profile>
 export const modes = sslMode.options
 
-async function call(command: object, signal?: AbortSignal) {
+export async function call(command: object, signal?: AbortSignal) {
   const response = await fetch('/api/v1/connections', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

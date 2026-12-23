@@ -13,6 +13,7 @@ pub use reference::Reference;
 #[derive(serde::Deserialize)]
 #[serde(tag = "action", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Command {
+    GrantPlan(Box<super::grants::Request>),
     Lifecycle(Box<super::lifecycle::Request>),
     Privileges(Box<Privileges>),
     Matrix(Box<matrix::Request>),

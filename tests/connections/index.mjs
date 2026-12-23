@@ -1,3 +1,4 @@
+import { grantPlans } from './grantPlan.mjs'
 import { mysqlPrivileges } from '../mysql/privileges.mjs'
 import { privileges } from '../postgres/privileges.mjs'
 import { audit } from './audit.mjs'
@@ -210,11 +211,14 @@ export async function verifyConnections(browser, binary, targets, fixtures) {
       const sealed = encrypted(db, fingerprint)
       const saved = []
       const verifyReaders = []
+      const expired = []
       for (const fixture of fixtures) {
         saved.push(await exercise(db, file, fixture, sessions))
         await lifecycle(request, db, file, fixture, saved.at(-1), sessions)
         await privileges(request, fixture, saved.at(-1), sessions, db)
         await mysqlPrivileges(request, fixture, saved.at(-1), sessions, profile)
+        const verifyExpiry = await grantPlans(request, db, file, fixture, saved.at(-1), sessions)
+        if (verifyExpiry) expired.push(verifyExpiry)
         verifyReaders.push(
           await workspace({ fixture, record: saved.at(-1), sessions, db, pid, request }),
         )
@@ -228,6 +232,7 @@ export async function verifyConnections(browser, binary, targets, fixtures) {
         { cwd: 'apps/api', env: { ...process.env, ...targets }, stdio: 'inherit' },
       )
       for (const record of saved) await request(owner, operation('check', record))
+      for (const check of expired) await check()
       await screens(browser, fixtures)
       for (const verify of verifyReaders) await verify()
       console.log('Redacted previews and one-time URLs passed in Chromium.')

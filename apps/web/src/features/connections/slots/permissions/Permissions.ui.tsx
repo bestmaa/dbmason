@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 export interface PermissionsUIProps {
+  grantSlot: ReactNode
   matrixSlot: ReactNode
   actionSlot: ReactNode
   inventorySlot: ReactNode
@@ -33,6 +34,7 @@ export function PermissionsUI(props: PermissionsUIProps) {
       </p>
       {props.matrixSlot}
       {props.actionSlot}
+      {props.grantSlot}
       {props.inventorySlot}
     </section>
   )

@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict'
+import { redacted } from '../identity/fixture.mjs'
+
+export async function grantScreen({ page, field, button, choose }, fixtures) {
+  const result = page.getByRole('region', { name: 'Grant review' })
+  const list = page.getByRole('combobox', { name: 'Table privilege', exact: true })
+  const operation = page.getByRole('combobox', { name: 'Grant operation', exact: true })
+  for (const fixture of fixtures) {
+    const pg = fixture.engine === 'postgresql'
+    await choose(fixture.engine)
+    await page.getByRole('tab', { name: 'Permissions', exact: true }).click()
+    await page.getByText('Preview a table grant', { exact: true }).click()
+    await field('Grant target login').fill('plan_target')
+    if (pg) await field('Grant schema').fill('plan_data')
+    else await field('Grant target host').fill('%')
+    await field('Grant database').fill(pg ? fixture.database : 'plan_data')
+    await field('Grant table').fill('orders')
+    await button('Preview grant plan').click()
+    await result.getByText('No changes needed').waitFor()
+    assert.equal(await button('Recheck plan').count(), 0)
+    await list.selectOption('INSERT')
+    assert.equal(await result.count(), 0)
+    await button('Preview grant plan').click()
+    await result.getByText('Proposed change').waitFor()
+    const text = await result.innerText()
+    redacted(text)
+    assert.match(text, /Preserve\s*SELECT/)
+    assert.doesNotMatch(text, /\b[a-f0-9]{64}\b/)
+    if (!pg) await result.getByText(/match remote clients/).waitFor()
+    await button('Recheck plan').click()
+    await result.getByText('Plan rechecked · No changes applied').waitFor()
+    assert.equal(await button('Recheck plan').count(), 0)
+    await operation.selectOption('revoke')
+    await list.selectOption('SELECT')
+    await button('Preview grant plan').click()
+    await result.getByText('Proposed change').waitFor()
+    assert.match(await result.innerText(), /Remove\s*SELECT/)
+    await page.setViewportSize({ width: 375, height: 820 })
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+    await page.setViewportSize({ width: 1150, height: 860 })
+    await button('Discard preview').click()
+    assert.equal(await result.count(), 0)
+    await page.getByRole('tab', { name: 'Overview', exact: true }).click()
+  }
+  console.log('Grant preview, field resets, read-only confirmation and narrow layout passed.')
+}
