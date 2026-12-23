@@ -1,92 +1,55 @@
+import { TemplatesConnector } from './slots/templates/Templates.connector'
+import { ActivityConnector } from './slots/activity/Activity.connector'
+import { ExplorerConnector } from './slots/explorer/Explorer.connector'
+import { ContextConnector } from './slots/context/Context.connector'
+import { PermissionsConnector } from './slots/permissions/Permissions.connector'
 import { ReaderConnector } from './slots/reader/Reader.connector'
 import { LifecycleConnector } from './slots/lifecycle/Lifecycle.connector'
 import { EditorConnector } from './slots/editor/Editor.connector'
 import { ConnectionsUI } from './Connections.ui'
 import { useConnections } from './useConnections'
 
-type Props = { manage: boolean; canCreate: boolean; onBack: () => void }
+type Props = {
+  account: string
+  roles: string
+  manage: boolean
+  canCreate: boolean
+  onBack: () => void
+}
 type State = ReturnType<typeof useConnections>
 export type EditorState = Pick<State, 'row' | 'modes' | 'busy' | 'preview' | 'show'>
-function Templates({ state }: { state: State }) {
-  const { row, names, copy, show, clearPassword } = state
-  if (!row?.target) return null
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault()
-        void copy(event.currentTarget, false)
-      }}
-      onChange={(event) => {
-        if (event.target instanceof HTMLInputElement && event.target.name === 'password') return
-        clearPassword(event.currentTarget)
-      }}
-    >
-      <label>
-        Standard login
-        <select name="principal">
-          {names.map((name) => (
-            <option key={name}>{name}</option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Database
-        <input name="database" required defaultValue={row.target.database} />
-      </label>
-      <label>
-        Destination
-        <select name="destination">
-          <option value="internal">
-            Internal · {row.target.host}:{row.target.port}
-          </option>
-          {row.external && (
-            <option value="external">
-              External · {row.external.host}:{row.external.port}
-            </option>
-          )}
-        </select>
-      </label>
-      <label>
-        Login password
-        <input type="password" name="password" autoComplete="off" required />
-      </label>
-      <p>The password stays in this browser. A complete URL puts it on your clipboard.</p>
-      <div className="server-actions">
-        <button
-          type="button"
-          onClick={(event) => {
-            if (event.currentTarget.form) void copy(event.currentTarget.form, true)
-          }}
-        >
-          Copy template
-        </button>
-        <button type="submit">Copy URL once</button>
-        <button type="button" onClick={() => show(row)}>
-          Close
-        </button>
-      </div>
-    </form>
-  )
-}
-
+export type TemplateState = Pick<State, 'row' | 'names' | 'copy' | 'show' | 'clearPassword'>
 function Content({
   state,
   manage,
   canCreate,
+  roles,
 }: {
   state: State
+  roles: string
   manage: boolean
   canCreate: boolean
 }) {
   const { row, view, draft, busy, show } = state
-  if (view === 'read' && canCreate && row)
-    return <ReaderConnector source={row} onBack={() => show(row)} />
+  if (row && view === 'activity' && row.capabilities.activity)
+    return <ActivityConnector row={row} />
+  if (row && view === 'permissions')
+    return <PermissionsConnector roles={roles} row={row} manage={manage} canCreate={canCreate} />
+  if ((view === 'read' || view === 'structure' || view === 'relationships') && canCreate && row)
+    return (
+      <ReaderConnector
+        initial={view === 'read' ? 'catalog' : view}
+        identify={state.setReader}
+        source={row}
+        onBack={() => show(row)}
+      />
+    )
   if (view === 'manage' && manage && row?.target)
     return (
       <LifecycleConnector row={row} busy={busy} setBusy={state.setBusy} onClose={() => show(row)} />
     )
   if (view === 'edit') return <EditorConnector state={state} manage={manage} />
-  if (view === 'copy') return <Templates state={state} />
+  if (view === 'copy') return <TemplatesConnector state={state} />
   if (view === 'remove')
     return (
       <>
@@ -150,13 +113,17 @@ function Content({
       </>
     )
   }
-  if (!row) return <p>Select a connection to inspect it.</p>
+  if (!row) return <p>Choose a saved server to see its workspace and available actions.</p>
   return (
     <>
-      <p>{row.engine}</p>
+      {!canCreate && (
+        <p>
+          View workspace permissions or check server activity. Your role does not allow data reads.
+        </p>
+      )}
       {row.target && (
         <p>
-          {row.target.host}:{row.target.port} · {row.target.database} · {row.target.sslMode}
+          Management endpoint · {row.target.host}:{row.target.port} · {row.target.sslMode}
         </p>
       )}
       <div className="server-actions">
@@ -187,58 +154,87 @@ function Content({
           </>
         )}
       </div>
+      {manage && (
+        <details className="revision">
+          <summary>Environment configuration</summary>
+          <p>Use this revision in DBMASON_ENVIRONMENTS for the current saved settings.</p>
+          <code>{row.revision}</code>
+        </details>
+      )}
     </>
   )
 }
 
 export function ConnectionsConnector(props: Props) {
-  const state = useConnections()
+  const state = useConnections(props)
   const { rows, row, view, busy, show } = state
-  const title =
-    view === 'edit'
-      ? row
-        ? 'Edit connection'
-        : 'Add connection'
-      : view === 'review'
-        ? 'Review changes'
-        : view === 'copy'
-          ? 'Connection URLs'
-          : view === 'remove'
-            ? 'Remove locally'
-            : (row?.name ?? 'Connections')
+  const { action, current, access, engineLabel } = state
   return (
     <ConnectionsUI
-      title={title}
+      title={row && action !== row.name ? row.name + ' · ' + action : action}
       message={state.message}
       busy={busy}
       canCreate={props.canCreate}
       onRefresh={state.refresh}
       onCreate={() => show(undefined, 'edit')}
       onBack={props.onBack}
+      account={props.account + ' · ' + props.roles}
+      selectorSlot={
+        <label>
+          Connection
+          <select
+            disabled={busy || !rows.length}
+            value={row?.id ?? ''}
+            onChange={(e) => state.select(e.currentTarget.value)}
+          >
+            <option value="" disabled>
+              Select a server
+            </option>
+            {rows.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name} · {engineLabel(item)}
+              </option>
+            ))}
+          </select>
+        </label>
+      }
       listSlot={
-        <div className="server-list">
-          {!busy && !rows.length && <p>No connections loaded.</p>}
-          {rows.map((item) => (
-            <button
-              key={item.id}
-              className={item.id === row?.id ? 'active' : ''}
-              disabled={busy}
-              onClick={() => show(item)}
-            >
-              {item.name}
-              <span>{item.engine}</span>
-            </button>
-          ))}
-          {state.truncated && <p>Showing the first 200 connections.</p>}
-        </div>
+        <ExplorerConnector
+          {...props}
+          rows={rows}
+          row={row}
+          busy={busy}
+          truncated={state.truncated}
+          select={state.select}
+        />
+      }
+      contextSlot={
+        row ? (
+          <ContextConnector
+            {...props}
+            row={row}
+            view={view}
+            reader={state.reader}
+            busy={busy}
+            select={state.select}
+          />
+        ) : null
       }
       detailSlot={
-        <Content
-          key={(row?.id ?? 'new') + view}
-          state={state}
-          manage={props.manage}
-          canCreate={props.canCreate}
-        />
+        <div
+          role={row ? 'tabpanel' : undefined}
+          id="workspace-panel"
+          aria-labelledby={current ? 'tab-' + current : undefined}
+          tabIndex={row ? 0 : undefined}
+        >
+          <Content
+            key={JSON.stringify([row?.id, row?.revision, view])}
+            state={state}
+            manage={access.manage}
+            canCreate={access.read}
+            roles={props.roles}
+          />
+        </div>
       }
     />
   )

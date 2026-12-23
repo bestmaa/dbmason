@@ -2,6 +2,9 @@ use super::{Operation, Plan, Request, Result};
 impl Plan {
     pub fn from_request(r: &Request, pg: bool) -> Result<Option<Self>> {
         let plan = match &r.operation {
+            Operation::Structure { schema, table } | Operation::Relationships { schema, table } => {
+                Self::new(schema.clone(), table.clone())
+            }
             Operation::Catalog {} => return Ok(None),
             Operation::Rows { schema, table, limit, offset } => {
                 let mut plan = Self::new(schema.clone(), table.clone());

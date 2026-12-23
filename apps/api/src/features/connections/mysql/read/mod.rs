@@ -2,13 +2,14 @@ mod access;
 mod columns;
 mod failure;
 mod fetch;
+mod metadata;
 
 mod preflight;
 mod query;
 use super::{
     super::{
         Error, Result, Value,
-        read::{Output, Plan, Session},
+        read::{Operation, Output, Plan, Session},
     },
     options,
 };

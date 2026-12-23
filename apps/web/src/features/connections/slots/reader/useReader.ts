@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { run, failure } from './reader.logic'
 import type { ReadResult, Mode, Source } from './reader.logic'
-export function useReader(source: Source) {
-  const [mode, setMode] = useState<Mode>('catalog')
+export function useReader(source: Source, initial: Mode, identify: (value: string) => void) {
+  const [mode, setMode] = useState<Mode>(initial)
   const [result, setResult] = useState<ReadResult>()
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -25,12 +25,23 @@ export function useReader(source: Source) {
     if (['user', 'database', 'host', 'mode'].includes(field)) {
       const input = form.querySelector<HTMLInputElement>('input[name=password]')
       if (input) input.value = ''
+      const values = new FormData(form)
+      const user = String(values.get('user') ?? '').trim()
+      const host = String(values.get('host') ?? '').trim()
+      const database = String(values.get('database') ?? '').trim()
+      identify(user ? user + (host ? '@' + host : '') + (database ? ' / ' + database : '') : '')
+      if (field !== 'mode') {
+        for (const node of form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+          '[name=table],[name=sql],[name=schema]',
+        ))
+          node.value = node.name === 'schema' ? 'public' : ''
+      }
     }
   }
   async function submit(form: HTMLFormElement) {
     if (active.current) return
     const fields = new FormData(form)
-    reset(form, 'user')
+    reset(form, 'mode')
     const controller = new AbortController()
     active.current = controller
     setBusy(true)

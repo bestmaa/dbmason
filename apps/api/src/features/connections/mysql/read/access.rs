@@ -7,6 +7,15 @@ pub async fn read(db: &mut Db, ctx: &Session<'_>) -> Result<Value> {
     let host = r.host.as_deref().ok_or(Error::Invalid)?;
     check(db, &r.user, host, &r.database).await.map_err(|_| Error::Forbidden)?;
     if let Some(plan) = &ctx.plan {
+        if matches!(r.operation, super::Operation::Structure { .. } | super::Operation::Relationships { .. })
+        {
+            return super::metadata::run(
+                db,
+                plan,
+                matches!(r.operation, super::Operation::Relationships { .. }),
+            )
+            .await;
+        }
         return fetch::run(db, plan).await;
     }
     let mut out = Output::new(vec!["schema".into(), "table".into()], 500);

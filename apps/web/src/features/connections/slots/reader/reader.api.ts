@@ -15,6 +15,11 @@ export const ReadRequestSchema = z.strictObject({
       offset: z.number().int().min(0).max(100000),
     }),
     z.strictObject({ kind: z.enum(['query']), sql: z.string().max(32768) }),
+    z.strictObject({
+      kind: z.enum(['structure', 'relationships']),
+      schema: z.string(),
+      table: z.string(),
+    }),
   ]),
 })
 export type ReadRequest = z.infer<typeof ReadRequestSchema>

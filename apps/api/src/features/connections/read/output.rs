@@ -1,3 +1,4 @@
+mod metadata;
 mod push;
 use super::{Error, Result, Value, json};
 pub struct Output {

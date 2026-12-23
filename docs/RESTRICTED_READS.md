@@ -16,7 +16,15 @@ identity clears the previous result and password.
 | --- | --- |
 | Visible tables | Up to 500 base tables visible to the supplied login |
 | Browse rows | A named schema and table, up to 200 rows, offset up to 100,000 |
+| Structure | Up to 200 columns on a readable table |
+| Relationships | Up to 200 visible outgoing foreign key column pairs |
 | SQL query | One simple SELECT on a base table, at most 32,768 characters |
+
+The [workspace](WORKSPACE_SHELL.md) also accepts structure and relationships
+operations with schema and table fields under the same reader session rules.
+PostgreSQL requires schema usage and table SELECT for each side of a
+relationship. MySQL limits both sides to the selected database and checks
+visible column privileges. These operations return metadata only.
 
 ```sql
 SELECT id, label FROM read_items WHERE id = 19 ORDER BY id LIMIT 20

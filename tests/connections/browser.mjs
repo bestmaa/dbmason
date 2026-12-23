@@ -1,3 +1,4 @@
+import { workspaceShell } from '../workspace/shell.mjs'
 import { auditScreen } from './audit.mjs'
 import { readScreen } from '../workspace/browser.mjs'
 import assert from 'node:assert/strict'
@@ -31,7 +32,7 @@ async function signedIn(browser, index) {
   await auditScreen(page, button, index)
   await button('Saved connections').click()
   const choose = (engine) =>
-    page.getByRole('button', { name: new RegExp('^' + engine + ' fixture') }).click()
+    page.getByRole('treeitem', { name: new RegExp('^' + engine + ' fixture') }).click()
   const finish = async () => {
     await page.close()
     redacted(logs.join('\n'))
@@ -41,6 +42,7 @@ async function signedIn(browser, index) {
 
 export async function screens(browser, fixtures) {
   const { page, field, button, choose, finish } = await signedIn(browser, 1)
+  await workspaceShell({ page, field, button, choose }, fixtures)
   const restricted = 'a&bc:' + randomBytes(18).toString('hex')
   protect(restricted)
   const sent = []
@@ -131,6 +133,11 @@ export async function screens(browser, fixtures) {
     const role = await signedIn(browser, id)
     if (id === 3) await readScreen(role, fixtures)
     await role.choose('postgresql')
+    assert.equal(await role.page.getByRole('tab', { name: 'Structure' }).count(), id === 3 ? 1 : 0)
+    assert.equal(
+      await role.page.getByRole('tab', { name: 'Relationships' }).count(),
+      id === 3 ? 1 : 0,
+    )
     assert.equal(await role.button('Databases and logins').count(), 0)
     assert.equal(await role.button('Read data').count(), id === 3 ? 1 : 0)
     assert.equal(await role.button('Edit connection').count(), 0)

@@ -7,7 +7,7 @@ mod service;
 use super::{Arc, Error, Reference, Result, Secret, Store, Value, json, mysql, network, postgresql, storage};
 use crate::shared::App;
 pub use audit::execute;
-use input::Operation;
+pub(super) use input::Operation;
 pub use input::Request;
 pub(super) use output::Output;
 pub(super) use plan::{Plan, identifier};

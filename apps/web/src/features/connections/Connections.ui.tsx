@@ -8,22 +8,25 @@ export interface ConnectionsUIProps {
   canCreate: boolean
   message: string
   title: string
+  account: string
   listSlot: ReactNode
+  contextSlot: ReactNode
   detailSlot: ReactNode
+  selectorSlot: ReactNode
 }
 export function ConnectionsUI(props: ConnectionsUIProps) {
   return (
     <main className="connections">
       <header>
         <span className="brand">DBMason</span>
-        <span>Local workspace</span>
+        <span className="account-label">{props.account}</span>
         <button disabled={props.busy} onClick={props.onBack}>
           My account
         </button>
       </header>
       <div className="servers">
-        <aside>
-          <p className="eyebrow">Saved connections</p>
+        <aside aria-label="Saved servers">
+          {props.selectorSlot}
           <div className="server-actions">
             {props.canCreate && (
               <button className="selected" disabled={props.busy} onClick={props.onCreate}>
@@ -38,6 +41,8 @@ export function ConnectionsUI(props: ConnectionsUIProps) {
         </aside>
         <section className="server-panel">
           <h1>{props.title}</h1>
+          {props.contextSlot}
+
           {props.busy && <p role="status">Working…</p>}
           <p role="alert">{props.message}</p>
           {props.detailSlot}

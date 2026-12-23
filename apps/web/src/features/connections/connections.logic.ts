@@ -1,6 +1,15 @@
 import { Profile, copy } from './connections.api'
 import type { Saved, Draft, Change } from './connections.api'
-export { lifecycle, check, list, save, remove, principals, modes } from './connections.api'
+export {
+  activity,
+  lifecycle,
+  check,
+  list,
+  save,
+  remove,
+  principals,
+  modes,
+} from './connections.api'
 export type { Saved, Draft, Change, Outcome } from './connections.api'
 
 export function proposal(fields: FormData, row?: Saved) {
@@ -104,4 +113,37 @@ export function describeFailure(error: unknown) {
     return 'Target missing, already present or changed. Check the exact identity and preview again.'
   if (code === '401' || code === '429' || code.startsWith('audit/')) return messageFor(error)
   return 'Could not verify the outcome. Inspect live accounts and databases before retrying.'
+}
+
+export type Access = { manage: boolean; canCreate: boolean }
+export const engineLabel = (row: Saved) => (row.engine === 'mysql' ? 'MySQL' : 'PostgreSQL')
+export function permissions(row: Saved, rights: Access) {
+  return {
+    manage: rights.manage && row.capabilities.manage && !!row.target,
+    read: rights.canCreate && row.capabilities.read,
+    activity: row.capabilities.activity,
+  }
+}
+export function pages(row: Saved, access: Access) {
+  const allowed = permissions(row, access)
+  return (
+    [
+      ['detail', 'Overview', true],
+      ['read', 'Data', allowed.read],
+      ['structure', 'Structure', allowed.read],
+      ['relationships', 'Relationships', allowed.read],
+      ['permissions', 'Permissions', true],
+      ['activity', 'Activity', allowed.activity],
+    ] as const
+  ).filter(([, , enabled]) => enabled)
+}
+export type Page = ReturnType<typeof pages>[number][0]
+export function label(environment: Saved['environment']) {
+  return {
+    unknown: 'Unclassified · Treat as production',
+    production: 'Production',
+    development: 'Development',
+    test: 'Test',
+    staging: 'Staging',
+  }[environment]
 }

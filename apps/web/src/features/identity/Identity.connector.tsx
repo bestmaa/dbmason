@@ -36,6 +36,8 @@ export function IdentityConnector() {
   if (user && screen === 'connections')
     return (
       <ConnectionsConnector
+        account={user.name}
+        roles={user.roles.join(', ')}
         manage={user.manage}
         canCreate={user.catalog}
         onBack={() => open('account')}

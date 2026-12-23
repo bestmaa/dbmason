@@ -37,6 +37,19 @@ export async function workspace({ fixture, record, sessions, db, pid, request })
   const list = await read(catalog)
   assert.ok(list.rows.some(([schema, name]) => schema === sql.schema && name === 'read_items'))
   assert.ok(!list.rows.some(([, name]) => name === 'private_items'))
+  const inspect = { kind: 'structure', schema: sql.schema, table: 'read_links' }
+  const columns = await read(inspect)
+  assert.deepEqual(
+    columns.rows.map((row) => row[0]),
+    ['id', 'other'],
+  )
+  const links = await read({ ...inspect, kind: 'relationships' })
+  assert.deepEqual(links.rows, [['id', sql.schema, 'visible_parent', 'id']])
+  for (const kind of ['structure', 'relationships']) {
+    await read({ ...inspect, kind, table: 'hidden_parent' }, 403)
+    await client(fixture, record, viewer)({ ...inspect, kind }, 403)
+    await read({ ...inspect, kind, schema: pg ? 'pg_catalog' : 'mysql' }, 403)
+  }
   const rows = { kind: 'rows', schema: sql.schema, table: 'read_items', offset: 0, limit: 200 }
   const data = await read(rows)
   assert.equal(data.rows.length, 200)
