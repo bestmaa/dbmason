@@ -9,7 +9,8 @@ Public rollout and recovery approval are tracked separately in #73.
 On a clean Linux checkout use Node 24.18.0, pnpm 11.10.0, Python 3.11+,
 a private local Docker engine and a buildx container builder with the
 BuildKit digest in [CI](../.github/workflows/ci.yml). Reserve loopback
-port 39156. Run from the repository root.
+ports 39156 and 39157. The amd64 job needs full Git history for the
+[recovery drill](RECOVERY_DRILL.md). Run from the repository root.
 
 ```sh
 pnpm install --frozen-lockfile

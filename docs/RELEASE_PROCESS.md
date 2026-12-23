@@ -6,6 +6,11 @@ Every release must be reproducible from a Git tag and described in
 
 ## Before a release
 
+Before publishing any native upgrade procedure, require the [recovery
+drill](RECOVERY_DRILL.md) for the exact deployment class and candidate.
+Review the private evidence for both recovery paths. Hold unrecognized or
+untested installations until the recovery operator and reviewer approve.
+
 1. Start from a clean, up-to-date `main`; release commits must already have
    passed review rather than being assembled directly on the protected branch.
 2. Move completed entries from `Unreleased` to a dated version section and set

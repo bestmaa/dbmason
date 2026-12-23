@@ -37,6 +37,9 @@ cp "$work/id.digest" "$work/first"
 build --no-cache
 cmp "$work/first" "$work/id.digest"
 node --import tsx scripts/native/smoke.mjs "$(cat "$work/id")"
+if [[ "$arch" == amd64 ]]; then
+  bash tests/recovery/check.sh "$(cat "$work/id")"
+fi
 if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then
   grep '^Verified linux/' "$work/result" >> "$GITHUB_STEP_SUMMARY"
 fi

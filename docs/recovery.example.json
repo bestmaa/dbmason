@@ -1,0 +1,47 @@
+{
+  "installation": "",
+  "operator": "",
+  "evidence": "",
+  "source": {
+    "baseline": "v0.2.1",
+    "revision": "6d956d8ce0535cac6be69ad8312f28db5972ebe1",
+    "image": "sha256:5721f21d9460f8691161d43316f3b3a6273b00780870242497aa98e97af729e3",
+    "schema": "20260720_095859_initial",
+    "factor": "unsupported"
+  },
+  "candidate": { "revision": "", "image": "" },
+  "storage": { "volume": "", "backup": "", "spaceVerified": false, "locksVerified": false },
+  "keys": { "encryptionAvailable": false, "applicationSecretAvailable": false },
+  "engines": [
+    { "name": "postgresql", "version": "", "tls": "" },
+    { "name": "mysql", "version": "", "tls": "" }
+  ],
+  "ingress": "",
+  "writersStopped": false,
+  "consistentSnapshot": false,
+  "migratedOnce": false,
+  "unknownSchemaRejected": false,
+  "connectionIdsMatch": false,
+  "rolesMatch": false,
+  "auditMatches": false,
+  "setupClosed": false,
+  "candidateLoginVerified": false,
+  "factorStateVerified": false,
+  "grantsUnchanged": false,
+  "beforeCutover": {
+    "trigger": "",
+    "durationMs": 0,
+    "restoredImage": "",
+    "originalStorageVerified": false,
+    "ownerLoginVerified": false,
+    "grantsUnchanged": false
+  },
+  "afterCutover": {
+    "trigger": "",
+    "durationMs": 0,
+    "restoredImage": "",
+    "originalStorageVerified": false,
+    "ownerLoginVerified": false,
+    "grantsUnchanged": false
+  }
+}
