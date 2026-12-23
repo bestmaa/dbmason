@@ -2,6 +2,7 @@ mod authorize;
 pub mod batch;
 mod change;
 mod inspect;
+pub mod mysql_batch;
 mod response;
 mod review;
 use super::{

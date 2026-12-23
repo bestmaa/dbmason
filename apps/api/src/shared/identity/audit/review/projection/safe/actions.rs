@@ -13,7 +13,7 @@ pub fn action(s: &str) -> &str {
             matches!(op, "explore" | "query" | "catalog" | "rows" | "structure" | "relationships")
                 || matches!(op, "catalog.read" | "data.read" | "query.read")
         }
-        "permissions" => op == "postgres",
+        "permissions" => matches!(op, "postgres" | "mysql" | "mysqlStep"),
         "account" => matches!(op, "two-factor.enable" | "two-factor.disable"),
         "connection" => matches!(op, "create" | "delete.saved" | "endpoint.update"),
         "database" => op == "create",

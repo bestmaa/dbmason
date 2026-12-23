@@ -244,6 +244,31 @@ successful changes can commit. A fresh connection reads rights again to
 report applied, skipped, outstanding or unknown outcomes. Reinspect unknown
 results before retrying. Each database needs its own review and commit.
 
+The native mysqlGrants command accepts up to twelve distinct steps for one
+exact user, host and database. Owners and admins can change SELECT, INSERT,
+UPDATE or DELETE at database or table scope, the first three at column scope,
+and EXECUTE on one procedure or function. A complete % account host requires
+attention because it may match remote clients. Partial host wildcards are
+rejected. Database changes escape underscores and require the standard
+wildcard mode. Ambiguous grants and conflicting table and column changes
+block the whole preview. A table revoke is rejected when the same privilege
+exists on a column of that table.
+
+The management account must have the selected global privilege and grant
+option. Protected targets include locked accounts, global or grant-option
+holders and accounts connected to roles or proxies. Each review binds live
+catalog evidence and the ordered changes to the actor, session, connection
+revision and server. Confirmation consumes the review, takes a named lock
+for the account name and rechecks the batch before each statement. Each
+write has a separate audit intent and result linked to the review.
+
+MySQL commits permission statements independently. A failure stops later
+writes. There is no compensating grant. After dropping the write connection,
+a fresh session acquires the lock and checks the requested rights. The result
+distinguishes applied, unchanged, remaining and unknown steps, with wider
+access shown separately. If verification fails, inspect the server again.
+Every retry requires a new preview.
+
 Per-database URL templates combine this non-secret endpoint metadata with a
 selected standard login from the live snapshot. The saved administrator secret
 is not decrypted. A restricted account password may be entered transiently in
