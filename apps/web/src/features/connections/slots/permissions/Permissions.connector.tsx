@@ -1,7 +1,8 @@
+import { MysqlConnector } from './parts/mysql/Mysql.connector'
 import { PermissionsUI } from './Permissions.ui'
 import type { Saved } from '../../connections.logic'
 import { permissions, type Access } from '../../connections.logic'
-import { usePermissions, type Report } from './usePermissions'
+import { usePermissions, useMysqlPermissions, type Report } from './usePermissions'
 
 const details = {
   complete: 'All requested scopes checked.',
@@ -132,6 +133,10 @@ function Privileges({ row }: { row: Saved }) {
     </section>
   )
 }
+function Mysql({ row }: { row: Saved }) {
+  const state = useMysqlPermissions(row)
+  return <MysqlConnector state={state} database={row.target?.database ?? ''} />
+}
 export function PermissionsConnector(props: Access & { row: Saved; roles: string }) {
   const allowed = permissions(props.row, props)
   const describe = (value: boolean) => (value ? 'Allowed' : 'Unavailable')
@@ -142,7 +147,13 @@ export function PermissionsConnector(props: Access & { row: Saved; roles: string
       read={describe(allowed.read)}
       activity={describe(allowed.activity)}
       inventorySlot={
-        allowed.manage && props.row.engine === 'postgresql' ? <Privileges row={props.row} /> : null
+        allowed.manage ? (
+          props.row.engine === 'postgresql' ? (
+            <Privileges row={props.row} />
+          ) : (
+            <Mysql row={props.row} />
+          )
+        ) : null
       }
     />
   )

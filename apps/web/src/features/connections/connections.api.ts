@@ -151,3 +151,58 @@ export async function inspectPrivileges(row: Saved, fields: FormData, signal: Ab
   const result = await call({ action: 'privileges', connection: reference(row), ...target }, signal)
   return { ...report.parse(result), target }
 }
+
+const mysqlAccount = z.strictObject({
+  inspector: z.string(),
+  same: z.boolean(),
+  locked: z.boolean(),
+  expired: z.boolean(),
+  global: z.string(),
+  delegates: z.boolean(),
+  dynamic: z.boolean(),
+  dynamicGrant: z.boolean(),
+  restricted: z.boolean(),
+  roles: z.boolean(),
+  adminOption: z.boolean(),
+  defaultRole: z.boolean(),
+  mandatory: z.boolean(),
+  activateAll: z.boolean(),
+  sessionRoles: z.boolean().nullable(),
+  proxy: z.boolean(),
+  proxyGrant: z.boolean(),
+  proxied: z.boolean(),
+})
+const mysqlReport = z.discriminatedUnion('status', [
+  z.strictObject({ status: z.literal('unknown') }),
+  z.strictObject({
+    status: z.literal('observed'),
+    account: mysqlAccount,
+    database: z.strictObject({
+      privileges: z.string(),
+      wildcard: z.boolean(),
+      grantable: z.boolean(),
+    }),
+    objects: z.strictObject({
+      anyTable: z.boolean(),
+      anyColumn: z.boolean(),
+      anyRoutine: z.boolean(),
+      table: z.string(),
+      column: z.string(),
+      routine: z.string(),
+    }),
+  }),
+])
+export async function inspectMysql(row: Saved, fields: FormData, signal: AbortSignal) {
+  const value = (key: string) => String(fields.get(key) ?? '')
+  const target = {
+    user: value('user'),
+    host: value('host'),
+    database: value('database'),
+    table: value('table'),
+    column: value('column'),
+    routine: value('routine'),
+    routineType: value('routineType'),
+  }
+  const data = await call({ action: 'privileges', connection: reference(row), ...target }, signal)
+  return { ...mysqlReport.parse(data), target }
+}

@@ -1,3 +1,4 @@
+import { mysqlPrivileges } from '../mysql/privileges.mjs'
 import { privileges } from '../postgres/privileges.mjs'
 import { audit } from './audit.mjs'
 import { execFileSync } from 'node:child_process'
@@ -213,6 +214,7 @@ export async function verifyConnections(browser, binary, targets, fixtures) {
         saved.push(await exercise(db, file, fixture, sessions))
         await lifecycle(request, db, file, fixture, saved.at(-1), sessions)
         await privileges(request, fixture, saved.at(-1), sessions, db)
+        await mysqlPrivileges(request, fixture, saved.at(-1), sessions, profile)
         verifyReaders.push(
           await workspace({ fixture, record: saved.at(-1), sessions, db, pid, request }),
         )

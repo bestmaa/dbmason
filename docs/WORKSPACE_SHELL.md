@@ -21,7 +21,7 @@ Home and End reach the first and last entries in either control.
 | Data | Use a [temporary reader](RESTRICTED_READS.md) for visible tables, row browsing and limited SQL. |
 | Structure | Inspect columns, native types, nullability and ordinal positions on a named table. |
 | Relationships | Inspect visible outgoing foreign key column pairs. An empty result cannot prove the absence of other constraints. |
-| Permissions | Compare the application actions available to your roles on this server. Owners and administrators can also inspect PostgreSQL privileges for one role. |
+| Permissions | Compare the application actions available to your roles on this server. Owners and administrators can also inspect PostgreSQL and MySQL privileges for one account. |
 | Activity | Choose **Refresh activity** to request a server-wide snapshot of sessions, connection limit and uptime. |
 
 The saved management login is separate from the temporary reader. Check the
@@ -83,6 +83,37 @@ An inaccessible database, unknown role, unsupported server, unreadable catalog
 or exceeded budget returns no decisions. An empty result always means
 unknown. Changing a field or leaving the panel discards the current result.
 Read-only inspection of a protected role leaves its management guards intact.
+
+## MySQL privileges
+
+In **Permissions** enter the exact user and account host in separate fields.
+For example, inspect `reports` at `localhost` separately from `reports` at
+`%`. A broad host can match multiple clients. The server may choose a more
+specific account when someone connects. **Grant target** identifies the
+selected account. **Inspection session** shows CURRENT_USER() for the saved
+management connection. Neither value proves that the selected login works.
+
+A database and a schema are the same scope here. Enter the literal database
+name without grant-pattern escapes. Optionally supply a table, a column
+within that table or a routine name and its type. The panel reports direct
+rights at each scope. Without object names it shows whether grants of that
+kind exist anywhere in the selected database. A table grant option can apply
+to column grants. Global and database grant options are shown separately.
+
+**Connect** is authentication only. **Developer** denotes ALL PRIVILEGES on
+one database without the grant option. A database preset describes that
+scope alone. Table, column, routine or global rights can differ. Role edges,
+proxy relationships, dynamic privileges and partial revokes require separate
+review. The panel distinguishes default roles and activation settings from
+the roles active in the inspection session. A different login's active
+session roles remain unknown.
+
+Escaped underscores and percent signs are literal. With partial revokes on,
+database grant names are treated literally. A matching wildcard or overlapping
+pattern leaves the database grant unknown. Inaccessible grant tables, an
+unverified target, case-folding server modes and an exceeded inspection
+budget also return unknown. The panel is inspection-only. It never issues
+grants, impersonates an account or recommends a change from incomplete data.
 
 ## Activity scope
 

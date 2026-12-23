@@ -1,24 +1,26 @@
+mod mysql;
+mod postgres;
+mod validate;
 use super::Reference;
+pub use mysql::Mysql;
+pub use postgres::Postgres;
 #[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Privileges {
-    pub connection: Reference,
-    pub role: String,
-    pub database: String,
-    pub schema: String,
-    pub relation: String,
-    pub sequence: String,
+#[serde(untagged)]
+pub enum Privileges {
+    Postgres(Postgres),
+    Mysql(Mysql),
 }
 impl Privileges {
-    pub fn valid(&self) -> bool {
-        let name = |n: &str| !n.is_empty() && n.len() <= 63 && !n.contains('\0');
-        name(&self.role)
-            && name(&self.database)
-            && name(&self.schema)
-            && (self.relation.is_empty() || name(&self.relation))
-            && (self.sequence.is_empty() || name(&self.sequence))
-            && !self.schema.to_ascii_lowercase().starts_with("pg_")
-            && !self.schema.eq_ignore_ascii_case("information_schema")
-            && !matches!(self.database.to_ascii_lowercase().as_str(), "postgres" | "template0" | "template1")
+    pub fn reference(&self) -> &Reference {
+        match self {
+            Self::Postgres(r) => &r.connection,
+            Self::Mysql(r) => &r.connection,
+        }
+    }
+    pub fn engine(&self) -> &'static str {
+        match self {
+            Self::Postgres(_) => "postgresql",
+            Self::Mysql(_) => "mysql",
+        }
     }
 }

@@ -4,7 +4,7 @@ mod privileges;
 mod validate;
 pub use address::{Destination, Endpoint};
 pub use edit::{Edit, Profile, Secret};
-pub use privileges::Privileges;
+pub use privileges::{Mysql, Postgres, Privileges};
 
 #[derive(serde::Deserialize, Clone)]
 #[serde(deny_unknown_fields)]

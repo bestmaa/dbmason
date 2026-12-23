@@ -1,9 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { inspectPrivileges, messageFor, type Saved } from '../../connections.logic'
+import { inspectPrivileges, inspectMysql, messageFor, type Saved } from '../../connections.logic'
 type Report = Awaited<ReturnType<typeof inspectPrivileges>>
 export function usePermissions(row: Saved) {
+  return useInspection(row, inspectPrivileges)
+}
+export function useMysqlPermissions(row: Saved) {
+  return useInspection(row, inspectMysql)
+}
+function useInspection<T>(
+  row: Saved,
+  request: (row: Saved, fields: FormData, signal: AbortSignal) => Promise<T>,
+) {
   const active = useRef<AbortController | null>(null)
-  const [report, setReport] = useState<Report>()
+  const [report, setReport] = useState<T>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => () => active.current?.abort(), [])
@@ -21,13 +30,15 @@ export function usePermissions(row: Saved) {
     active.current = controller
     setBusy(true)
     try {
-      const result = await inspectPrivileges(row, new FormData(form), controller.signal)
+      const result = await request(row, new FormData(form), controller.signal)
       if (!controller.signal.aborted) setReport(result)
     } catch (error) {
       if (!controller.signal.aborted)
         setError(
           error instanceof Error && error.message === '400'
-            ? 'Check the exact names. Use a non-system database and schema and at most 63 bytes per name.'
+            ? row.engine === 'mysql'
+              ? 'Check the exact user and host, a non-system database and the table for any column.'
+              : 'Check the exact names. Use a non-system database and schema and at most 63 bytes per name.'
             : messageFor(error),
         )
     } finally {
