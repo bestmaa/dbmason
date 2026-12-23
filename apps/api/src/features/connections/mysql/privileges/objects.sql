@@ -2,6 +2,9 @@ WITH target AS (
     SELECT ? AS User, ? AS Host, ? AS db_name, ? AS tbl, ? AS col, ? AS routine_name, ? AS kind
 )
 SELECT CAST(JSON_OBJECT(
+    'visibleTable', EXISTS(SELECT 1 FROM information_schema.tables v
+        WHERE BINARY v.TABLE_SCHEMA=BINARY u.db_name AND BINARY v.TABLE_NAME=BINARY u.tbl
+        AND v.TABLE_TYPE='BASE TABLE'),
     'anyTable', EXISTS(SELECT 1 FROM mysql.tables_priv t
     WHERE BINARY t.User=BINARY u.User AND BINARY t.Host=BINARY u.Host AND BINARY t.Db=BINARY u.db_name AND t.Table_priv<>''),
     'anyColumn', EXISTS(SELECT 1 FROM mysql.columns_priv c

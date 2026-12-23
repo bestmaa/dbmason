@@ -59,3 +59,65 @@
 .mysql-evidence .read-grid td {
   white-space: normal;
 }
+.action-check {
+  background: #10191f;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px;
+}
+.action-check summary {
+  font-weight: 650;
+}
+.action-check input,
+.action-check select {
+  background: #17252b;
+}
+.action-result {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.action-result h3 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 10px 0;
+}
+.action-result [data-result] {
+  background: #342b1c;
+  color: #ffd497;
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 14px;
+}
+.action-result [data-result='Allowed'] {
+  background: #14392e;
+  color: var(--accent);
+}
+.action-result [data-result='Denied'] {
+  color: #ffada7;
+  background: #402227;
+}
+.action-result ul {
+  list-style: none;
+  padding: 0;
+}
+.action-result li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.action-result small {
+  display: block;
+  color: var(--subtle);
+  font-size: 13px;
+}
+.action-result bdi {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

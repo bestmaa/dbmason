@@ -1,11 +1,33 @@
 import { useEffect, useRef, useState } from 'react'
-import { inspectPrivileges, inspectMysql, messageFor, type Saved } from '../../connections.logic'
+import {
+  actionChoices,
+  checkAction,
+  inspectPrivileges,
+  inspectMysql,
+  messageFor,
+  type Saved,
+} from '../../connections.logic'
 type Report = Awaited<ReturnType<typeof inspectPrivileges>>
 export function usePermissions(row: Saved) {
   return useInspection(row, inspectPrivileges)
 }
 export function useMysqlPermissions(row: Saved) {
   return useInspection(row, inspectMysql)
+}
+export function useAction(row: Saved) {
+  const [operation, setOperation] = useState('login')
+  const mysql = row.engine === 'mysql'
+  const state = useInspection(row, checkAction)
+  return {
+    ...state,
+    operation,
+    setOperation,
+    mysql,
+    choices: actionChoices(mysql),
+    schema: !mysql && !['login', 'connect', 'createSchema'].includes(operation),
+    table: ['select', 'insert', 'update', 'delete', 'insertWithSequence'].includes(operation),
+    sequence: ['nextValue', 'insertWithSequence'].includes(operation),
+  }
 }
 function useInspection<T>(
   row: Saved,

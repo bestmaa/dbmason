@@ -206,3 +206,30 @@ export async function inspectMysql(row: Saved, fields: FormData, signal: AbortSi
   const data = await call({ action: 'privileges', connection: reference(row), ...target }, signal)
   return { ...mysqlReport.parse(data), target }
 }
+
+const condition = z.strictObject({
+  requirement: z.string(),
+  met: z.boolean().nullable(),
+  source: z.string(),
+})
+const decision = z.strictObject({
+  decision: z.enum(['Allowed', 'Denied', 'Unknown']),
+  identity: z.strictObject({ user: z.string(), host: z.string().nullable() }),
+  operation: z.string(),
+  evidence: z.array(condition).min(1).max(5),
+  missing: z.array(z.string()).max(5),
+  observedAt: z.number().int().nonnegative(),
+  application: z.strictObject({ inspect: z.literal(true), manage: z.boolean() }),
+})
+export async function actionDecision(
+  row: Saved,
+  operation: string,
+  fields: object,
+  signal: AbortSignal,
+) {
+  const target = { ...fields, connection: reference(row) }
+  const data = await call({ action: 'checkAction', operation, target }, signal)
+  const result = decision.parse(data)
+  if (result.operation !== operation) throw new Error('Mismatched action')
+  return result
+}

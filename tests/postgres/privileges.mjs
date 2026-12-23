@@ -1,3 +1,4 @@
+import { postgresActions } from './actionCheck.mjs'
 import assert from 'node:assert/strict'
 import { protect } from '../identity/fixture.mjs'
 
@@ -59,6 +60,7 @@ export async function privileges(
   await inspect({ role: 'x'.repeat(64) }, 400)
   const get = (r, scope, privilege) =>
     r.rights.find((v) => v.scope === scope && v.privilege === privilege)
+  await postgresActions(request, base, sql, operator, viewer, owner)
   const developer = await request(owner, base)
   assert.equal(developer.status, 'complete')
   assert.equal(get(developer, 'cluster', 'LOGIN').effective, true)

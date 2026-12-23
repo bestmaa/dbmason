@@ -1,4 +1,4 @@
-import { Profile, copy } from './connections.api'
+import { Profile, copy, actionDecision } from './connections.api'
 import type { Saved, Draft, Change } from './connections.api'
 export {
   activity,
@@ -148,4 +148,43 @@ export function label(environment: Saved['environment']) {
     test: 'Test',
     staging: 'Staging',
   }[environment]
+}
+
+export function actionChoices(mysql: boolean) {
+  const shared = [
+    ['login', 'Login eligibility'],
+    ['createTable', 'Create table'],
+    ['select', 'Table SELECT'],
+    ['insert', 'Table INSERT'],
+    ['update', 'Table UPDATE'],
+    ['delete', 'Table DELETE'],
+  ] as const
+  return mysql
+    ? shared
+    : ([
+        ...shared,
+        ['connect', 'Connect to database'],
+        ['createSchema', 'Create schema'],
+        ['useSchema', 'Use schema'],
+        ['nextValue', 'Advance sequence'],
+        ['insertWithSequence', 'Table INSERT with sequence'],
+      ] as const)
+}
+export async function checkAction(row: Saved, fields: FormData, signal: AbortSignal) {
+  const name = (key: string) => String(fields.get(key) ?? '')
+  const operation = name('operation')
+  const user = name('user')
+  const host = name('host')
+  const table = name('table')
+  const database = name('database')
+  const schema = name('schema')
+  const sequence = name('sequence')
+  const mysql = row.engine === 'mysql'
+  const target = mysql
+    ? { user, host, database, table, column: '', routine: '', routineType: 'PROCEDURE' }
+    : { role: user, database, schema: schema || 'public', relation: table, sequence }
+  const result = await actionDecision(row, operation, target, signal)
+  if (result.identity.user !== user || result.identity.host !== (mysql ? host : null))
+    throw new Error('Mismatched identity')
+  return { ...result, path: [database, schema, table, sequence].filter(Boolean) }
 }

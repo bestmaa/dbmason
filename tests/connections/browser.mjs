@@ -1,3 +1,4 @@
+import { actionScreen } from './actionScreen.mjs'
 import { mysqlPermissionsScreen } from '../mysql/permissionsScreen.mjs'
 import { permissionsScreen } from '../postgres/permissionsScreen.mjs'
 import { workspaceShell } from '../workspace/shell.mjs'
@@ -139,6 +140,7 @@ export async function screens(browser, fixtures) {
   for (const id of [3, 4]) {
     const role = await signedIn(browser, id)
     if (id === 3) await readScreen(role, fixtures)
+    if (id === 3) await actionScreen(role, fixtures)
     await role.choose('postgresql')
     assert.equal(await role.page.getByRole('tab', { name: 'Structure' }).count(), id === 3 ? 1 : 0)
     assert.equal(
@@ -154,6 +156,10 @@ export async function screens(browser, fixtures) {
     assert.equal(await role.button('Add connection').count(), id === 3 ? 1 : 0)
     await role.page.getByRole('tab', { name: 'Permissions', exact: true }).click()
     assert.equal(await role.field('PostgreSQL role').count(), 0)
+    assert.equal(
+      await role.page.getByText('Check one action', { exact: true }).count(),
+      id === 3 ? 1 : 0,
+    )
     await role.page.getByRole('tab', { name: 'Overview', exact: true }).click()
     assert.ok(!(await role.page.locator('main').innerText()).includes('external.invalid'))
     await role.finish()

@@ -176,6 +176,14 @@ Only owners and admins have access to this command. One database and up to
 coverage. Unreadable metadata and unsupported case-folding modes fail closed.
 No inspection can enable lifecycle actions or substitute for a reader login.
 
+The checkAction command reuses the bounded inspectors for one named operation.
+Owners, admins and operators may request this projection. The service checks
+the role and connection revision on both sides of inspection and returns only
+the requested identity, relevant evidence and a timestamp with separate
+application capabilities. Missing evidence takes precedence over denial.
+Only complete evidence with all prerequisites met yields Allowed. No mutation
+accepts this result as authorization. The audit event omits the target names.
+
 Per-database URL templates combine this non-secret endpoint metadata with a
 selected standard login from the live snapshot. The saved administrator secret
 is not decrypted. A restricted account password may be entered transiently in
