@@ -16,6 +16,11 @@ export const ReadRequestSchema = z.strictObject({
     }),
     z.strictObject({ kind: z.enum(['query']), sql: z.string().max(32768) }),
     z.strictObject({
+      kind: z.enum(['completion']),
+      schema: z.string().max(64),
+      search: z.string().max(128),
+    }),
+    z.strictObject({
       kind: z.enum(['structure', 'relationships']),
       schema: z.string(),
       table: z.string(),

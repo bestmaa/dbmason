@@ -4,6 +4,7 @@ import { InspectorConnector } from './parts/inspector/Inspector.connector'
 import { FiltersConnector } from './parts/filters/Filters.connector'
 import { GridConnector } from './parts/grid/Grid.connector'
 import { BranchConnector } from './parts/branch/Branch.connector'
+import { QueryConnector } from './parts/query/Query.connector'
 import { ReaderUI } from './Reader.ui'
 import { useReader } from './useReader'
 import type { Source, Mode, ReadResult } from './useReader'
@@ -15,14 +16,13 @@ type Props = {
   onBack: () => void
 }
 type State = ReturnType<typeof useReader>
-function Result({ data, partial }: { data: ReadResult; partial: boolean }) {
+function Result({ data }: { data: ReadResult }) {
   return (
     <>
       <p role="status">
-        {data.rows.length} rows{partial ? ' received · Query running; partial result' : ''}
-        {data.truncated ? ' · Result truncated' : ''}
+        {data.rows.length} rows{data.truncated ? ' · Result truncated' : ''}
       </p>
-      <div className="read-grid" aria-busy={partial}>
+      <div className="read-grid">
         <table>
           <thead>
             <tr>
@@ -45,39 +45,44 @@ function Result({ data, partial }: { data: ReadResult; partial: boolean }) {
     </>
   )
 }
+function ModeSelector({ state }: { state: State }) {
+  return (
+    <label>
+      Read mode
+      <select
+        name="mode"
+        value={state.mode}
+        onChange={(event) => state.setMode(event.target.value as Mode)}
+      >
+        <option value="catalog">Visible tables</option>
+        <option value="explore">Explore objects</option>
+        <option value="rows">Browse rows</option>
+        <option value="query">SQL query</option>
+      </select>
+    </label>
+  )
+}
 function Fields({ state, mysql }: { state: State; mysql: boolean }) {
   return (
     <>
       <div className="read-pair">
         <label>
           {state.mode === 'explore' ? 'Starting database' : 'Database'}
-          <input name="database" required autoComplete="off" />
+          <input name="database" required autoComplete="off" defaultValue={state.target.database} />
         </label>
         <label>
           Database login
-          <input name="user" required autoComplete="off" />
+          <input name="user" required autoComplete="off" defaultValue={state.target.user} />
         </label>
         {mysql && (
           <label>
             Account host
-            <input required name="host" placeholder="localhost" />
+            <input required name="host" placeholder="localhost" defaultValue={state.target.host} />
           </label>
         )}
       </div>
       {state.mode !== 'structure' && state.mode !== 'relationships' && (
-        <label>
-          Read mode
-          <select
-            name="mode"
-            value={state.mode}
-            onChange={(event) => state.setMode(event.target.value as Mode)}
-          >
-            <option value="catalog">Visible tables</option>
-            <option value="explore">Explore objects</option>
-            <option value="rows">Browse rows</option>
-            <option value="query">SQL query</option>
-          </select>
-        </label>
+        <ModeSelector state={state} />
       )}
       {(state.mode === 'structure' || state.mode === 'relationships' || state.mode === 'rows') && (
         <div className="read-pair">
@@ -113,25 +118,6 @@ function Fields({ state, mysql }: { state: State; mysql: boolean }) {
           )}
         </div>
       )}
-      {state.mode === 'query' && (
-        <>
-          <label>
-            SQL
-            <textarea
-              name="sql"
-              rows={4}
-              placeholder="SELECT id FROM orders ORDER BY id LIMIT 20"
-              maxLength={32768}
-              spellCheck={false}
-              required
-            />
-          </label>
-          <small>
-            One SELECT on an approved table or view. Optional integer equality filter, ORDER BY,
-            LIMIT and OFFSET.
-          </small>
-        </>
-      )}
       <label>
         Temporary password
         <input type="password" name="password" required autoComplete="off" />
@@ -143,6 +129,22 @@ export function ReaderConnector({ actor, source, onBack, initial, identify }: Pr
   const state = useReader(source, initial, identify)
   const paged = state.mode === 'rows' || (state.mode === 'explore' && state.branch.table)
   const mysql = source.engine === 'mysql'
+  if (state.mode === 'query')
+    return (
+      <ReaderUI
+        engine={mysql ? 'MySQL' : 'PostgreSQL'}
+        hint="Run independent read-only SQL queries using an explicitly selected database login."
+        onBack={onBack}
+        message=""
+        formSlot={
+          <>
+            <ModeSelector state={state} />
+            <QueryConnector source={source} seed={state.target} onTarget={state.onQueryTarget} />
+          </>
+        }
+        resultSlot={null}
+      />
+    )
   return (
     <ReaderUI
       engine={mysql ? 'MySQL' : 'PostgreSQL'}
@@ -205,8 +207,8 @@ export function ReaderConnector({ actor, source, onBack, initial, identify }: Pr
             </button>
           )}
           {state.busy ? (
-            <button type="button" disabled={state.cancelling} onClick={() => void state.cancel()}>
-              {state.cancelling ? 'Cancelling query…' : 'Cancel read'}
+            <button type="button" onClick={state.cancel}>
+              Cancel read
             </button>
           ) : (
             state.mode !== 'explore' &&
@@ -240,7 +242,7 @@ export function ReaderConnector({ actor, source, onBack, initial, identify }: Pr
           !('page' in state.result) &&
           !('inspection' in state.result) &&
           (state.mode !== 'explore' || state.branch.table) ? (
-          <Result data={state.result} partial={state.busy && state.mode === 'query'} />
+          <Result data={state.result} />
         ) : null
       }
     />

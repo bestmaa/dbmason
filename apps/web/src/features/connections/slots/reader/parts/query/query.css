@@ -1,0 +1,83 @@
+.sql-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  margin: 12px 0 20px;
+}
+.sql-workspace [role='tabpanel'] {
+  min-width: 0;
+}
+.sql-tabs,
+.query-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+.sql-tabs button {
+  max-width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.sql-tabs button[aria-selected='true'] {
+  background: #15332c;
+  color: var(--accent);
+  border-color: #2e7363;
+}
+.sql-workspace .query-actions button,
+.sql-workspace .query-suggestions button {
+  margin: 0;
+  background: #1c242c;
+  color: #dce6ec;
+  border-color: var(--line);
+}
+.sql-workspace .query-actions button[type='submit'] {
+  background: var(--accent);
+  color: #0c2922;
+}
+.query-actions span {
+  font-size: 13px;
+  color: var(--subtle);
+  overflow-wrap: anywhere;
+}
+.query-limit {
+  width: 120px;
+}
+.query-completion {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.query-suggestions {
+  max-height: 260px;
+  overflow: auto;
+  min-width: 0;
+}
+.query-suggestions p {
+  margin: 4px 0;
+}
+.query-suggestion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+}
+.query-suggestion > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+}
+.sql-workspace .query-suggestion button {
+  padding: 4px 8px;
+  font:
+    13px/1.5 ui-monospace,
+    monospace;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}

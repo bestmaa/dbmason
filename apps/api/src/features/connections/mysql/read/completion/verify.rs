@@ -1,0 +1,9 @@
+mod projection;
+use super::super::{Connection, Db, Plan, Result};
+
+pub(super) async fn names(db: &mut Db, p: &Plan) -> Result<Vec<String>> {
+    let mut tx = db.begin().await?;
+    let result = projection::read(&mut tx, p).await;
+    tx.rollback().await?;
+    result
+}

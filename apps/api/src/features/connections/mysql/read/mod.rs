@@ -1,6 +1,7 @@
 mod access;
 mod buffered;
 mod columns;
+mod completion;
 mod explore;
 mod failure;
 mod fetch;
@@ -13,7 +14,10 @@ mod stream;
 use super::{
     super::{
         Error, Result, Value,
-        read::{Explore, Level, Operation, Output, Plan, Record, Session, browse, inspection},
+        read::{
+            Completion, Explore, Level, Operation, Output, Plan, Record, Session, browse, inspection,
+            query_identifier,
+        },
     },
     options,
 };

@@ -1,8 +1,10 @@
 mod init;
+mod names;
 mod parse;
 mod reference;
 mod scope;
-pub use scope::object_name;
+pub use names::{identifier, query_identifier};
+pub use scope::{check_schema, object_name};
 mod select;
 #[cfg(test)]
 mod tests;
@@ -20,9 +22,4 @@ pub struct Plan {
     pub offset: usize,
     pub order: Option<(String, bool)>,
     pub filter: Option<(String, i64)>,
-}
-pub fn identifier(value: &str) -> bool {
-    !value.is_empty()
-        && value.len() <= 64
-        && value.bytes().all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
 }

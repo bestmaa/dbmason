@@ -1,0 +1,56 @@
+.sql-editor {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.sql-editor-surface {
+  display: grid;
+  position: relative;
+  min-width: 0;
+}
+.sql-editor-surface pre,
+.reader .sql-editor-surface textarea {
+  font: 14px/1.6 monospace;
+  tab-size: 4;
+  white-space: pre;
+  padding: 12px;
+  border-radius: 8px;
+  margin: 0;
+}
+.sql-editor-surface pre {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #101419;
+  border: 1px solid transparent;
+  color: #e4f4f2;
+}
+.reader .sql-editor-surface textarea {
+  position: relative;
+  background: transparent;
+  color: transparent;
+  caret-color: #e4f4f2;
+  overflow: auto;
+  width: 100%;
+  min-width: 0;
+}
+.sql-editor-surface textarea::selection {
+  background: #76e3c450;
+  color: transparent;
+}
+.sql-editor-surface .sql-keyword {
+  color: #76e3c4;
+}
+.sql-editor-surface .sql-number {
+  color: #ffcc81;
+}
+@media (forced-colors: active) {
+  .sql-editor-surface pre {
+    display: none;
+  }
+  .reader .sql-editor-surface textarea {
+    color: CanvasText;
+    background: Canvas;
+  }
+}

@@ -243,10 +243,34 @@ A star requires at most 32 supported columns. Choose named columns for wider
 tables. The reader returns text or null. A missing or truncated row is
 insufficient evidence of absence.
 
-The SQL query form streams rows as they arrive. During a read, choose
-**Cancel read** to stop the job, including while it is waiting for a slot.
-Rows received before a cancellation or failure are cleared. A completed
-result can still be marked truncated when it reaches the usual limits.
+SQL query tabs keep separate statements, selected targets, results and
+running jobs within the active saved connection. A tab can read a different
+database using its exact restricted login. Open up to six tabs with **New
+query tab**. Choose **Use target** when a tab opens or its identity changes.
+Enter the temporary password for each query or suggestion request. Changing
+tabs, changing the target or submitting a request clears that password. The
+editor holds the statement and result only while the workspace is open.
+Closing a tab or leaving the workspace interrupts its pending work and
+clears its data. Use the arrow keys and Home or End to move between tabs.
+
+The editor offers local formatting, syntax highlighting and query completion.
+Highlighting loads separately from the main workspace, with a plain textarea
+available during loading or if the highlighting module fails. **Format SQL**
+and **Apply row limit** change the SQL draft explicitly. The server still caps
+each result at 200 rows. The result shows elapsed time and limit status.
+Choose **Clear results** to discard the selected tab's result.
+Completion uses the selected login and the live column policy. Enter a schema
+and optional relation search, then choose **Load suggestions** to see the
+approved relation and column names. Select a name to insert it in the draft.
+The snapshots expire after one minute. Access changes take effect when
+reading suggestions or running the statement again. Query execution checks
+the same native permissions independently. The editor never sends SQL or
+completion requests outside DBMason.
+
+Each query streams rows as they arrive. Choose **Cancel query** to stop
+its job, including while waiting for a slot. Other tabs have independent
+running jobs. Rows received before a cancellation or failure are cleared.
+A completed result can still be marked truncated at the usual limits.
 
 ## Session boundaries
 

@@ -9,6 +9,7 @@ impl Operation {
             Self::Relationships { .. } => "workspace.relationships",
             Self::Explore(_) => "workspace.explore",
             Self::Catalog {} => "workspace.catalog",
+            Self::Completion(_) => "workspace.completion",
             Self::Query { .. } => "workspace.query",
             Self::Search { .. } => "workspace.search",
             Self::Page(_) => "workspace.page",

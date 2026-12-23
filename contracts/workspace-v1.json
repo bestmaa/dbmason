@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "DBMason workspace",
-    "version": "1.7.0"
+    "version": "1.8.0"
   },
   "paths": {
     "/api/v1/workspace/{engine}/catalog": {
@@ -722,6 +722,32 @@
                   "sql": {
                     "type": "string",
                     "maxLength": 32768
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "description": "Read up to 200 verified schema/table/column suggestions in one exact selected schema or MySQL database. At most 25 matching candidate relations are inspected. Search is a case-insensitive literal relation-name substring. Incomplete results set truncated.",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "schema",
+                  "search"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "completion"
+                    ]
+                  },
+                  "schema": {
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  "search": {
+                    "type": "string",
+                    "maxLength": 128
                   }
                 }
               },

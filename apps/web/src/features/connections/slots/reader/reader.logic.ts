@@ -1,13 +1,13 @@
-import { readWorkspace, ReadRequestSchema } from './reader.api'
+import { readWorkspace } from './reader.api'
 import type { ReadRequest, ReadResult } from './reader.api'
-import { streamQuery } from '../../../../shared/capabilities/query-stream/queryStream.api'
-import type { StreamCallbacks } from '../../../../shared/capabilities/query-stream/queryStream.api'
 export type { ReadResult } from './reader.api'
 export type Source = { name: string; id: string; revision: string; engine: 'mysql' | 'postgresql' }
 export type Mode = Exclude<
   ReadRequest['operation']['kind'],
-  'confirm' | 'page' | 'cell' | 'search' | 'inspect' | 'related'
+  'confirm' | 'page' | 'cell' | 'search' | 'inspect' | 'related' | 'completion'
 >
+export type ReaderTarget = { database: string; user: string; host: string }
+export const emptyTarget: ReaderTarget = { database: '', user: '', host: '' }
 export type Branch = { path: string[]; search: string; offset: number; table?: string }
 export const root: Branch = { path: [], search: '', offset: 0 }
 export function navigate(branch: Branch, action: string, data?: ReadResult): Branch {
@@ -40,11 +40,10 @@ function explore(source: Source, branch: Branch, cursor: Cursor): ReadRequest['o
 export function run(
   source: Source,
   form: FormData,
-  mode: Mode,
+  mode: Exclude<Mode, 'query'>,
   signal: AbortSignal,
   branch: Branch,
   cursor: Cursor,
-  stream: StreamCallbacks,
 ): Promise<ReadResult> {
   const value = (name: string) => String(form.get(name) ?? '')
   const database = branch.path[0] ?? value('database')
@@ -53,19 +52,13 @@ export function run(
       ? explore(source, branch, cursor)
       : mode === 'catalog'
         ? { kind: mode }
-        : mode === 'query'
-          ? { kind: mode, sql: value('sql') }
-          : mode === 'structure' || mode === 'relationships'
-            ? inspect(
-                source.engine === 'mysql' ? database : value('schema'),
-                value('table'),
-                cursor,
-              )
-            : pageRequest(
-                source.engine === 'mysql' ? database : value('schema'),
-                value('table'),
-                cursor,
-              )
+        : mode === 'structure' || mode === 'relationships'
+          ? inspect(source.engine === 'mysql' ? database : value('schema'), value('table'), cursor)
+          : pageRequest(
+              source.engine === 'mysql' ? database : value('schema'),
+              value('table'),
+              cursor,
+            )
   const request = {
     connection: { id: source.id, revision: source.revision },
     database,
@@ -74,15 +67,17 @@ export function run(
     password: String(form.get('password') ?? ''),
     operation,
   }
-  return mode === 'query'
-    ? streamQuery(source.engine, JSON.stringify(ReadRequestSchema.parse(request)), signal, stream)
-    : readWorkspace(source.engine, request, signal)
+  return readWorkspace(source.engine, request, signal)
 }
 
-export function identityText(values: FormData) {
-  const user = String(values.get('user') ?? '').trim()
-  const host = String(values.get('host') ?? '').trim()
-  const database = String(values.get('database') ?? '')
+export function targetFields(values: FormData): ReaderTarget {
+  return {
+    user: String(values.get('user') ?? '').trim(),
+    host: String(values.get('host') ?? '').trim(),
+    database: String(values.get('database') ?? ''),
+  }
+}
+export function identityText({ user, host, database }: ReaderTarget) {
   return user ? user + (host ? '@' + host : '') + (database ? ' / ' + database : '') : ''
 }
 export function failure(error: unknown) {

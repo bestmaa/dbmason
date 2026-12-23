@@ -3,6 +3,7 @@ import { inspector } from './inspect.mjs'
 import { search } from './search.mjs'
 import { pages } from './pages.mjs'
 import { visibility } from './visibility.mjs'
+import { completion } from './completion.mjs'
 import { explore } from './explorer.mjs'
 import { budget } from './budget.mjs'
 import { streamWorkspace } from './stream.mjs'
@@ -29,6 +30,7 @@ export async function workspace({ fixture, record, sessions, db, pid, request })
   const read = client(fixture, record, operator)
   const second = client(fixture, record, admin)
   await visibility(fixture, sql, other, read, second)
+  await completion(fixture, sql, other, read, second, client(fixture, record, viewer))
   await pages(fixture, sql, read)
   await search(fixture, sql, read)
   await inspector(fixture, sql, read)
@@ -117,8 +119,10 @@ export async function workspace({ fixture, record, sessions, db, pid, request })
   assert.equal(sql.unchanged(), '225')
   const events = db.prepare("SELECT * FROM audit_events WHERE action LIKE 'workspace.%'").all()
   assert.ok(events.some((e) => e.outcome === 'succeeded'))
+  assert.ok(events.some((e) => e.action === 'workspace.completion' && e.outcome === 'succeeded'))
   assert.ok(!JSON.stringify(events).includes('SELECT label'))
   assert.ok(!JSON.stringify(events).includes('item_19'))
+  assert.ok(!JSON.stringify(events).includes('completion_fields'))
   redacted(JSON.stringify(events))
   console.log(
     fixture.engine +

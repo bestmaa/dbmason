@@ -1,15 +1,31 @@
 import { useEffect, useRef, useState } from 'react'
 import { firstPage, advance, restart } from './reader.logic'
-import { run, failure, navigate, root, level, identityText } from './reader.logic'
-import type { ReadResult, Mode, Source, Criteria, Branch, Cursor, PageData } from './reader.logic'
-import { cancelQuery } from '../../../../shared/capabilities/query-stream/queryStream.api'
-
-type Active = { controller: AbortController; job?: string }
+import {
+  run,
+  failure,
+  navigate,
+  root,
+  level,
+  identityText,
+  targetFields,
+  emptyTarget,
+} from './reader.logic'
+import type {
+  ReadResult,
+  Mode,
+  Source,
+  Criteria,
+  Branch,
+  Cursor,
+  PageData,
+  ReaderTarget,
+} from './reader.logic'
 
 export function useReader(source: Source, initial: Mode, identify: (value: string) => void) {
   const [offset, setOffset] = useState('0')
   const [cursor, setCursor] = useState(firstPage)
   const [mode, setMode] = useState<Mode>(initial)
+  const [target, setTarget] = useState(emptyTarget)
   const [branch, setBranch] = useState(root)
   const [record, setRecord] = useState<ReturnType<typeof snapshot>>()
   function inspect(row: number, origin: HTMLButtonElement) {
@@ -28,20 +44,18 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
   const [result, setResult] = useState<ReadResult>()
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
-  const [cancelling, setCancelling] = useState(false)
-  const active = useRef<Active | null>(null)
+  const active = useRef<AbortController | null>(null)
   useEffect(
     () => () => {
-      active.current?.controller.abort()
+      active.current?.abort()
       active.current = null
     },
     [],
   )
   function stop() {
-    active.current?.controller.abort()
+    active.current?.abort()
     active.current = null
     setBusy(false)
-    setCancelling(false)
   }
   function clear() {
     setOffset('0')
@@ -52,24 +66,13 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
     setResult(undefined)
     setMessage('')
   }
-  async function cancel() {
-    const current = active.current
-    if (!current) return
-    if (!current.job) {
-      clear()
-      identify('')
-      if (mode === 'query') setMessage('Query interrupted.')
-      return
-    }
-    setCancelling(true)
-    try {
-      await cancelQuery(source.engine, current.job, current.controller.signal)
-    } catch {
-      if (active.current === current) {
-        setCancelling(false)
-        setMessage('Could not request cancellation. The query is still running.')
-      }
-    }
+  function cancel() {
+    clear()
+    identify('')
+  }
+  function onQueryTarget(next: ReaderTarget, confirmed: boolean) {
+    setTarget(next)
+    identify(confirmed ? identityText(next) : '')
   }
   function search(text: string) {
     clear()
@@ -99,7 +102,9 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
     if (['user', 'database', 'host', 'mode'].includes(field)) {
       const input = form.querySelector<HTMLInputElement>('input[name=password]')
       if (input) input.value = ''
-      identify(identityText(new FormData(form)))
+      const next = targetFields(new FormData(form))
+      setTarget(next)
+      identify(identityText(next))
       if (field !== 'mode') {
         for (const node of form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
           '[name=table],[name=sql],[name=schema]',
@@ -109,6 +114,7 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
     }
   }
   async function submit(form: HTMLFormElement, submitter: HTMLElement | null) {
+    if (mode === 'query') return
     stop()
     const fields = new FormData(form, submitter)
     const step = String(fields.get('step') ?? '')
@@ -130,18 +136,10 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
       )
     }
     const controller = new AbortController()
-    const current: Active = { controller }
-    active.current = current
+    active.current = controller
     setBusy(true)
     try {
-      const data = await run(source, fields, mode, controller.signal, next, move, {
-        job: (id) => {
-          if (active.current === current) current.job = id
-        },
-        progress: (partial) => {
-          if (active.current === current) setResult(partial)
-        },
-      })
+      const data = await run(source, fields, mode, controller.signal, next, move)
       if (!controller.signal.aborted) {
         if ('search' in data) setCursor({ ...move, fields: data.search.fields })
         setMessage('')
@@ -161,7 +159,6 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
       if (!controller.signal.aborted) {
         active.current = null
         setBusy(false)
-        setCancelling(false)
       }
     }
   }
@@ -176,10 +173,11 @@ export function useReader(source: Source, initial: Mode, identify: (value: strin
     level: level(branch.path, source.engine === 'mysql'),
     mode,
     setMode,
+    target,
+    onQueryTarget,
     result,
     message,
     busy,
-    cancelling,
     cancel,
     reset,
     submit,

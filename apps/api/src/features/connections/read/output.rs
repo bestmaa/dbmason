@@ -1,4 +1,5 @@
 mod access;
+mod completion;
 mod finish;
 mod init;
 mod metadata;

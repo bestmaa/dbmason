@@ -9,6 +9,9 @@ pub async fn read(db: &mut Db, ctx: &Session<'_>) -> Result<Value> {
     if let super::Operation::Explore(page) = &r.operation {
         return super::explore::run(db, page).await;
     }
+    if let super::Operation::Completion(completion) = &r.operation {
+        return super::completion::run(db, completion).await;
+    }
     if let Some(plan) = &ctx.plan {
         if r.operation.metadata() {
             return super::metadata::run(db, plan, &r.operation).await;

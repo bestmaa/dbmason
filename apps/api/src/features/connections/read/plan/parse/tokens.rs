@@ -1,4 +1,4 @@
-use super::{Error, Result, identifier};
+use super::{Error, Result, query_identifier};
 use std::{iter::Peekable, str::SplitAsciiWhitespace};
 pub struct Tokens<'a>(pub Peekable<SplitAsciiWhitespace<'a>>);
 impl Tokens<'_> {
@@ -10,7 +10,7 @@ impl Tokens<'_> {
     }
     pub fn name(&mut self) -> Result<String> {
         let word = self.0.next().ok_or(Error::Invalid)?;
-        if !identifier(word) || word.contains('-') {
+        if !query_identifier(word) {
             return Err(Error::Invalid);
         }
         Ok(word.to_owned())
