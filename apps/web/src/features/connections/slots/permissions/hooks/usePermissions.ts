@@ -195,3 +195,4 @@ export function useGrantPlan(row: Saved) {
 }
 
 export { usePermissionsScoped as useScoped } from './usePermissionsScoped'
+export { usePermissionsSchemas as useSchemas } from './usePermissionsSchemas'

@@ -1,3 +1,4 @@
+import { SchemasConnector } from './parts/schemas/Schemas.connector'
 import { ScopedConnector } from './parts/scoped/Scoped.connector'
 import { GrantConnector } from './parts/grant/Grant.connector'
 import { MatrixConnector } from './parts/matrix/Matrix.connector'
@@ -7,6 +8,7 @@ import { PermissionsUI } from './Permissions.ui'
 import type { Saved } from '../../connections.logic'
 import { permissions, type Access } from '../../connections.logic'
 import {
+  useSchemas,
   useScoped,
   useGrantPlan,
   useAction,
@@ -149,6 +151,10 @@ function Mysql({ row }: { row: Saved }) {
   const state = useMysqlPermissions(row)
   return <MysqlConnector state={state} database={row.target?.database ?? ''} />
 }
+function Schemas({ row }: { row: Saved }) {
+  const state = useSchemas(row)
+  return <SchemasConnector state={state} />
+}
 function Scoped({ row }: { row: Saved }) {
   const state = useScoped(row)
   return <ScopedConnector state={state} />
@@ -168,6 +174,9 @@ export function PermissionsConnector(props: Access & { row: Saved; roles: string
       grantSlot={
         allowed.manage ? (
           <>
+            {props.row.engine === 'postgresql' && (
+              <Schemas key={props.row.id + props.row.revision + 'schemas'} row={props.row} />
+            )}
             <GrantConnector state={grants} />
             <Scoped key={props.row.id + props.row.revision} row={props.row} />
           </>

@@ -1,3 +1,4 @@
+import { schemas } from '../postgres/schemas.mjs'
 import { mysqlScoped } from '../mysql/scoped.mjs'
 import { scoped } from '../postgres/scoped.mjs'
 import { grantPlans } from './grantPlan.mjs'
@@ -223,6 +224,7 @@ export async function verifyConnections(browser, binary, targets, fixtures) {
         if (fixture.engine === 'postgresql')
           await scoped(request, db, fixture, saved.at(-1), sessions)
         else await mysqlScoped(request, db, file, fixture, saved.at(-1), sessions)
+        await schemas(request, db, fixture, saved.at(-1), sessions, profile)
         if (verifyExpiry) expired.push(verifyExpiry)
         verifyReaders.push(
           await workspace({ fixture, record: saved.at(-1), sessions, db, pid, request }),

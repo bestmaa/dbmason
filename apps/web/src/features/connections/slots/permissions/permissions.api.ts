@@ -180,3 +180,56 @@ export async function mysqlGrants(
     throw new Error('Invalid grant result')
   return { ...reply, create: false }
 }
+const identifier = z.string().min(1).max(63)
+const aclEntry = z.strictObject({
+  role: identifier.nullable(),
+  grantor: identifier,
+  privilege: z.enum(['CREATE', 'USAGE']),
+  grantable: z.boolean(),
+})
+const namespace = z.strictObject({
+  name: identifier,
+  owner: identifier,
+  usage: z.boolean(),
+  create: z.boolean(),
+  acl: z.array(aclEntry).max(64).nullable(),
+})
+const schemaTarget = z.strictObject({ name: identifier, owner: identifier })
+const schemaReply = z.discriminatedUnion('status', [
+  z.strictObject({
+    status: z.literal('listed'),
+    canCreate: z.boolean(),
+    schemas: z.array(namespace).max(25),
+    truncated: z.boolean(),
+  }),
+  z.strictObject({
+    status: z.literal('preview'),
+    database: identifier,
+    create: schemaTarget,
+    ownerCanCreate: z.boolean(),
+    ownerLogin: z.boolean(),
+    proof: z.string().regex(/^[0-9a-f]{64}$/),
+  }),
+  z.strictObject({
+    status: z.literal('verified'),
+    database: identifier,
+    schema: namespace,
+    ownerCanCreate: z.boolean(),
+  }),
+])
+export type SchemaResult = z.infer<typeof schemaReply>
+export type SchemaTarget = z.infer<typeof schemaTarget>
+export type Namespace = z.infer<typeof namespace>
+export async function schemas(
+  row: Saved,
+  database: string,
+  after: string | null,
+  create: SchemaTarget | null,
+  confirm: string | null,
+  signal: AbortSignal,
+) {
+  const connection = { id: row.id, revision: row.revision }
+  return schemaReply.parse(
+    await call({ action: 'schemas', connection, database, after, create, confirm }, signal),
+  )
+}
