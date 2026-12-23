@@ -1,6 +1,9 @@
+mod exclusion;
 use super::{Error, Plan, Result};
+
 impl Plan {
-    pub fn columns(&self, available: Vec<String>) -> Result<Vec<String>> {
+    pub fn columns(&self, mut available: Vec<String>) -> Result<Vec<String>> {
+        available.retain(|name| Self::publishable(name));
         if available.is_empty() {
             return Err(Error::Forbidden);
         }

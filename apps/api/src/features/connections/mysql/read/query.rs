@@ -1,5 +1,5 @@
 use super::Plan;
-fn quote(name: &str) -> String {
+pub fn quote(name: &str) -> String {
     format!("`{}`", name.replace('`', "``"))
 }
 pub fn build(p: &Plan, names: &[String]) -> String {

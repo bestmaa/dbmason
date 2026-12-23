@@ -9,6 +9,8 @@ export function seedTree(sql, login) {
   CREATE TABLE temporary_name(id int);
   CREATE VIEW named_view AS SELECT 1 AS id;
   ${Array.from({ length: 205 }, (_, i) => 'CREATE TABLE sample_' + i + '(id int);').join('\n')}
+  GRANT SELECT(id) ON treepeer.read_items TO ${login};
+  GRANT SELECT(id) ON treepeer.\`quoted \`\`name\`\`%._\` TO ${login};
   GRANT SELECT ON treepeer.* TO ${login};
   CREATE DATABASE tree_limited;
   CREATE TABLE tree_limited.item(id int);

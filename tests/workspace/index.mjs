@@ -1,3 +1,4 @@
+import { visibility } from './visibility.mjs'
 import { explore } from './explorer.mjs'
 import { budget } from './budget.mjs'
 import assert from 'node:assert/strict'
@@ -22,6 +23,7 @@ export async function workspace({ fixture, record, sessions, db, pid, request })
   const [, admin, operator, viewer] = sessions
   const read = client(fixture, record, operator)
   const second = client(fixture, record, admin)
+  await visibility(fixture, sql, other, read, second)
   await client(fixture, record, viewer)(catalog, 403)
   await read(catalog, 403, { user: fixture.username, password: fixture.secret })
   await read(catalog, 502, { password: randomBytes(20).toString('hex') })

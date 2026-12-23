@@ -10,6 +10,8 @@ const SAFE: &str = "SELECT EXISTS(SELECT FROM pg_roles r JOIN pg_database d ON d
  WHERE c.relowner=r.oid AND left(n.nspname,3)<>'pg_' AND n.nspname<>'information_schema')
  AND NOT EXISTS(SELECT FROM pg_namespace n WHERE n.nspowner=r.oid)
  AND NOT EXISTS(SELECT FROM pg_database db,aclexplode(db.datacl) a WHERE a.grantee=r.oid AND a.is_grantable)
+ AND NOT EXISTS(SELECT FROM pg_attribute x,aclexplode(x.attacl) a
+ WHERE x.attacl IS NOT NULL AND a.grantee=r.oid AND a.is_grantable)
  AND NOT EXISTS(SELECT FROM pg_class c,aclexplode(c.relacl) a WHERE a.grantee=r.oid AND a.is_grantable))";
 pub async fn check(db: &mut Db, user: &str, database: &str, reader: bool) -> sqlx::Result<()> {
     let safe: bool = query_scalar(SAFE).bind(user).bind(database).bind(reader).fetch_one(db).await?;

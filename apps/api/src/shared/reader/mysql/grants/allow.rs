@@ -1,3 +1,5 @@
+mod identifier;
+use identifier::quoted;
 #[cfg(test)]
 mod tests;
 pub fn direct(text: &str, user: &str, host: &str) -> bool {
@@ -8,9 +10,19 @@ pub fn direct(text: &str, user: &str, host: &str) -> bool {
     }
     let Some((privs, on)) = body.split_once(" ON ") else { return false };
     let Some((database, table)) = on.split_once('.') else { return false };
-    fn quoted(s: &str) -> bool {
-        s.len() > 2 && s.starts_with('`') && s.ends_with('`') && !s[1..s.len() - 1].contains('`')
-    }
+    let privs = if let Some(rest) = privs.strip_prefix("SELECT (") {
+        let Some((names, tail)) = rest.split_once(')') else { return false };
+        if table == "*" || !names.split(", ").all(quoted) {
+            return false;
+        }
+        if tail.is_empty() {
+            return quoted(database) && quoted(table);
+        }
+        let Some(extra) = tail.strip_prefix(", ") else { return false };
+        extra
+    } else {
+        privs
+    };
     quoted(database)
         && (table == "*" || quoted(table))
         && privs.split(", ").all(|p| matches!(p, "SELECT" | "INSERT" | "UPDATE" | "DELETE" | "SHOW VIEW"))

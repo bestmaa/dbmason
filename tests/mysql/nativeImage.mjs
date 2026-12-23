@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 
 export function seed(sql, user) {
+  sql(`REVOKE SELECT ON invoices FROM '${user}'@'%'; GRANT SELECT(id) ON invoices TO '${user}'@'%'`)
   sql('INSERT INTO invoices VALUES (17)')
   return {
     table: 'invoices',

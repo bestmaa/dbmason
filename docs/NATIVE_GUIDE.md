@@ -18,9 +18,9 @@ a candidate. A passing rehearsal alone does not authorize a live switch.
 
 The amd64 job rehearses both historical images. Both native architectures
 boot fresh and migrated volumes. Other engine versions and custom source
-builds need separate evidence. The client has bounded reads. Review column
-sensitivity and restrict data through database privileges before allowing
-access. Do not rely on display masking to protect confidential fields.
+builds need separate evidence. The client has bounded reads. Review the [column policy](RESTRICTED_READS.md#column-policy-and-upgrade)
+and grant approved columns explicitly to the restricted login before
+allowing access. Table-level grants alone cannot display data. Do not rely on display masking to protect confidential fields.
 
 ## Use the staging workspace
 
