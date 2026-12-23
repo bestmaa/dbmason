@@ -3,6 +3,7 @@ pub mod batch;
 mod change;
 mod inspect;
 pub mod mysql_batch;
+pub mod profiles;
 mod response;
 mod review;
 pub mod schemas;

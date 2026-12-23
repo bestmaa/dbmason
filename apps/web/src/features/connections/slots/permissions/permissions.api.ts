@@ -1,12 +1,14 @@
 import { z } from 'zod'
 import { call, type Saved } from '../../connections.api'
+const proof = z.string().regex(/^[0-9a-f]{64}$/)
+const operation = z.enum(['grant', 'revoke'])
 const change = z.strictObject({
   user: z.string(),
   host: z.string().nullable(),
   database: z.string(),
   schema: z.string().nullable(),
   table: z.string(),
-  operation: z.enum(['grant', 'revoke']),
+  operation,
   right: z.enum(['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
 })
 const list = z.array(z.string().max(256)).max(32)
@@ -21,10 +23,7 @@ const result = z.strictObject({
   dependencies: list,
   warnings: list,
   reason: z.string(),
-  proof: z
-    .string()
-    .regex(/^[0-9a-f]{64}$/)
-    .nullable(),
+  proof: proof.nullable(),
 })
 export type GrantPlan = z.infer<typeof result>
 export async function reviewGrant(
@@ -46,47 +45,47 @@ export async function reviewGrant(
     throw new Error('Invalid review')
   return reply
 }
+export function loadProfiles(row: Saved, signal: AbortSignal) {
+  return call({ action: 'profiles', id: row.id, revision: row.revision }, signal)
+}
+const profile = z
+  .strictObject({
+    key: z.string(),
+    revision: z.string(),
+    schema: z.string(),
+    table: z.string(),
+    sequence: z.string(),
+    creator: z.string(),
+  })
+  .optional()
+const bounded = <T extends z.ZodType>(row: T) => z.array(row).min(1).max(12)
 const scopedInput = z.strictObject({
+  profile,
   database: z.string(),
   user: z.string(),
-  steps: z
-    .array(
-      z.strictObject({
-        scope: z.enum([
-          'database',
-          'schema',
-          'table',
-          'sequence',
-          'futureTables',
-          'futureSequences',
-        ]),
-        schema: z.string(),
-        object: z.string(),
-        creator: z.string(),
-        operation: z.enum(['grant', 'revoke']),
-        right: z.enum(['CREATE', 'CONNECT', 'USAGE', 'SELECT', 'INSERT', 'UPDATE', 'DELETE']),
-      }),
-    )
-    .min(1)
-    .max(12),
+  steps: bounded(
+    z.strictObject({
+      scope: z.enum(['database', 'schema', 'table', 'sequence', 'futureTables', 'futureSequences']),
+      schema: z.string(),
+      object: z.string(),
+      creator: z.string(),
+      operation,
+      right: z.enum(['CREATE', 'CONNECT', 'USAGE', 'SELECT', 'INSERT', 'UPDATE', 'DELETE']),
+    }),
+  ),
 })
+const batchStatus = z.enum(['preview', 'noop', 'verified', 'partial', 'uncertain'])
 const scopedResult = z.strictObject({
-  status: z.enum(['preview', 'noop', 'verified', 'partial', 'uncertain']),
+  status: batchStatus,
   create: z.boolean(),
-  proof: z
-    .string()
-    .regex(/^[0-9a-f]{64}$/)
-    .nullable(),
-  rows: z
-    .array(
-      z.strictObject({
-        direct: z.boolean().nullable(),
-        public: z.boolean().nullable(),
-        outcome: z.enum(['pending', 'skipped', 'applied', 'outstanding', 'unknown']),
-      }),
-    )
-    .min(1)
-    .max(12),
+  proof: proof.nullable(),
+  rows: bounded(
+    z.strictObject({
+      direct: z.boolean().nullable(),
+      public: z.boolean().nullable(),
+      outcome: z.enum(['pending', 'skipped', 'applied', 'outstanding', 'unknown']),
+    }),
+  ),
 })
 export type Batch = z.infer<typeof scopedInput>
 export type Report = z.infer<typeof scopedResult>
@@ -116,38 +115,39 @@ export async function scopedGrants(
 }
 
 const mysqlInput = z.strictObject({
+  profile,
   user: z.string(),
   host: z.string(),
   database: z.string(),
-  steps: z
-    .array(
-      z.strictObject({
-        scope: z.enum(['database', 'table', 'column', 'procedure', 'function']),
-        object: z.string(),
-        column: z.string(),
-        operation: z.enum(['grant', 'revoke']),
-        right: z.enum(['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'EXECUTE']),
-      }),
-    )
-    .min(1)
-    .max(12),
+  steps: bounded(
+    z.strictObject({
+      scope: z.enum(['database', 'table', 'column', 'procedure', 'function']),
+      object: z.string(),
+      column: z.string(),
+      operation,
+      right: z.enum([
+        'SELECT',
+        'INSERT',
+        'UPDATE',
+        'DELETE',
+        'EXECUTE',
+        'CREATE',
+        'ALTER',
+        'INDEX',
+      ]),
+    }),
+  ),
 })
 const mysqlResult = z.strictObject({
-  status: z.enum(['preview', 'noop', 'verified', 'partial', 'uncertain']),
-  proof: z
-    .string()
-    .regex(/^[0-9a-f]{64}$/)
-    .nullable(),
-  rows: z
-    .array(
-      z.strictObject({
-        direct: z.boolean().nullable(),
-        broader: z.boolean().nullable(),
-        outcome: z.enum(['pending', 'applied', 'unchanged', 'remaining', 'unknown']),
-      }),
-    )
-    .min(1)
-    .max(12),
+  status: batchStatus,
+  proof: proof.nullable(),
+  rows: bounded(
+    z.strictObject({
+      direct: z.boolean().nullable(),
+      broader: z.boolean().nullable(),
+      outcome: z.enum(['pending', 'applied', 'unchanged', 'remaining', 'unknown']),
+    }),
+  ),
 })
 export type MysqlBatch = z.infer<typeof mysqlInput>
 export async function mysqlGrants(
@@ -208,7 +208,7 @@ const schemaReply = z.discriminatedUnion('status', [
     create: schemaTarget,
     ownerCanCreate: z.boolean(),
     ownerLogin: z.boolean(),
-    proof: z.string().regex(/^[0-9a-f]{64}$/),
+    proof,
   }),
   z.strictObject({
     status: z.literal('verified'),

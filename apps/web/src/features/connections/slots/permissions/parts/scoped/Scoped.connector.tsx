@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { ScopedUI } from './Scoped.ui'
 import type { Delta } from '../../permissions.logic'
 import type { useScoped } from '../../hooks/usePermissions'
@@ -112,6 +113,11 @@ function Report({ state }: { state: State }) {
       aria-label={mysql ? 'MySQL grant results' : 'PostgreSQL grant results'}
     >
       <h3 role="status">{state.title}</h3>
+      {state.item && (
+        <p>
+          Profile · {state.item.kind} · v1 · {state.item.revision.slice(0, 12)}
+        </p>
+      )}
       <p>
         {mysql ? 'Account' : 'Role'}{' '}
         <bdi>
@@ -166,11 +172,7 @@ function Report({ state }: { state: State }) {
               I confirm this role may create more schemas in this database.
             </label>
           )}
-          <button
-            type="button"
-            disabled={state.busy || (result.create && !allow)}
-            onClick={state.apply}
-          >
+          <button type="button" disabled={state.blocked} onClick={state.apply}>
             Apply reviewed changes
           </button>
         </>
@@ -178,8 +180,12 @@ function Report({ state }: { state: State }) {
     </section>
   )
 }
-export function ScopedConnector({ state }: { state: State }) {
+export function ScopedConnector({ state, profiles }: { state: State; profiles: ReactNode }) {
   const { batch, edit, busy, single, mysql } = state
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault()
+    state.preview()
+  }
   return (
     <details className="action-check scoped-grants">
       <summary>Change {mysql ? 'MySQL' : 'PostgreSQL'} permissions</summary>
@@ -188,14 +194,7 @@ export function ScopedConnector({ state }: { state: State }) {
         error={state.error}
         resultSlot={<Report state={state} />}
         formSlot={
-          <form
-            method="post"
-            autoComplete="off"
-            onSubmit={(e) => {
-              e.preventDefault()
-              state.preview()
-            }}
-          >
+          <form method="post" autoComplete="off" onSubmit={submit}>
             <fieldset disabled={busy}>
               <div className="read-pair">
                 <Field
@@ -225,10 +224,9 @@ export function ScopedConnector({ state }: { state: State }) {
                   The % account may match remote clients. Verify the host before applying.
                 </p>
               )}
-              {batch.steps.map((s, i) => (
-                <Step key={i} i={i} s={s} state={state} />
-              ))}
-              {single ? (
+              {profiles}
+              {!state.item && batch.steps.map((s, i) => <Step key={i} i={i} s={s} state={state} />)}
+              {state.item ? null : single ? (
                 <p className="host-warning">
                   Database CREATE lets this role create more schemas. Review this change on its own.
                 </p>
@@ -237,7 +235,7 @@ export function ScopedConnector({ state }: { state: State }) {
                   Add step
                 </button>
               )}
-              <button type="submit" disabled={single && batch.steps.length > 1}>
+              <button type="submit" disabled={state.invalid}>
                 {busy ? 'Checking permissions…' : 'Preview changes'}
               </button>
             </fieldset>

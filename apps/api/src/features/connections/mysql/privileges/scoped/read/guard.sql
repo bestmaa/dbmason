@@ -17,6 +17,7 @@ LEFT JOIN information_schema.routines r ON w.kind IN ('Procedure','Function')
 WHERE m.Grant_priv='Y' AND COALESCE(JSON_LENGTH(m.User_attributes,'$.Restrictions'),0)=0
   AND CASE w.priv WHEN 'SELECT' THEN m.Select_priv WHEN 'UPDATE' THEN m.Update_priv
       WHEN 'INSERT' THEN m.Insert_priv WHEN 'DELETE' THEN m.Delete_priv
+      WHEN 'CREATE' THEN m.Create_priv WHEN 'ALTER' THEN m.Alter_priv WHEN 'INDEX' THEN m.Index_priv
       WHEN 'EXECUTE' THEN m.Execute_priv END='Y'
   AND (w.kind<>'Database' OR (@@global.partial_revokes=0 AND
        NOT FIND_IN_SET('NO_BACKSLASH_ESCAPES',@@session.sql_mode)))

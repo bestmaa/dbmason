@@ -3,6 +3,7 @@ use super::{Edit, Privileges, Reference, check, matrix};
 #[derive(serde::Deserialize)]
 #[serde(tag = "action", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Command {
+    Profiles(Reference),
     Schemas(Box<grants::schemas::Request>),
     MysqlGrants(Box<grants::mysql_batch::Request>),
     PostgresGrants(Box<grants::batch::Request>),

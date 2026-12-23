@@ -1,4 +1,5 @@
 import { SchemasConnector } from './parts/schemas/Schemas.connector'
+import { ProfilesConnector } from './parts/profiles/Profiles.connector'
 import { ScopedConnector } from './parts/scoped/Scoped.connector'
 import { GrantConnector } from './parts/grant/Grant.connector'
 import { MatrixConnector } from './parts/matrix/Matrix.connector'
@@ -157,7 +158,7 @@ function Schemas({ row }: { row: Saved }) {
 }
 function Scoped({ row }: { row: Saved }) {
   const state = useScoped(row)
-  return <ScopedConnector state={state} />
+  return <ScopedConnector state={state} profiles={<ProfilesConnector state={state} />} />
 }
 export function PermissionsConnector(props: Access & { row: Saved; roles: string }) {
   const grants = useGrantPlan(props.row)

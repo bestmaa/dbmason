@@ -1,7 +1,7 @@
 use super::{Arc, Request, Result, Store, Value, json, review};
 use crate::shared::identity::{Event, Reason};
 pub async fn run(store: &Arc<Store>, token: &str, r: Request) -> Result<Value> {
-    let key = json!([r.connection.id, r.database, r.user, r.steps]).to_string();
+    let key = json!([r.connection.id, r.database, r.user, r.profile, r.steps]).to_string();
     let mut event = Event::new("permissions.postgres", &key, "postgresql")?;
     if let Some(proof) = &r.confirm {
         event.link(proof);

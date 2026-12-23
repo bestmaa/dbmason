@@ -310,7 +310,41 @@ neither database CREATE nor the CREATEDB role attribute.
 
 ### `access-profiles`
 
-Stores reusable, engine-specific access profiles. The first UI uses code-defined connect/read/write/developer presets; the collection provides the extension point for user-defined profiles.
+The collection stores engine-specific templates. Upgrading preserves the four
+legacy presets and existing grants. In Permissions, expand Change permissions
+and choose Load access profiles. The native planner offers three optional
+version 1 profiles and up to 64 saved templates for the selected engine.
+
+| Profile | PostgreSQL | MySQL |
+| --- | --- | --- |
+| Schema maintainer | USAGE and CREATE in one existing schema. Requires existing database access. | CREATE and INDEX on the selected database. |
+| Migration | Database CONNECT plus schema USAGE and CREATE. Run migrations as the role that will own newly created objects. | Database CREATE, INSERT, ALTER and INDEX. This includes insertion into existing tables. |
+| Runtime | CONNECT, schema USAGE and SELECT, INSERT, UPDATE and DELETE on a named table. A named sequence can receive USAGE. | SELECT, INSERT, UPDATE and DELETE on a named table for one exact account and host. |
+
+PostgreSQL runtime reviews can optionally include defaults for one creator.
+This covers all future tables and sequences that creator makes in the selected
+schema, including when acting through SET ROLE. Leave the creator empty to
+exclude defaults. No profile grants database CREATE on PostgreSQL, changes
+ownership or grants CREATEDB. MySQL has no nested schema, sequence grant or
+creator scope. Its two DDL profiles affect the entire database and omit DROP.
+Existing rights are additive. Inspect wider access before choosing a runtime
+identity. A profile cannot restrict an already privileged login.
+
+A saved template's engine and level determine the available scoped steps.
+PostgreSQL Connect offers CONNECT. Read and Write offer a named table, with
+CONNECT, public schema USAGE and optional sequence access on PostgreSQL.
+These are explicit subsets of the legacy presets. MySQL Connect and the broad
+Developer presets have no scoped apply action. The original preset workflows
+retain their existing behavior.
+
+The server builds the ordered steps from fixed rights. Names, descriptions
+and codes never supply SQL. The displayed revision identifies the recipe
+version, engine, template contents and timestamps. A review binds the full
+revision and target to the live grant evidence. Any field change clears the
+local review. Confirmation and each write recheck the stored revision.
+Editing or removing a template invalidates outstanding plans and leaves
+existing accounts unchanged. Refresh profiles to start another review.
+Use the per-step report to reconcile interrupted applications.
 
 ### `audit-events`
 

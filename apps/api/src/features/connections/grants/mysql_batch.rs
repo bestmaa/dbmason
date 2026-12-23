@@ -14,6 +14,7 @@ pub struct Request {
     pub user: String,
     pub host: String,
     pub database: String,
+    pub profile: Option<super::profiles::Binding>,
     pub steps: Vec<Step>,
     pub confirm: Option<String>,
 }
