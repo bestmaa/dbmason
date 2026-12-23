@@ -104,14 +104,18 @@ export function reportReview(
     fields: operation.fields.map(({ kind, field }) =>
       kind === 'value' ? ref(field) : kind + '(' + ref(field) + ')',
     ),
-    filters: operation.filters.map(({ field, op, value }) =>
-      [ref(field), op, value ?? ''].join(' '),
-    ),
+    filters: operation.filters.map(({ field, op, value }) => ({
+      field: ref(field),
+      operator: op,
+      values: value === null ? [] : [value],
+    })),
     scope: operation.joins.length
-      ? operation.joins.map(
-          (join) => join.kind + ' join ' + ref(join.left) + ' = ' + ref(join.right),
-        )
-      : ['Single source'],
+      ? operation.joins.map((join) => ({
+          message:
+            join.kind === 'inner' ? 'inner join {left} = {right}' : 'left join {left} = {right}',
+          values: { left: ref(join.left), right: ref(join.right) },
+        }))
+      : [{ message: 'Single source' }],
     defaultRows: operation.limit,
     maxRows: 100,
     body: (format, maxRows, maxBytes, password) =>

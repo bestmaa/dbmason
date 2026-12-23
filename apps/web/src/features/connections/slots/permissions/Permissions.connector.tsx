@@ -1,5 +1,8 @@
+import { useLocale } from '../../../../shared/capabilities/locale/useLocale'
 import { SchemasConnector } from './parts/schemas/Schemas.connector'
 import { ProfilesConnector } from './parts/profiles/Profiles.connector'
+import { ScopedFieldsConnector } from './parts/scoped-fields/ScopedFields.connector'
+import { MatrixResultsConnector } from './parts/matrix-results/MatrixResults.connector'
 import { ScopedConnector } from './parts/scoped/Scoped.connector'
 import { GrantConnector } from './parts/grant/Grant.connector'
 import { MatrixConnector } from './parts/matrix/Matrix.connector'
@@ -33,55 +36,60 @@ const owners = {
   none: '',
 }
 function Inventory({ report }: { report: Report }) {
+  const { t } = useLocale()
   const { target, status, rights } = report
   return (
     <section className="pg-evidence">
-      <p role="status">{details[status]}</p>
+      <p role="status">{t(details[status])}</p>
       {rights.length > 0 && (
         <>
           <h4>
-            Role · <bdi>{target.role}</bdi>
+            {t('Role ·')} <bdi>{target.role}</bdi>
           </h4>
           <p>
-            Current privileges are checked separately. An insert can also require schema USAGE and
-            sequence USAGE or UPDATE. Row policies can still restrict data.
+            {t(
+              'Current privileges are checked separately. An insert can also require schema USAGE and sequence USAGE or UPDATE. Row policies can still restrict data.',
+            )}
           </p>
           {scopes.map((scope) => {
-            const name = scope === 'cluster' ? 'Role attributes' : target[scope]
+            const name = scope === 'cluster' ? t('Role attributes') : target[scope]
             if (!name) return null
             const rows = rights.filter((row) => row.scope === scope)
             const owner = owners[rows[0]?.ownership ?? 'none']
             return (
-              <section key={scope} aria-label={scope + ' privileges'}>
+              <section key={scope} aria-label={t('{scope} privileges', { scope: t(scope) })}>
                 <h4>
-                  <span>{scope}</span> <bdi>{name}</bdi>
-                  {owner && <small>{owner}</small>}
+                  <span>{t(scope)}</span> <bdi>{name}</bdi>
+                  {owner && <small>{t(owner)}</small>}
                 </h4>
                 {rows.length ? (
                   <div className="read-grid">
                     <table>
                       <thead>
                         <tr>
-                          <th>Privilege</th>
-                          <th>Now</th>
-                          <th>Can grant</th>
-                          <th>Source</th>
+                          <th>{t('Privilege')}</th>
+                          <th>{t('Now')}</th>
+                          <th>{t('Can grant')}</th>
+                          <th>{t('Source')}</th>
                         </tr>
                       </thead>
                       <tbody>
                         {rows.map((r) => (
                           <tr key={r.privilege}>
                             <th scope="row">{r.privilege}</th>
-                            <td>{r.effective ? <strong>Yes</strong> : 'No'}</td>
-                            <td>{r.grantable === null ? '—' : r.grantable ? 'Yes' : 'No'}</td>
-                            <td>{r.sources.join(' · ') || (r.effective ? 'Engine check' : '—')}</td>
+                            <td>{r.effective ? <strong>{t('Yes')}</strong> : t('No')}</td>
+                            <td>{r.grantable === null ? '—' : r.grantable ? t('Yes') : t('No')}</td>
+                            <td>
+                              {r.sources.map((source) => t(source)).join(' · ') ||
+                                (r.effective ? t('Engine check') : '—')}
+                            </td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
                 ) : (
-                  <p>Unknown · No matching visible object.</p>
+                  <p>{t('Unknown · No matching visible object.')}</p>
                 )}
               </section>
             )
@@ -92,14 +100,20 @@ function Inventory({ report }: { report: Report }) {
   )
 }
 function Privileges({ row }: { row: Saved }) {
+  const { t } = useLocale()
   const { busy, error, report, clear, inspect } = usePermissions(row)
   return (
     <section className="pg-privileges">
-      <h3>PostgreSQL privileges</h3>
-      <p>Read the live catalog with the saved management login. No grants or roles will change.</p>
+      <h3>{t('PostgreSQL privileges')}</h3>
       <p>
-        Cluster CREATEDB allows database creation. Database CREATE allows new schemas. Schema CREATE
-        allows new objects inside that schema.
+        {t(
+          'Read the live catalog with the saved management login. No grants or roles will change.',
+        )}
+      </p>
+      <p>
+        {t(
+          'Cluster CREATEDB allows database creation. Database CREATE allows new schemas. Schema CREATE allows new objects inside that schema.',
+        )}
       </p>
       <form
         method="post"
@@ -112,38 +126,46 @@ function Privileges({ row }: { row: Saved }) {
       >
         <div className="read-pair">
           <label>
-            PostgreSQL role
+            {t('PostgreSQL role')}
             <input name="role" maxLength={63} required />
           </label>
           <label>
-            Database
+            {t('Database')}
             <input name="database" defaultValue={row.target?.database} maxLength={63} required />
           </label>
           <label>
-            Schema
+            {t('Schema')}
             <input name="schema" defaultValue="public" maxLength={63} required />
           </label>
         </div>
         <div className="read-pair">
           <label>
-            Relation (optional)
+            {t('Relation (optional)')}
             <input name="relation" maxLength={63} />
           </label>
           <label>
-            Sequence (optional)
+            {t('Sequence (optional)')}
             <input name="sequence" maxLength={63} />
           </label>
         </div>
         <button type="submit" disabled={busy}>
-          {busy ? 'Checking privileges…' : report ? 'Refresh privileges' : 'Check privileges'}
+          {busy
+            ? t('Checking privileges…')
+            : report
+              ? t('Refresh privileges')
+              : t('Check privileges')}
         </button>
         {busy && (
           <button type="button" onClick={clear}>
-            Cancel inspection
+            {t('Cancel inspection')}
           </button>
         )}
       </form>
-      {error && <p role="alert">Unknown. {error}</p>}
+      {error && (
+        <p role="alert">
+          {t('Unknown.')} {t(error)}
+        </p>
+      )}
       {report && <Inventory report={report} />}
     </section>
   )
@@ -158,16 +180,34 @@ function Schemas({ row }: { row: Saved }) {
 }
 function Scoped({ row }: { row: Saved }) {
   const state = useScoped(row)
-  return <ScopedConnector state={state} profiles={<ProfilesConnector state={state} />} />
+  return (
+    <ScopedConnector
+      state={state}
+      profiles={<ProfilesConnector state={state} />}
+      account={<ScopedFieldsConnector state={state} part="account" />}
+      steps={<ScopedFieldsConnector state={state} part="steps" />}
+    />
+  )
 }
 export function PermissionsConnector(props: Access & { row: Saved; roles: string }) {
+  const { t } = useLocale()
   const grants = useGrantPlan(props.row)
   const matrix = useMatrix(props.row)
   const action = useAction(props.row)
   const allowed = permissions(props.row, props)
-  const describe = (value: boolean) => (value ? 'Allowed' : 'Unavailable')
+  const describe = (value: boolean) => t(value ? 'Allowed' : 'Unavailable')
   return (
     <PermissionsUI
+      copy={{
+        heading: t('Workspace permissions'),
+        roles: t('Application roles ·'),
+        read: t('Restricted data and metadata'),
+        manage: t('Manage databases and logins'),
+        activity: t('Server activity'),
+        description: t(
+          'Database grants are checked separately for each login. Workspace access alone does not grant access to a table.',
+        ),
+      }}
       roles={props.roles}
       manage={describe(allowed.manage)}
       read={describe(allowed.read)}
@@ -183,7 +223,14 @@ export function PermissionsConnector(props: Access & { row: Saved; roles: string
           </>
         ) : null
       }
-      matrixSlot={<MatrixConnector state={matrix} open={allowed.read ? action.open : undefined} />}
+      matrixSlot={
+        <MatrixConnector
+          state={matrix}
+          results={
+            <MatrixResultsConnector state={matrix} open={allowed.read ? action.open : undefined} />
+          }
+        />
+      }
       actionSlot={
         allowed.read ? (
           <ActionConnector state={action} database={props.row.target?.database ?? ''} />

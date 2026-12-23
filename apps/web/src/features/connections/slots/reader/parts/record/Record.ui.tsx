@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 export interface RecordUIProps {
+  closeLabel: string
   onClose: () => void
   headingSlot: ReactNode
   contentSlot: ReactNode
@@ -11,7 +12,7 @@ export function RecordUI(props: RecordUIProps) {
       <header>
         <div>{props.headingSlot}</div>
         <button type="button" onClick={props.onClose}>
-          Close record
+          {props.closeLabel}
         </button>
       </header>
       {props.contentSlot}

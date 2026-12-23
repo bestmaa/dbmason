@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 export interface FiltersUIProps {
+  filterHint: string
   conditionsSlot: ReactNode
   sortsSlot: ReactNode
   actionsSlot: ReactNode
@@ -7,7 +8,7 @@ export interface FiltersUIProps {
 export function FiltersUI(props: FiltersUIProps) {
   return (
     <div className="filter-editor">
-      <p>Match every condition. Dates and timestamps use UTC. Ranges include both ends.</p>
+      <p>{props.filterHint}</p>
       {props.conditionsSlot}
       {props.sortsSlot}
       {props.actionsSlot}

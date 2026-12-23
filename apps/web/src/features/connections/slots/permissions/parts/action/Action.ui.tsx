@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 export interface ActionUIProps {
+  copy: { description: string }
   formSlot: ReactNode
   resultSlot: ReactNode
   error: string
@@ -7,10 +8,7 @@ export interface ActionUIProps {
 export function ActionUI(props: ActionUIProps) {
   return (
     <section>
-      <p>
-        Check live catalog permissions without running the action. The result does not verify a
-        password, network access or which rows are visible.
-      </p>
+      <p>{props.copy.description}</p>
       {props.formSlot}
       <p role="alert">{props.error}</p>
       {props.resultSlot}

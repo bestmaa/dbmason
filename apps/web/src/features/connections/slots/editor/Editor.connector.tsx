@@ -1,7 +1,9 @@
 import { EditorUI } from './Editor.ui'
 import type { EditorState } from '../../Connections.connector'
+import { useLocale } from '../../../../shared/capabilities/locale/useLocale'
 
 export function EditorConnector({ state, manage }: { state: EditorState; manage: boolean }) {
+  const { t } = useLocale()
   const { row, modes, busy, preview, show } = state
   const target = row?.target
   const address = (prefix: string, external: boolean) => {
@@ -9,7 +11,7 @@ export function EditorConnector({ state, manage }: { state: EditorState; manage:
     return (
       <>
         <label>
-          {external ? 'External host' : 'Host'}
+          {t(external ? 'External host' : 'Host')}
           <input
             name={prefix + 'host'}
             defaultValue={endpoint?.host}
@@ -18,7 +20,7 @@ export function EditorConnector({ state, manage }: { state: EditorState; manage:
           />
         </label>
         <label>
-          {external ? 'External port' : 'Port'}
+          {t(external ? 'External port' : 'Port')}
           <input
             name={prefix + 'port'}
             type="number"
@@ -29,7 +31,7 @@ export function EditorConnector({ state, manage }: { state: EditorState; manage:
           />
         </label>
         <label>
-          {external ? 'External TLS' : 'TLS mode'}
+          {t(external ? 'External TLS' : 'TLS mode')}
           <select name={prefix + 'tls'} defaultValue={endpoint?.sslMode ?? 'verify-full'}>
             {modes.map((mode) => (
               <option key={mode}>{mode}</option>
@@ -60,17 +62,19 @@ export function EditorConnector({ state, manage }: { state: EditorState; manage:
       }}
     >
       <EditorUI
+        reviewLabel={t('Review changes')}
+        cancelLabel={t('Cancel')}
         onCancel={() => show(row)}
         busy={busy}
         fieldsSlot={
           <>
             {' '}
             <label>
-              Connection name
+              {t('Connection name')}
               <input name="name" maxLength={80} required defaultValue={row?.name} />
             </label>
             <label>
-              Engine
+              {t('Engine')}
               <select name="engine" disabled={!!row} defaultValue={row?.engine}>
                 <option value="postgresql">PostgreSQL</option>
                 <option value="mysql">MySQL</option>
@@ -78,22 +82,22 @@ export function EditorConnector({ state, manage }: { state: EditorState; manage:
             </label>
             {address('', false)}
             <label>
-              Maintenance database
+              {t('Maintenance database')}
               <input name="database" required defaultValue={target?.database} />
             </label>
             <label>
-              Management user
+              {t('Management user')}
               <input name="username" autoComplete="off" required defaultValue={target?.username} />
             </label>
             {manage && (
               <details open={!!row?.external}>
-                <summary>External endpoint for URL templates</summary>
-                <p>Leave the external host empty to remove the template.</p>
+                <summary>{t('External endpoint for URL templates')}</summary>
+                <p>{t('Leave the external host empty to remove the template.')}</p>
                 {address('external-', true)}
               </details>
             )}
             <label>
-              Management password
+              {t('Management password')}
               <input
                 type="password"
                 name="replacement"
@@ -102,10 +106,12 @@ export function EditorConnector({ state, manage }: { state: EditorState; manage:
               />
             </label>
             <p>
-              {row
-                ? 'Leave blank to keep the saved password only if the destination and login are unchanged.'
-                : 'Use an existing database login.'}{' '}
-              Saving does not change the password on the server.
+              {t(
+                row
+                  ? 'Leave blank to keep the saved password only if the destination and login are unchanged.'
+                  : 'Use an existing database login.',
+              )}{' '}
+              {t('Saving does not change the password on the server.')}
             </p>
           </>
         }

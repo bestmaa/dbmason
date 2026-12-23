@@ -1,7 +1,9 @@
+import { useLocale } from '../../../../../../shared/capabilities/locale/useLocale'
 import { ProfilesUI } from './Profiles.ui'
 import type { useScoped } from '../../hooks/usePermissions'
 type State = ReturnType<typeof useScoped>
 function Details({ state }: { state: State }) {
+  const { t } = useLocale()
   const { item, batch, fill, mysql, labels } = state
   const binding = batch.profile
   if (!item || !binding) return null
@@ -11,28 +13,29 @@ function Details({ state }: { state: State }) {
   return (
     <div className="profile-detail">
       <strong>
-        {item.kind.toUpperCase()} · v1 · {item.revision.slice(0, 12)}
+        {t(item.kind.toUpperCase())} · v1 · {item.revision.slice(0, 12)}
       </strong>
       {!scopes.length ? (
         <p className="host-warning">
           {item.kind === 'connect'
-            ? 'Authentication only. MySQL has no database CONNECT grant.'
-            : 'Developer includes broad privileges. Use the existing preset workflow.'}
+            ? t('Authentication only. MySQL has no database CONNECT grant.')
+            : t('Developer includes broad privileges. Use the existing preset workflow.')}
         </p>
       ) : (
         <>
           {saved && (
             <p>
-              Saved template · Only the rights listed here will be added. The original preset stays
-              unchanged.
+              {t(
+                'Saved template · Only the rights listed here will be added. The original preset stays unchanged.',
+              )}
             </p>
           )}
           <dl>
             {scopes.map((scope) => (
               <div key={scope}>
                 <dt>
-                  {labels[scope]}
-                  {(scope === 'sequence' || scope.startsWith('future')) && ' · optional'}
+                  {t(labels[scope])}
+                  {(scope === 'sequence' || scope.startsWith('future')) && ' · ' + t('optional')}
                 </dt>
                 <dd>
                   {item.rights
@@ -45,28 +48,30 @@ function Details({ state }: { state: State }) {
           </dl>
           {mysql && item.kind === 'migration' && (
             <p className="host-warning">
-              Migration includes INSERT on all tables in this database.
+              {t('Migration includes INSERT on all tables in this database.')}
             </p>
           )}
           {mysql ? (
             <p>
-              MySQL has no separate namespace, object owner or creator defaults.{' '}
+              {t('MySQL has no separate namespace, object owner or creator defaults.')}{' '}
               {ddl
-                ? 'These rights cover the entire database. DROP is excluded.'
-                : 'Only the named table is included.'}
+                ? t('These rights cover the entire database. DROP is excluded.')
+                : t('Only the named table is included.')}
             </p>
           ) : (
             <>
               {ddl && (
                 <p>
-                  CREATE allows objects in this schema. It grants no database CREATE or ownership of
-                  existing objects.{' '}
-                  {item.kind === 'maintainer' && 'The maintainer needs existing database access.'}
+                  {t(
+                    'CREATE allows objects in this schema. It grants no database CREATE or ownership of existing objects.',
+                  )}{' '}
+                  {item.kind === 'maintainer' &&
+                    t('The maintainer needs existing database access.')}
                 </p>
               )}
               {scopes.includes('schema') && (
                 <label>
-                  Profile schema
+                  {t('Profile schema')}
                   <input
                     required
                     pattern="[A-Za-z0-9_]+"
@@ -81,7 +86,7 @@ function Details({ state }: { state: State }) {
           )}
           {scopes.includes('table') && (
             <label>
-              Profile table
+              {t('Profile table')}
               <input
                 required
                 pattern="[A-Za-z0-9_]+"
@@ -93,7 +98,7 @@ function Details({ state }: { state: State }) {
           )}
           {scopes.includes('sequence') && (
             <label>
-              Sequence (optional)
+              {t('Sequence (optional)')}
               <input
                 pattern="[A-Za-z0-9_]+"
                 maxLength={63}
@@ -105,7 +110,7 @@ function Details({ state }: { state: State }) {
           {scopes.includes('futureTables') && (
             <>
               <label>
-                Future object creator (optional)
+                {t('Future object creator (optional)')}
                 <input
                   pattern="[A-Za-z0-9_]+"
                   maxLength={63}
@@ -114,13 +119,16 @@ function Details({ state }: { state: State }) {
                 />
               </label>
               <p>
-                Enter a creator to include all future tables and sequences they create in this
-                schema. Leave blank for existing objects only.
+                {t(
+                  'Enter a creator to include all future tables and sequences they create in this schema. Leave blank for existing objects only.',
+                )}
               </p>
             </>
           )}
           {item.kind === 'runtime' && (
-            <p>Check existing rights first. This profile does not revoke DDL or other access.</p>
+            <p>
+              {t('Check existing rights first. This profile does not revoke DDL or other access.')}
+            </p>
           )}
         </>
       )}
@@ -128,24 +136,28 @@ function Details({ state }: { state: State }) {
   )
 }
 export function ProfilesConnector({ state }: { state: State }) {
+  const { t } = useLocale()
   const { item, menu, load, pick } = state
   return (
     <ProfilesUI
+      copy={{ truncated: t('Only the first 64 saved profiles are listed.') }}
       truncated={menu?.truncated ?? false}
       menuSlot={
         <div className="profile-select">
           <button type="button" onClick={load}>
-            {menu ? 'Refresh profiles' : 'Load access profiles'}
+            {menu ? t('Refresh profiles') : t('Load access profiles')}
           </button>
           {menu && (
             <label>
-              Access profile
+              {t('Access profile')}
               <select value={item?.key ?? ''} onChange={(e) => pick(e.target.value)}>
-                <option value="">Custom steps</option>
+                <option value="">{t('Custom steps')}</option>
                 {menu.profiles.map((p) => (
                   <option key={p.key} value={p.key}>
-                    {p.key.startsWith('saved-') ? 'Saved · ' + p.name + ' · ' + p.kind : p.name} ·
-                    v1
+                    {p.key.startsWith('saved-')
+                      ? t('Saved ·') + ' ' + p.name + ' · ' + t(p.kind)
+                      : t(p.name)}{' '}
+                    · v1
                   </option>
                 ))}
               </select>

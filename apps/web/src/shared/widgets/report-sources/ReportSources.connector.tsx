@@ -1,3 +1,4 @@
+import { useLocale } from '../../capabilities/locale/useLocale'
 import type { JoinDraft, SourceDraft } from '../../capabilities/report-editor/reportEditor.types'
 import {
   columnAt,
@@ -29,29 +30,30 @@ function Join({
   index: number
   change: (join: JoinDraft) => void
 }) {
-  const label = 'Join ' + (index + 1)
+  const { t } = useLocale()
+  const label = t('Join') + ' ' + (index + 1)
   const left = columnAt(sources, join.left)
   const right = columnAt(sources, join.right)
   return (
     <div className="report-card">
       <div className="read-pair">
         <label>
-          {label} kind
+          {label} {t('kind')}
           <select
-            aria-label={label + ' kind'}
+            aria-label={label + (' ' + t('kind'))}
             value={join.kind}
             onChange={(event) =>
               change({ ...join, kind: event.currentTarget.value as JoinDraft['kind'] })
             }
           >
-            <option value="inner">Inner join</option>
-            <option value="left">Left join</option>
+            <option value="inner">{t('Inner join')}</option>
+            <option value="left">{t('Left join')}</option>
           </select>
         </label>
         <label>
-          {label} left source
+          {label} {t('left source')}
           <select
-            aria-label={label + ' left source'}
+            aria-label={label + (' ' + t('left source'))}
             value={join.left.source}
             onChange={(event) =>
               change({
@@ -63,15 +65,15 @@ function Join({
           >
             {sources.slice(0, index).map((item, i) => (
               <option key={i} value={i}>
-                Source {i + 1} · {item.schema}.{item.table}
+                {t('Source')} {i + 1} · {item.schema}.{item.table}
               </option>
             ))}
           </select>
         </label>
         <label>
-          {label} left column
+          {label} {t('left column')}
           <select
-            aria-label={label + ' left column'}
+            aria-label={label + (' ' + t('left column'))}
             value={join.left.column}
             onChange={(event) => {
               const field = { ...join.left, column: event.currentTarget.value }
@@ -84,47 +86,50 @@ function Join({
               })
             }}
           >
-            <option value="">Select column</option>
+            <option value="">{t('Select column')}</option>
             {joinColumns(sources[join.left.source]).map((column) => (
               <option key={column.name} value={column.name}>
-                {column.name} · {column.kind}
+                {column.name} · {t(column.kind)}
               </option>
             ))}
           </select>
         </label>
         <label>
-          {label} right column
+          {label} {t('right column')}
           <select
-            aria-label={label + ' right column'}
+            aria-label={label + (' ' + t('right column'))}
             value={join.right.column}
             disabled={!left}
             onChange={(event) =>
               change({ ...join, right: { ...join.right, column: event.currentTarget.value } })
             }
           >
-            <option value="">Select column</option>
+            <option value="">{t('Select column')}</option>
             {joinColumns(sources[index], left?.kind).map((column) => (
               <option key={column.name} value={column.name}>
-                {column.name} · {column.kind}
+                {column.name} · {t(column.kind)}
               </option>
             ))}
           </select>
         </label>
       </div>
-      <small>Match equal values from the selected earlier source to source {index + 1}.</small>
+      <small>
+        {t('Match equal values from the selected earlier source to source')} {index + 1}.
+      </small>
     </div>
   )
 }
 function Relation({ source, index, props }: { source: SourceDraft; index: number; props: Props }) {
-  const label = 'Source ' + (index + 1)
+  const { t } = useLocale()
+  const label = t('Source') + ' ' + (index + 1)
   return (
     <div className="report-card">
       <strong>{label}</strong>
       <div className="read-pair">
         <label>
-          {label} schema
+          {label} {t('schema')}
           <input
-            aria-label={label + ' schema'}
+            aria-label={label + (' ' + t('schema'))}
             value={source.schema}
             maxLength={64}
             onChange={(event) => props.edit(index, 'schema', event.currentTarget.value)}
@@ -132,9 +137,9 @@ function Relation({ source, index, props }: { source: SourceDraft; index: number
           />
         </label>
         <label>
-          {label} table
+          {label} {t('table')}
           <input
-            aria-label={label + ' table'}
+            aria-label={label + (' ' + t('table'))}
             value={source.table}
             maxLength={64}
             onChange={(event) => props.edit(index, 'table', event.currentTarget.value)}
@@ -148,20 +153,24 @@ function Relation({ source, index, props }: { source: SourceDraft; index: number
         onClick={() => props.load(index)}
       >
         {props.loading === index
-          ? 'Loading authorized fields…'
-          : 'Load source ' + (index + 1) + ' fields'}
+          ? t('Loading authorized fields…')
+          : t('Load source {n} fields', { n: index + 1 })}
       </button>
       {source.columns && (
-        <div role="region" aria-label={label + ' authorized fields'} className="report-column-list">
-          {source.clipped && <p>Showing a bounded subset of authorized fields.</p>}
+        <div
+          role="region"
+          aria-label={label + (' ' + t('authorized fields'))}
+          className="report-column-list"
+        >
+          {source.clipped && <p>{t('Showing a bounded subset of authorized fields.')}</p>}
           {source.columns.length ? (
             source.columns.map((column) => (
               <span key={column.name}>
-                {column.name} · {column.kind}
+                {column.name} · {t(column.kind)}
               </span>
             ))
           ) : (
-            <p>No authorized fields.</p>
+            <p>{t('No authorized fields.')}</p>
           )}
         </div>
       )}
@@ -169,8 +178,11 @@ function Relation({ source, index, props }: { source: SourceDraft; index: number
   )
 }
 export function ReportSourcesConnector(props: Props) {
+  const { t } = useLocale()
   return (
     <ReportSourcesUI
+      sourcesLabel={t('Report sources')}
+      heading={t('Sources and relationships')}
       sourcesSlot={props.sources.map((source, index) => {
         const join = props.joins[index - 1]
         return (
@@ -195,15 +207,17 @@ export function ReportSourcesConnector(props: Props) {
               disabled={!props.confirmed || props.sources.length >= 3}
               onClick={props.add}
             >
-              Add joined source
+              {t('Add joined source')}
             </button>
             <button type="button" disabled={props.sources.length <= 1} onClick={props.remove}>
-              Remove last source
+              {t('Remove last source')}
             </button>
           </div>
           {props.joins.length > 0 && (
             <p className="report-warning">
-              Join matches can multiply rows and totals. Review the relationship before previewing.
+              {t(
+                'Join matches can multiply rows and totals. Review the relationship before previewing.',
+              )}
             </p>
           )}
         </>

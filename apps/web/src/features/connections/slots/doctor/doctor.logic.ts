@@ -1,3 +1,4 @@
+import type { Translate } from '../../../../shared/capabilities/locale/useLocale'
 import type { Saved } from '../../connections.logic'
 import { copy, inspect, type Checks } from './doctor.api'
 type Step = Exclude<keyof Checks, 'issue'>
@@ -103,16 +104,42 @@ export async function diagnose(row: Saved, data: FormData, signal: AbortSignal) 
   const engine = pg ? 'PostgreSQL' : 'MySQL'
   const mode = data.get('mode') === 'application' ? 'Application login' : 'Saved management login'
   const heading = engine + ' · ' + mode
-  return { rows, title, advice, scope, heading }
+  return {
+    rows,
+    title,
+    advice,
+    scope,
+    heading,
+    engine,
+    mode,
+    review: separate ? '' : (failed?.label ?? ''),
+  }
 }
-export function copyReport(report: Awaited<ReturnType<typeof diagnose>>) {
+export function displayReport(
+  report: Awaited<ReturnType<typeof diagnose>>,
+  locale: string,
+  t: Translate,
+) {
+  return {
+    ...report,
+    rows: report.rows.map((row) => ({ ...row, label: t(row.label), hint: t(row.hint) })),
+    title:
+      report.review && locale !== 'en'
+        ? t('Review {step}', { step: t(report.review) })
+        : t(report.title),
+    advice: t(report.advice),
+    scope: t(report.scope),
+    heading: report.engine + ' · ' + t(report.mode),
+  }
+}
+export function copyReport(report: ReturnType<typeof displayReport>, t: Translate) {
   return copy(
     [
       report.heading,
       report.title,
       report.advice,
       report.scope,
-      ...report.rows.map((r) => [r.label, r.status, r.hint].filter(Boolean).join(' · ')),
+      ...report.rows.map((r) => [r.label, t(r.status), r.hint].filter(Boolean).join(' · ')),
     ].join('\n'),
   )
 }

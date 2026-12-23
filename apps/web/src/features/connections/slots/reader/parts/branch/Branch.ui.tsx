@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 export interface BranchUIProps {
+  explorerLabel: string
+  pathLabel: string
   pathSlot: ReactNode
   searchSlot: ReactNode
   submitSlot: ReactNode
@@ -9,12 +11,12 @@ export interface BranchUIProps {
 }
 export function BranchUI(props: BranchUIProps) {
   return (
-    <section className="object-browser" aria-label="Object explorer">
+    <section className="object-browser" aria-label={props.explorerLabel}>
       <div className="object-search">
         {props.searchSlot}
         {props.submitSlot}
       </div>
-      <div className="object-path" role="group" aria-label="Selected path">
+      <div className="object-path" role="group" aria-label={props.pathLabel}>
         {props.pathSlot}
       </div>
       {props.summarySlot}

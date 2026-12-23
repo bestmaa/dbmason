@@ -1,3 +1,4 @@
+import { useLocale } from '../../capabilities/locale/useLocale'
 import { QueryLibraryUI } from './QueryLibrary.ui'
 import { useQueryLibrary } from './useQueryLibrary'
 import type { LibraryContext } from './queryLibrary.types'
@@ -6,6 +7,7 @@ import './queryLibrary.css'
 type State = ReturnType<typeof useQueryLibrary>
 
 function Save({ context, state }: { context: LibraryContext; state: State }) {
+  const { t } = useLocale()
   const { draft } = context
   const linked = draft.origin?.kind === 'saved' ? draft.origin.metadata : undefined
   const disabled = state.busy || !draft.confirmed || !draft.sql.trim()
@@ -18,7 +20,7 @@ function Save({ context, state }: { context: LibraryContext; state: State }) {
       }}
     >
       <label>
-        Query name
+        {t('Query name')}
         <input
           name="name"
           defaultValue={linked?.name ?? ''}
@@ -28,37 +30,38 @@ function Save({ context, state }: { context: LibraryContext; state: State }) {
         />
       </label>
       <label>
-        Saved query retention
+        {t('Saved query retention')}
         <input
           name="retentionDays"
           type="number"
           min="1"
           max="365"
           defaultValue={state.retentionDefault(linked)}
-          placeholder="Until deleted"
+          placeholder={t('Until deleted')}
         />
       </label>
-      <small>Leave retention empty to keep until deleted, or choose 1–365 days.</small>
+      <small>{t('Leave retention empty to keep until deleted, or choose 1–365 days.')}</small>
       <div className="query-actions">
         {linked && (
           <button type="submit" name="saveMode" value="update" disabled={disabled}>
-            Update saved query
+            {t('Update saved query')}
           </button>
         )}
         <button type="submit" name="saveMode" value="new" disabled={disabled}>
-          {linked ? 'Save as new' : 'Save query'}
+          {linked ? t('Save as new') : t('Save query')}
         </button>
       </div>
-      {!draft.confirmed && <p>Choose Use target before saving this draft.</p>}
+      {!draft.confirmed && <p>{t('Choose Use target before saving this draft.')}</p>}
     </form>
   )
 }
 
 function History({ state }: { state: State }) {
+  const { t } = useLocale()
   if (!state.settings) return null
   return (
-    <section aria-label="Query history settings" className="library-history-settings">
-      <p>{state.settings.enabled ? 'History is enabled.' : 'History is off.'}</p>
+    <section aria-label={t('Query history settings')} className="library-history-settings">
+      <p>{state.settings.enabled ? t('History is enabled.') : t('History is off.')}</p>
       <label className="library-check">
         <input
           type="checkbox"
@@ -68,10 +71,10 @@ function History({ state }: { state: State }) {
             state.setHistory({ ...state.history, enabled: event.currentTarget.checked })
           }
         />
-        Record successful queries
+        {t('Record successful queries')}
       </label>
       <label>
-        History retention days
+        {t('History retention days')}
         <input
           type="number"
           min="1"
@@ -94,10 +97,10 @@ function History({ state }: { state: State }) {
           }
           onClick={state.applyHistory}
         >
-          Apply history settings
+          {t('Apply history settings')}
         </button>
         <button type="button" disabled={state.busy} onClick={state.clearHistory}>
-          Clear history
+          {t('Clear history')}
         </button>
       </div>
     </section>
@@ -105,8 +108,9 @@ function History({ state }: { state: State }) {
 }
 
 function Listing({ context, state }: { context: LibraryContext; state: State }) {
+  const { t, date } = useLocale()
   return (
-    <section aria-label={state.kind === 'saved' ? 'Saved queries' : 'Query history'}>
+    <section aria-label={state.kind === 'saved' ? t('Saved queries') : t('Query history')}>
       <div className="query-actions">
         <button
           type="button"
@@ -114,7 +118,7 @@ function Listing({ context, state }: { context: LibraryContext; state: State }) 
           disabled={state.busy}
           onClick={() => state.refresh('saved', 0)}
         >
-          Saved queries
+          {t('Saved queries')}
         </button>
         <button
           type="button"
@@ -122,17 +126,17 @@ function Listing({ context, state }: { context: LibraryContext; state: State }) 
           disabled={state.busy}
           onClick={() => state.refresh('history', 0)}
         >
-          Query history
+          {t('Query history')}
         </button>
         <button type="button" disabled={state.busy} onClick={() => state.refresh()}>
-          Refresh library
+          {t('Refresh library')}
         </button>
       </div>
-      {!context.canOpen && <p>Close a query tab to open another draft.</p>}
+      {!context.canOpen && <p>{t('Close a query tab to open another draft.')}</p>}
       {state.listing && !state.listing.items.length && (
         <p>
-          {state.kind === 'saved' ? 'No saved queries.' : 'No query history.'} Expired entries are
-          removed.
+          {state.kind === 'saved' ? t('No saved queries.') : t('No query history.')}{' '}
+          {t('Expired entries are removed.')}
         </p>
       )}
       <ul className="library-items">
@@ -141,22 +145,25 @@ function Listing({ context, state }: { context: LibraryContext; state: State }) 
             <strong>{entry.name}</strong>
             <span>{state.describeTarget(entry.target)}</span>
             <span>
-              Updated {state.dateText(entry.updatedAt)} ·{' '}
+              {t('Updated')}{' '}
+              {date(entry.updatedAt * 1000, { dateStyle: 'short', timeStyle: 'medium' })} ·{' '}
               {entry.expiresAt === null
-                ? 'Until deleted'
-                : 'Expires ' + state.dateText(entry.expiresAt)}
+                ? t('Until deleted')
+                : t('Expires {date}', {
+                    date: date(entry.expiresAt * 1000, { dateStyle: 'short', timeStyle: 'medium' }),
+                  })}
             </span>
-            {entry.requiresRetarget && <p>Saved target requires retargeting.</p>}
+            {entry.requiresRetarget && <p>{t('Saved target requires retargeting.')}</p>}
             <div className="query-actions">
               <button
                 type="button"
                 disabled={state.busy || !context.canOpen}
                 onClick={() => state.open(entry)}
               >
-                Open {entry.name}
+                {t('Open')} {entry.name}
               </button>
               <button type="button" disabled={state.busy} onClick={() => state.remove(entry)}>
-                Delete {entry.name}
+                {t('Delete')} {entry.name}
               </button>
             </div>
           </li>
@@ -168,14 +175,14 @@ function Listing({ context, state }: { context: LibraryContext; state: State }) 
           disabled={state.busy || state.offset === 0}
           onClick={() => state.refresh(state.kind, Math.max(0, state.offset - 25))}
         >
-          Previous library page
+          {t('Previous library page')}
         </button>
         <button
           type="button"
           disabled={state.busy || !state.listing?.truncated || state.offset >= 100}
           onClick={() => state.refresh(state.kind, state.offset + 25)}
         >
-          Next library page
+          {t('Next library page')}
         </button>
       </div>
     </section>
@@ -183,6 +190,7 @@ function Listing({ context, state }: { context: LibraryContext; state: State }) 
 }
 
 export function QueryLibraryConnector(context: LibraryContext) {
+  const { t } = useLocale()
   const state = useQueryLibrary(context)
   const { draft } = context
   const origin = draft.origin?.metadata
@@ -193,12 +201,13 @@ export function QueryLibraryConnector(context: LibraryContext) {
         origin ? (
           <div className="library-origin">
             <p>
-              Opened draft · {origin.name} · {state.describeTarget(origin.target)}
+              {t('Opened draft ·')} {origin.name} · {state.describeTarget(origin.target)}
             </p>
             {draft.requiresRetarget && (
               <p>
-                Saved target requires retargeting. Select a target before running, and update or
-                save as new to keep the new target.
+                {t(
+                  'Saved target requires retargeting. Select a target before running, and update or save as new to keep the new target.',
+                )}
               </p>
             )}
           </div>
@@ -210,22 +219,23 @@ export function QueryLibraryConnector(context: LibraryContext) {
           aria-expanded={state.visible}
           onClick={state.visible ? state.close : state.show}
         >
-          {state.visible ? 'Close query library' : 'Query library'}
+          {state.visible ? t('Close query library') : t('Query library')}
         </button>
       }
       panelSlot={
         state.visible ? (
-          <section className="library-panel" aria-label="Private query library">
-            <h3>Private query library</h3>
+          <section className="library-panel" aria-label={t('Private query library')}>
+            <h3>{t('Private query library')}</h3>
             <p>
-              Saved queries and optional history belong to your account. Opening a query loads a
-              draft only.
+              {t(
+                'Saved queries and optional history belong to your account. Opening a query loads a draft only.',
+              )}
             </p>
             <Save key={formKey} context={context} state={state} />
             <History state={state} />
             <Listing context={context} state={state} />
-            {state.busy && <p role="status">Working…</p>}
-            <p role="alert">{state.message}</p>
+            {state.busy && <p role="status">{t('Working…')}</p>}
+            <p role="alert">{t(state.message)}</p>
           </section>
         ) : null
       }

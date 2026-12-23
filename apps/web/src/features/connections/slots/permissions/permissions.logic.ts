@@ -1,3 +1,4 @@
+import type { Translate } from '../../../../shared/capabilities/locale/locale.types'
 import { z } from 'zod'
 import {
   loadProfiles,
@@ -210,4 +211,31 @@ export function fromProfile(item: Entry, fields?: Binding) {
     })
   }
   return { steps, profile }
+}
+
+export function evidenceLabel(t: Translate, label: string) {
+  const matched =
+    /^(cluster|database|schema|relation|sequence|Database|Table) (LOGIN|CONNECT|CREATE|USAGE|SELECT|INSERT|UPDATE|DELETE)$/.exec(
+      label,
+    )
+  if (matched) return t('{scope} {right}', { scope: t(matched[1]!), right: matched[2]! })
+  return t(label)
+}
+
+export function evidenceSource(t: Translate, source: string): string {
+  const sequence =
+    /^(USAGE available|UPDATE available|Neither privilege available|Sequence not visible or unsupported)\. USAGE from (.*?)\. UPDATE from (.*)$/.exec(
+      source,
+    )
+  if (sequence) {
+    return t('{reason}. USAGE from {usage}. UPDATE from {update}', {
+      reason: t(sequence[1]!),
+      usage: evidenceSource(t, sequence[2]!),
+      update: evidenceSource(t, sequence[3]!),
+    })
+  }
+  return source
+    .split(', ')
+    .map((part) => t(part))
+    .join(', ')
 }

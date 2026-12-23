@@ -1,8 +1,10 @@
+import { useLocale } from '../../../../../../shared/capabilities/locale/useLocale'
 import type { Namespace } from '../../permissions.logic'
 import type { useSchemas } from '../../hooks/usePermissions'
 import { SchemasUI } from './Schemas.ui'
 type State = ReturnType<typeof useSchemas>
 function Rights({ item }: { item: Namespace }) {
+  const { t, number } = useLocale()
   const rights = [item.usage ? 'USAGE' : '', item.create ? 'CREATE' : ''].filter(Boolean).join(', ')
   return (
     <article className="schema-rights">
@@ -10,25 +12,27 @@ function Rights({ item }: { item: Namespace }) {
         <bdi>{item.name}</bdi>
       </strong>
       <span>
-        Owner · <bdi>{item.owner}</bdi>
+        {t('Owner ·')} <bdi>{item.owner}</bdi>
       </span>
-      <small>Management access · {rights || 'None'}</small>
+      <small>
+        {t('Management access ·')} {rights || t('None')}
+      </small>
       {item.acl === null ? (
-        <p>Access list too large to display.</p>
+        <p>{t('Access list too large to display.')}</p>
       ) : item.acl.length === 0 ? (
-        <p>No direct grants.</p>
+        <p>{t('No direct grants.')}</p>
       ) : (
         <details>
-          <summary>Access list ({item.acl.length})</summary>
+          <summary>{t('Access list ({count})', { count: number(item.acl.length) })}</summary>
           <ul>
             {item.acl.map((a, i) => (
               <li key={i}>
                 <span>
                   <bdi>{a.role ?? 'PUBLIC'}</bdi> · {a.privilege}
-                  {a.grantable ? ' with grant option' : ''}
+                  {a.grantable ? ' ' + t('with grant option') : ''}
                 </span>
                 <small>
-                  Granted by <bdi>{a.grantor}</bdi>
+                  {t('Granted by')} <bdi>{a.grantor}</bdi>
                 </small>
               </li>
             ))}
@@ -39,30 +43,33 @@ function Rights({ item }: { item: Namespace }) {
   )
 }
 function Inventory({ state }: { state: State }) {
+  const { t, number } = useLocale()
   const data = state.inventory
   if (!data) return null
   return (
-    <section className="action-result" aria-label="Schema inventory">
+    <section className="action-result" aria-label={t('Schema inventory')}>
       <h3>
-        Schemas in <bdi>{state.database}</bdi>
+        {t('Schemas in')} <bdi>{state.database}</bdi>
       </h3>
-      <p>Management account · Database CREATE {data.canCreate ? 'allowed' : 'denied'}</p>
+      <p>
+        {t('Management account · Database CREATE')} {data.canCreate ? t('allowed') : t('denied')}
+      </p>
       {(data.truncated || state.page > 1) && (
         <div>
-          <p>Page {state.page}</p>
+          <p>{t('Page {page}', { page: number(state.page) })}</p>
           {state.page > 1 && (
             <button type="button" disabled={state.busy} onClick={state.previous}>
-              Previous schemas
+              {t('Previous schemas')}
             </button>
           )}
           {data.truncated && (
             <button type="button" disabled={state.busy} onClick={state.next}>
-              Next schemas
+              {t('Next schemas')}
             </button>
           )}
         </div>
       )}
-      {!data.schemas.length && <p>No application schemas found.</p>}
+      {!data.schemas.length && <p>{t('No application schemas found.')}</p>}
       {data.schemas.map((item) => (
         <Rights key={item.name} item={item} />
       ))}
@@ -70,43 +77,49 @@ function Inventory({ state }: { state: State }) {
   )
 }
 function Review({ state }: { state: State }) {
+  const { t } = useLocale()
   const result = state.review
   if (!result) return null
   return (
-    <section className="action-result" aria-label="Schema result">
+    <section className="action-result" aria-label={t('Schema result')}>
       <h3 role="status">
-        {result.status === 'verified' ? 'Schema created and verified' : 'Review schema creation'}
+        {result.status === 'verified'
+          ? t('Schema created and verified')
+          : t('Review schema creation')}
       </h3>
       <p>
-        Database · <bdi>{result.database}</bdi>
+        {t('Database ·')} <bdi>{result.database}</bdi>
       </p>
       {result.status === 'verified' ? (
         <Rights item={result.schema} />
       ) : (
         <>
           <p>
-            New schema · <bdi>{result.create.name}</bdi>
+            {t('New schema ·')} <bdi>{result.create.name}</bdi>
           </p>
           <p>
-            Owner · <bdi>{result.create.owner}</bdi> ({result.ownerLogin ? 'login' : 'no login'})
+            {t('Owner ·')} <bdi>{result.create.owner}</bdi> (
+            {result.ownerLogin ? t('login') : t('no login')})
           </p>
           <p>
-            The owner will have USAGE and CREATE on this schema. No other role will receive a direct
-            grant.
+            {t(
+              'The owner will have USAGE and CREATE on this schema. No other role will receive a direct grant.',
+            )}
           </p>
         </>
       )}
       <p>
-        Owner’s database CREATE · {result.ownerCanCreate ? 'Already allowed' : 'Denied'} (unchanged)
+        {t('Owner’s database CREATE ·')}{' '}
+        {result.ownerCanCreate ? t('Already allowed') : t('Denied')} {t('(unchanged)')}
       </p>
       {result.status === 'preview' && (
         <>
-          <p>Confirm once within two minutes. An existing schema will stop creation.</p>
+          <p>{t('Confirm once within two minutes. An existing schema will stop creation.')}</p>
           <button type="button" onClick={state.confirm} disabled={state.busy}>
-            Confirm schema creation
+            {t('Confirm schema creation')}
           </button>
           <button type="button" onClick={state.clear}>
-            Discard schema preview
+            {t('Discard schema preview')}
           </button>
         </>
       )}
@@ -114,12 +127,18 @@ function Review({ state }: { state: State }) {
   )
 }
 export function SchemasConnector({ state }: { state: State }) {
+  const { t } = useLocale()
   const { busy, database, target, edit, inventory } = state
   return (
     <details className="action-check scoped-grants schema-panel">
-      <summary>PostgreSQL schemas</summary>
+      <summary>{t('PostgreSQL schemas')}</summary>
       <SchemasUI
-        error={state.error}
+        copy={{
+          description: t(
+            'Inspect existing schemas or create one with an explicit owner. Creating a schema does not grant permission to create other schemas.',
+          ),
+        }}
+        error={t(state.error)}
         inventorySlot={<Inventory state={state} />}
         resultSlot={<Review state={state} />}
         formSlot={
@@ -133,7 +152,7 @@ export function SchemasConnector({ state }: { state: State }) {
               }}
             >
               <label>
-                Schema database
+                {t('Schema database')}
                 <input
                   value={database}
                   onChange={(e) => state.select(e.target.value)}
@@ -142,7 +161,7 @@ export function SchemasConnector({ state }: { state: State }) {
                   disabled={busy}
                 />
               </label>
-              <button disabled={busy}>Load schemas</button>
+              <button disabled={busy}>{t('Load schemas')}</button>
             </form>
             <form
               method="post"
@@ -154,7 +173,7 @@ export function SchemasConnector({ state }: { state: State }) {
             >
               <div className="read-pair">
                 <label>
-                  New schema name
+                  {t('New schema name')}
                   <input
                     required
                     disabled={busy}
@@ -164,7 +183,7 @@ export function SchemasConnector({ state }: { state: State }) {
                   />
                 </label>
                 <label>
-                  Schema owner
+                  {t('Schema owner')}
                   <input
                     required
                     disabled={busy}
@@ -175,13 +194,15 @@ export function SchemasConnector({ state }: { state: State }) {
                 </label>
               </div>
               <small>
-                Use letters, numbers, underscores, dots or hyphens. The owner must already exist.
+                {t(
+                  'Use letters, numbers, underscores, dots or hyphens. The owner must already exist.',
+                )}
               </small>
               <button disabled={!database || busy || inventory?.canCreate === false}>
-                Preview schema creation
+                {t('Preview schema creation')}
               </button>
             </form>
-            {busy && <p role="status">Checking schema permissions…</p>}
+            {busy && <p role="status">{t('Checking schema permissions…')}</p>}
           </>
         }
       />

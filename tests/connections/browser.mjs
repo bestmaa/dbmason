@@ -11,6 +11,9 @@ import { actionScreen } from './actionScreen.mjs'
 import { mysqlPermissionsScreen } from '../mysql/permissionsScreen.mjs'
 import { permissionsScreen } from '../postgres/permissionsScreen.mjs'
 import { workspaceShell } from '../workspace/shell.mjs'
+import { localeShell, localeSwitch } from '../workspace/localeShell.mjs'
+import { localePermissions } from './localePermissions.mjs'
+import { localeReader } from '../workspace/localeReader.mjs'
 import { auditScreen } from './audit.mjs'
 import { pageScreen } from '../workspace/pageScreen.mjs'
 import { searchScreen } from '../workspace/searchScreen.mjs'
@@ -47,8 +50,14 @@ async function signedIn(browser, index) {
   await button('Sign in').click()
   await auditScreen(page, button, index)
   await button('Saved connections').click()
-  const choose = (engine) =>
-    page.getByRole('treeitem', { name: new RegExp('^' + engine + ' fixture') }).click()
+  const choose = async (engine) => {
+    const open = page.locator('#navigation-toggle')
+    const close = page.locator('#navigation-close')
+    if ((await open.isVisible()) && (await open.getAttribute('aria-expanded')) !== 'true')
+      await open.click()
+    await page.getByRole('treeitem', { name: new RegExp('^' + engine + ' fixture') }).click()
+    if (await close.isVisible()) await close.click()
+  }
   const finish = async () => {
     await page.close()
     redacted(logs.join('\n'))
@@ -58,6 +67,7 @@ async function signedIn(browser, index) {
 
 export async function screens(browser, fixtures, db, file) {
   const { page, field, button, choose, finish } = await signedIn(browser, 1)
+  await localeShell({ page, field, button })
   await workspaceShell({ page, field, button, choose }, fixtures)
   await permissionsScreen(
     { page, field, button, choose },
@@ -65,6 +75,7 @@ export async function screens(browser, fixtures, db, file) {
   )
   await mysqlPermissionsScreen({ page, field, button, choose })
   await grantScreen({ page, field, button, choose }, fixtures)
+  await localePermissions({ page, field, button, choose }, fixtures)
   await scopedScreen({ page, button, choose }, fixtures)
   await schemaScreen({ page, choose }, fixtures)
   await mysqlGrantScreen({ page, choose }, db, file)
@@ -157,6 +168,11 @@ export async function screens(browser, fixtures, db, file) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
   await page.setViewportSize({ width: 1150, height: 860 })
   await exportScreen({ page, field, button, choose }, fixtures, true)
+  await localeReader(
+    { page, field, button, choose },
+    fixtures.find((f) => f.engine === 'postgresql'),
+    localeSwitch(page),
+  )
   await locationsScreen(
     { page, field, button, choose },
     fixtures.find((f) => f.engine === 'postgresql'),

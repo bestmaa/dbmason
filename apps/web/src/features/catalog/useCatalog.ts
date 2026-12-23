@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import type { Translate } from '../../shared/capabilities/locale/useLocale'
 import { inventory, session } from './catalog.logic'
 import type { Catalog, Engine } from './catalog.types'
 
-export function useCatalog() {
+export function useCatalog(t: Translate) {
   const [engine, setEngine] = useState<Engine>('postgresql')
   const [data, setData] = useState<Catalog | null>(null)
   const [status, setStatus] = useState<'locked' | 'loading' | 'ready' | 'error'>('loading')
@@ -60,5 +61,15 @@ export function useCatalog() {
       setPending(false)
     }
   }
-  return { engine, data, status, filter, setFilter, select, authenticate, message, pending }
+  return {
+    engine,
+    data,
+    status,
+    filter,
+    setFilter,
+    select,
+    authenticate,
+    message: message ? t(message) : '',
+    pending,
+  }
 }

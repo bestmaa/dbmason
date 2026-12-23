@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { useConnectionsDrawer } from './useConnectionsDrawer'
 import {
   pages,
   permissions,
-  engineLabel,
-  label,
   findLocation,
   type Access,
   check,
@@ -15,22 +14,12 @@ import {
   proposal,
   messageFor,
   copyFor,
-} from './connections.logic'
-import type { Saved, Draft, WorkspaceLocation } from './connections.logic'
-export type View =
-  | 'structure'
-  | 'relationships'
-  | 'permissions'
-  | 'activity'
-  | 'read'
-  | 'manage'
-  | 'empty'
-  | 'detail'
-  | 'edit'
-  | 'review'
-  | 'remove'
-  | 'copy'
+} from '../connections.logic'
+import type { Saved, Draft, WorkspaceLocation } from '../connections.logic'
+import type { View } from '../connections.types'
+export type { View } from '../connections.types'
 export function useConnections(props: Access) {
+  const drawer = useConnectionsDrawer()
   const [rows, setRows] = useState<Saved[]>([])
   const [truncated, setTruncated] = useState(false)
   const [row, setRow] = useState<Saved>()
@@ -214,11 +203,10 @@ export function useConnections(props: Access) {
             ? 'Remove locally'
             : (row?.name ?? 'Connections')
   return {
+    drawer,
     action,
     current,
     access,
-    engineLabel,
-    environmentLabel: label,
     reader,
     setReader,
     position,

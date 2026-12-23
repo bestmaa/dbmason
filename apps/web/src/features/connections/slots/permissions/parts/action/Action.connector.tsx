@@ -1,14 +1,17 @@
+import { useLocale } from '../../../../../../shared/capabilities/locale/useLocale'
+import { evidenceLabel, evidenceSource } from '../../permissions.logic'
 import { ActionUI } from './Action.ui'
 import type { useAction } from '../../hooks/usePermissions'
 type State = ReturnType<typeof useAction>
 function Decision({ report, title }: { report: NonNullable<State['report']>; title: string }) {
+  const { t, date } = useLocale()
   const { decision, observedAt, identity, path, evidence, missing, application } = report
   const when = new Date(observedAt)
   return (
-    <section className="action-result" aria-label="Action result">
-      <p className="eyebrow">Engine decision</p>
+    <section className="action-result" aria-label={t('Action result')}>
+      <p className="eyebrow">{t('Engine decision')}</p>
       <h3 role="status">
-        <span data-result={decision}>{decision}</span> {title}
+        <span data-result={decision}>{t(decision)}</span> {title}
       </h3>
       <p>
         <bdi>
@@ -24,36 +27,49 @@ function Decision({ report, title }: { report: NonNullable<State['report']>; tit
         ))}
       </p>
       <p>
-        Observed <time dateTime={when.toISOString()}>{when.toLocaleString()}</time>
+        {t('Observed')} <time dateTime={when.toISOString()}>{date(when)}</time>
       </p>
       <ul>
         {evidence.map(({ requirement, met, source }) => (
           <li key={requirement}>
             <span>
-              {requirement}
-              <small>{source}</small>
+              {evidenceLabel(t, requirement)}
+              <small>{evidenceSource(t, source)}</small>
             </span>
-            <strong>{met === null ? 'Unknown' : met ? 'Met' : 'Missing'}</strong>
+            <strong>{met === null ? t('Unknown') : met ? t('Met') : t('Missing')}</strong>
           </li>
         ))}
       </ul>
-      {missing.length > 0 && <p>Missing · {missing.join(', ')}</p>}
-      {decision === 'Unknown' && <p>Stop here until all required privileges can be verified.</p>}
+      {missing.length > 0 && (
+        <p>
+          {t('Missing ·')} {missing.map((item) => evidenceLabel(t, item)).join(', ')}
+        </p>
+      )}
+      {decision === 'Unknown' && (
+        <p>{t('Stop here until all required privileges can be verified.')}</p>
+      )}
       <p>
-        DBMason · Inspection allowed · Management {application.manage ? 'available' : 'unavailable'}
+        {t('DBMason · Inspection allowed · Management')}{' '}
+        {application.manage ? t('available') : t('unavailable')}
       </p>
-      <small>This check grants no access and authorizes no changes.</small>
+      <small>{t('This check grants no access and authorizes no changes.')}</small>
     </section>
   )
 }
 export function ActionConnector({ state, database }: { state: State; database: string }) {
+  const { t } = useLocale()
   const { operation, choices, setOperation, report, busy, clear, inspect, mysql, error } = state
   const title = choices.find(([id]) => id === operation)?.[1] ?? operation
   return (
     <details open={Boolean(state.prefill)} key={state.version} className="action-check">
-      <summary>Check one action</summary>
+      <summary>{t('Check one action')}</summary>
       <ActionUI
-        error={error ? 'Unknown. ' + error : ''}
+        copy={{
+          description: t(
+            'Check live catalog permissions without running the action. The result does not verify a password, network access or which rows are visible.',
+          ),
+        }}
+        error={error ? t('Unknown.') + ' ' + t(error) : ''}
         formSlot={
           <form
             method="post"
@@ -65,7 +81,7 @@ export function ActionConnector({ state, database }: { state: State; database: s
             }}
           >
             <label>
-              Database action
+              {t('Database action')}
               <select
                 name="operation"
                 autoFocus={Boolean(state.prefill)}
@@ -74,14 +90,14 @@ export function ActionConnector({ state, database }: { state: State; database: s
               >
                 {choices.map(([id, name]) => (
                   <option key={id} value={id}>
-                    {name}
+                    {t(name)}
                   </option>
                 ))}
               </select>
             </label>
             <div className="read-pair">
               <label>
-                Target login
+                {t('Target login')}
                 <input
                   name="user"
                   defaultValue={state.prefill?.user}
@@ -91,7 +107,7 @@ export function ActionConnector({ state, database }: { state: State; database: s
               </label>
               {mysql && (
                 <label>
-                  Target host
+                  {t('Target host')}
                   <input
                     name="host"
                     defaultValue={state.prefill?.host ?? ''}
@@ -101,7 +117,7 @@ export function ActionConnector({ state, database }: { state: State; database: s
                 </label>
               )}
               <label>
-                Target database
+                {t('Target database')}
                 <input
                   name="database"
                   defaultValue={state.prefill?.database ?? database}
@@ -114,7 +130,7 @@ export function ActionConnector({ state, database }: { state: State; database: s
               <div className="read-pair">
                 {state.schema && (
                   <label>
-                    Target schema
+                    {t('Target schema')}
                     <input
                       name="schema"
                       defaultValue={state.prefill?.schema || 'public'}
@@ -125,7 +141,7 @@ export function ActionConnector({ state, database }: { state: State; database: s
                 )}
                 {state.table && (
                   <label>
-                    Target table
+                    {t('Target table')}
                     <input
                       name="table"
                       defaultValue={state.prefill?.table}
@@ -136,7 +152,7 @@ export function ActionConnector({ state, database }: { state: State; database: s
                 )}
                 {state.sequence && (
                   <label>
-                    Target sequence
+                    {t('Target sequence')}
                     <input
                       name="sequence"
                       defaultValue={state.prefill?.sequence}
@@ -149,25 +165,25 @@ export function ActionConnector({ state, database }: { state: State; database: s
             )}
             {mysql && (
               <small>
-                Use the exact account host. A different host match can change the result.
+                {t('Use the exact account host. A different host match can change the result.')}
               </small>
             )}
             {state.sequence && (
               <small>
-                Enter the exact sequence used by the application. The check does not call it.
+                {t('Enter the exact sequence used by the application. The check does not call it.')}
               </small>
             )}
             <button type="submit" disabled={busy}>
-              {busy ? 'Checking…' : report ? 'Refresh decision' : 'Check action'}
+              {busy ? t('Checking…') : report ? t('Refresh decision') : t('Check action')}
             </button>
             {busy && (
               <button type="button" onClick={clear}>
-                Cancel check
+                {t('Cancel check')}
               </button>
             )}
           </form>
         }
-        resultSlot={report && <Decision report={report} title={title} />}
+        resultSlot={report && <Decision report={report} title={t(title)} />}
       />
     </details>
   )

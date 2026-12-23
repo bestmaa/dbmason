@@ -2,6 +2,7 @@ import { ExplorerUI } from './Explorer.ui'
 import { useExplorer } from './useExplorer'
 import { engineLabel, label, type Access, type Page } from '../../connections.logic'
 import type { Saved } from '../../connections.logic'
+import { useLocale } from '../../../../shared/capabilities/locale/useLocale'
 type Props = Access & {
   rows: Saved[]
   row: Saved | undefined
@@ -10,17 +11,20 @@ type Props = Access & {
   select: (id: string, page?: Page) => void
 }
 export function ExplorerConnector(props: Props) {
-  const state = useExplorer(props.rows, props, props.row)
+  const { t } = useLocale()
+  const state = useExplorer(props.rows, props, props.row, t)
   return (
     <ExplorerUI
       truncated={props.truncated}
+      treeLabel={t('Server explorer')}
+      truncatedMessage={t('Showing the first 200 connections.')}
       searchSlot={
         <label>
-          Find a server
+          {t('Find a server')}
           <input
             type="search"
             value={state.search}
-            placeholder="Name, engine or environment"
+            placeholder={t('Name, engine or environment')}
             onChange={(e) => state.setSearch(e.currentTarget.value)}
           />
         </label>
@@ -29,7 +33,7 @@ export function ExplorerConnector(props: Props) {
         <>
           {!props.busy && !state.nodes.length && (
             <p role="status">
-              {props.rows.length ? 'No matching servers.' : 'No connections loaded.'}
+              {t(props.rows.length ? 'No matching servers.' : 'No connections loaded.')}
             </p>
           )}
           {state.nodes.map((node, index) => {
@@ -76,7 +80,8 @@ export function ExplorerConnector(props: Props) {
                         : 'navigation-environment'
                     }
                   >
-                    <span aria-hidden="true">{critical ? '⚠' : '◇'}</span> {label(row.environment)}
+                    <span aria-hidden="true">{critical ? '⚠' : '◇'}</span>{' '}
+                    {t(label(row.environment))}
                   </span>
                 )}
               </button>

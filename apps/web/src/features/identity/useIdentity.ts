@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
+import type { Translate } from '../../shared/capabilities/locale/useLocale'
 import { send, readIdentity, roles } from './identity.logic'
 import type { Identity, Member } from './identity.logic'
 
-export function useIdentity() {
+export function useIdentity(t: Translate) {
   const [screen, open] = useState<'account' | 'connections' | 'audit' | 'catalog'>('account')
   const [state, setState] = useState<Identity | null>(null)
   const [pending, setPending] = useState(false)
@@ -93,24 +94,26 @@ export function useIdentity() {
             : challenge
               ? 'enable'
               : 'prepare'
-  const label = {
-    setup: 'Create owner',
-    login: 'Sign in',
-    create: 'Create viewer',
-    access: 'Save access',
-    disable: 'Disable two-factor login',
-    enable: 'Enable two-factor login',
-    prepare: 'Set up two-factor login',
-  }[action]
+  const label = t(
+    {
+      setup: 'Create owner',
+      login: 'Sign in',
+      create: 'Create viewer',
+      access: 'Save access',
+      disable: 'Disable two-factor login',
+      enable: 'Enable two-factor login',
+      prepare: 'Set up two-factor login',
+    }[action],
+  )
   const title = codes.length
-    ? 'Save your recovery codes'
+    ? t('Save your recovery codes')
     : creating
-      ? 'Create viewer'
+      ? t('Create viewer')
       : editing
-        ? 'Edit access'
+        ? t('Edit access')
         : directory
-          ? 'Accounts'
-          : (user?.name ?? (setup ? 'Create the first owner' : 'Sign in'))
+          ? t('Accounts')
+          : (user?.name ?? t(setup ? 'Create the first owner' : 'Sign in'))
   return {
     actor: async (signal: AbortSignal) => {
       const next = await readIdentity(signal)
@@ -129,7 +132,7 @@ export function useIdentity() {
     state,
     roles,
     pending,
-    message,
+    message: message ? t(message) : '',
     submit,
     challenge,
     codes,

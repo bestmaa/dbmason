@@ -8,8 +8,11 @@ import { PermissionsConnector } from './slots/permissions/Permissions.connector'
 import { ReaderConnector } from './slots/reader/Reader.connector'
 import { LifecycleConnector } from './slots/lifecycle/Lifecycle.connector'
 import { EditorConnector } from './slots/editor/Editor.connector'
+import { ReviewConnector } from './slots/review/Review.connector'
+import { NavigationConnector } from './slots/navigation/Navigation.connector'
 import { ConnectionsUI } from './Connections.ui'
-import { useConnections } from './useConnections'
+import { useConnections } from './hooks/useConnections'
+import { useLocale, type Translate } from '../../shared/capabilities/locale/useLocale'
 
 type Props = {
   account: string
@@ -23,7 +26,7 @@ type Props = {
 type State = ReturnType<typeof useConnections>
 export type EditorState = Pick<State, 'row' | 'modes' | 'busy' | 'preview' | 'show'>
 export type TemplateState = Pick<State, 'row' | 'names' | 'copy' | 'show' | 'clearPassword'>
-function Content({ state, app }: { state: State; app: Props }) {
+function Content({ state, app, t }: { state: State; app: Props; t: Translate }) {
   const { manage, read: canCreate } = state.access
   const { roles, actor, canExport } = app
   const { row, view, draft, busy, show } = state
@@ -53,102 +56,71 @@ function Content({ state, app }: { state: State; app: Props }) {
     return (
       <>
         <p>
-          Remove {row?.name} and its saved credentials from this workspace? The remote databases and
-          logins will remain in place.
+          {t(
+            'Remove {name} and its saved credentials from this workspace? The remote databases and logins will remain in place.',
+            { name: row?.name ?? '' },
+          )}
         </p>
         <div className="server-actions">
           <button disabled={busy} onClick={state.forget}>
-            Confirm removal
+            {t('Confirm removal')}
           </button>
           <button disabled={busy} onClick={() => show(row)}>
-            Cancel
+            {t('Cancel')}
           </button>
         </div>
       </>
     )
-  if (view === 'review' && draft) {
-    const labels = [
-      ['Name', row?.name, draft.name],
-      ['Engine', row?.engine, draft.engine],
-      ['Host', row?.target?.host, draft.target.host],
-      ['Port', row?.target?.port, draft.target.port],
-      ['TLS', row?.target?.sslMode, draft.target.sslMode],
-      ['Database', row?.target?.database, draft.target.database],
-      ['Management user', row?.target?.username, draft.target.username],
-      ['Password', row ? 'Saved' : null, state.replacing ? 'Replace' : 'Keep saved'],
-      ['External host', row?.external?.host, draft.external?.host],
-      ['External port', row?.external?.port, draft.external?.port],
-      ['External TLS', row?.external?.sslMode, draft.external?.sslMode],
-    ]
+  if (view === 'review' && draft)
     return (
-      <>
-        <table>
-          <thead>
-            <tr>
-              <th>Setting</th>
-              <th>Before</th>
-              <th>After</th>
-            </tr>
-          </thead>
-          <tbody>
-            {labels.map(([label, before, after]) => (
-              <tr key={label}>
-                <th>{label}</th>
-                <td>{before ?? '—'}</td>
-                <td>{after ?? '—'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p>Verify the proposed login before saving. The external address is for templates only.</p>
-        <div className="server-actions">
-          <button className="selected" disabled={busy} onClick={state.commit}>
-            Verify and save
-          </button>
-          <button disabled={busy} onClick={() => show(row)}>
-            Cancel
-          </button>
-        </div>
-      </>
+      <ReviewConnector
+        row={row}
+        draft={draft}
+        busy={busy}
+        replacing={state.replacing}
+        commit={state.commit}
+        cancel={() => show(row)}
+      />
     )
-  }
-  if (!row) return <p>Choose a saved server to see its workspace and available actions.</p>
+  if (!row) return <p>{t('Choose a saved server to see its workspace and available actions.')}</p>
   return (
     <>
       {!canCreate && (
         <p>
-          View workspace permissions or check server activity. Your role does not allow data reads.
+          {t(
+            'View workspace permissions or check server activity. Your role does not allow data reads.',
+          )}
         </p>
       )}
       {row.target && (
         <p>
-          Management endpoint · {row.target.host}:{row.target.port} · {row.target.sslMode}
+          {t('Management endpoint')} · {row.target.host}:{row.target.port} · {row.target.sslMode}
         </p>
       )}
       <div className="server-actions">
         {canCreate && (
           <button disabled={busy} onClick={() => show(row, 'read')}>
-            Read data
+            {t('Read data')}
           </button>
         )}
         {canCreate && (
           <button disabled={busy} onClick={state.verify}>
-            Check login
+            {t('Check login')}
           </button>
         )}
         {manage && row.target && (
           <>
             <button disabled={busy} onClick={() => show(row, 'manage')}>
-              Databases and logins
+              {t('Databases and logins')}
             </button>
             <button disabled={busy} onClick={() => show(row, 'edit')}>
-              Edit connection
+              {t('Edit connection')}
             </button>
             <button disabled={busy} onClick={state.templates}>
-              Connection URLs
+              {t('Connection URLs')}
             </button>
             <button disabled={busy} onClick={() => show(row, 'remove')}>
-              Remove locally
+              {t('Remove locally')}
             </button>
           </>
         )}
@@ -156,8 +128,8 @@ function Content({ state, app }: { state: State; app: Props }) {
       {manage && row.target && <DoctorConnector key={row.id + row.revision} row={row} />}
       {manage && (
         <details className="revision">
-          <summary>Environment configuration</summary>
-          <p>Use this revision in DBMASON_ENVIRONMENTS for the current saved settings.</p>
+          <summary>{t('Environment configuration')}</summary>
+          <p>{t('Use this revision in DBMASON_ENVIRONMENTS for the current saved settings.')}</p>
           <code>{row.revision}</code>
         </details>
       )}
@@ -167,56 +139,76 @@ function Content({ state, app }: { state: State; app: Props }) {
 
 export function ConnectionsConnector(props: Props) {
   const state = useConnections(props)
+  const { t } = useLocale()
   const { rows, row, view, busy, show } = state
-  const { action, current, engineLabel } = state
+  const { action, current } = state
+  const audit =
+    /^Completion record missing for request ([a-f0-9]{32})\. Check the audit trail and live state before another change\.$/u.exec(
+      state.message,
+    )
   return (
     <ConnectionsUI
-      title={row && action !== row.name ? row.name + ' · ' + action : action}
-      message={state.message}
+      title={row ? (action === row.name ? row.name : row.name + ' · ' + t(action)) : t(action)}
+      message={
+        audit
+          ? t(
+              'Completion record missing for request {id}. Check the audit trail and live state before another change.',
+              { id: audit[1]! },
+            )
+          : t(state.message)
+      }
       busy={busy}
-      canCreate={props.canCreate}
-      onRefresh={state.refresh}
-      onCreate={() => show(undefined, 'edit')}
+      copy={{ account: t('My account'), working: t('Working…') }}
       onBack={props.onBack}
       account={props.account + ' · ' + props.roles}
-      selectorSlot={
-        <label>
-          Connection
-          <select
-            disabled={busy || !rows.length}
-            value={row?.id ?? ''}
-            onChange={(e) => state.select(e.currentTarget.value)}
-          >
-            <option value="" disabled>
-              Select a server
-            </option>
-            {rows.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name} · {engineLabel(item)} · {state.environmentLabel(item.environment)}
-              </option>
-            ))}
-          </select>
-        </label>
+      navigationToggleSlot={
+        <button
+          id="navigation-toggle"
+          className="navigation-toggle"
+          aria-controls="saved-servers"
+          aria-expanded={state.drawer.open}
+          onClick={state.drawer.show}
+        >
+          {t('Open navigation')}
+        </button>
       }
-      listSlot={
-        <>
-          <ExplorerConnector
-            {...props}
-            rows={rows}
-            row={row}
-            busy={busy}
-            truncated={state.truncated}
-            select={state.select}
-          />
-          {props.canCreate && (
-            <LocationsConnector
-              rows={rows}
-              activity={state.position.activity}
-              unavailable={busy}
-              onOpen={state.openLocation}
-            />
-          )}
-        </>
+      navigationSlot={
+        <NavigationConnector
+          rows={rows}
+          row={row}
+          busy={busy}
+          canCreate={props.canCreate}
+          open={state.drawer.open}
+          onCreate={() => show(undefined, 'edit')}
+          onRefresh={state.refresh}
+          onSelect={state.select}
+          onClose={() => state.drawer.close()}
+          onKeyDown={state.drawer.onKeyDown}
+          listSlot={
+            <>
+              <ExplorerConnector
+                {...props}
+                rows={rows}
+                row={row}
+                busy={busy}
+                truncated={state.truncated}
+                select={state.select}
+              />
+              {props.canCreate && (
+                <LocationsConnector
+                  rows={rows}
+                  activity={state.position.activity}
+                  unavailable={busy}
+                  onOpen={(location) => {
+                    const opened = state.openLocation(location)
+                    if (opened) state.drawer.close(false)
+                    return opened
+                  }}
+                />
+              )}
+            </>
+          }
+        />
       }
       contextSlot={
         row ? (
@@ -242,6 +234,7 @@ export function ConnectionsConnector(props: Props) {
             key={JSON.stringify([row?.id, row?.revision, view, state.position.epoch])}
             state={state}
             app={props}
+            t={t}
           />
         </div>
       }

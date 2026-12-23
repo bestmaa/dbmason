@@ -34,7 +34,7 @@ export function verifier(record: Snapshot, actor: Actor, pass: string, signal: A
     if (!field || field.partial || field.value === null) return 'Value unavailable'
     try {
       await copy(field.value)
-      return 'Copied ' + field.name
+      return { name: 'Copied {name}', values: { name: field.name } }
     } catch {
       return 'Clipboard unavailable'
     }

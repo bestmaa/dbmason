@@ -1,3 +1,4 @@
+import { useLocale } from '../../../../../../shared/capabilities/locale/useLocale'
 import { lazy, Suspense } from 'react'
 import type { RefCallback } from 'react'
 import type { ReaderTarget, Source } from '../../reader.logic'
@@ -46,6 +47,7 @@ const Editor = lazy(() =>
 )
 
 function Tabs({ state }: { state: State }) {
+  const { t } = useLocale()
   return state.tabs.map((tab, index) => (
     <button
       key={tab.id}
@@ -73,27 +75,30 @@ function Tabs({ state }: { state: State }) {
         document.getElementById('sql-tab-' + item.id)?.focus()
       }}
     >
-      Query {tab.id} · {state.targetLabel(tab.target, tab.confirmed)}
-      {tab.phase !== 'idle' ? ' · Working' : ''}
+      {t('Query')} {tab.id} · {state.targetLabel(tab.target, tab.confirmed, t)}
+      {tab.phase !== 'idle' ? ' ' + t('· Working') : ''}
     </button>
   ))
 }
 
 export function QueryConnector({ source, seed, onTarget, onActivity }: Props) {
+  const { t } = useLocale()
   const state = useQuery(source, seed, onTarget, onActivity)
   const editor = { value: state.tab.sql, onEdit: state.editSql, inputRef: state.attachEditor }
   const running = state.tab.phase === 'running' || state.tab.phase === 'cancelling'
   return (
     <QueryUI
+      editorLabel={t('Read-only SQL editor')}
+      tabsLabel={t('SQL queries')}
       activeTab={'sql-tab-' + state.active}
       tabsSlot={<Tabs state={state} />}
       actionsSlot={
         <div className="query-actions">
           <button type="button" disabled={!state.canAdd} onClick={state.add}>
-            New query tab
+            {t('New query tab')}
           </button>
           <button type="button" disabled={!state.canClose} onClick={state.close}>
-            Close query tab
+            {t('Close query tab')}
           </button>
         </div>
       }
@@ -110,7 +115,7 @@ export function QueryConnector({ source, seed, onTarget, onActivity }: Props) {
               mysql={state.mysql}
               canConfirm={state.canConfirm}
               confirmed={state.tab.confirmed}
-              label={state.targetLabel(state.tab.target, state.tab.confirmed)}
+              label={state.targetLabel(state.tab.target, state.tab.confirmed, t)}
               edit={state.editTarget}
               confirm={state.confirm}
               attachPassword={state.attachPassword}
@@ -119,15 +124,16 @@ export function QueryConnector({ source, seed, onTarget, onActivity }: Props) {
               <Editor {...editor} />
             </Suspense>
             <small>
-              One SELECT. Optional integer equality filter, ORDER BY, LIMIT and OFFSET. At most 200
-              rows.
+              {t(
+                'One SELECT. Optional integer equality filter, ORDER BY, LIMIT and OFFSET. At most 200 rows.',
+              )}
             </small>
             <div className="query-actions">
               <button type="button" onClick={() => state.format()}>
-                Format SQL
+                {t('Format SQL')}
               </button>
               <label className="query-limit">
-                Row limit
+                {t('Row limit')}
                 <input
                   value={state.tab.limit}
                   onChange={(event) => state.setLimit(event.currentTarget.value)}
@@ -137,7 +143,7 @@ export function QueryConnector({ source, seed, onTarget, onActivity }: Props) {
                 />
               </label>
               <button type="button" onClick={() => state.format(true)}>
-                Apply row limit
+                {t('Apply row limit')}
               </button>
             </div>
             <div className="query-actions">
@@ -147,7 +153,7 @@ export function QueryConnector({ source, seed, onTarget, onActivity }: Props) {
                   disabled={state.tab.phase === 'cancelling'}
                   onClick={state.cancel}
                 >
-                  {state.tab.phase === 'cancelling' ? 'Cancelling query…' : 'Cancel query'}
+                  {state.tab.phase === 'cancelling' ? t('Cancelling query…') : t('Cancel query')}
                 </button>
               ) : (
                 <button
@@ -156,7 +162,7 @@ export function QueryConnector({ source, seed, onTarget, onActivity }: Props) {
                     !state.tab.confirmed || state.tab.phase !== 'idle' || !state.tab.sql.trim()
                   }
                 >
-                  Run query
+                  {t('Run query')}
                 </button>
               )}
               <button
@@ -164,7 +170,7 @@ export function QueryConnector({ source, seed, onTarget, onActivity }: Props) {
                 disabled={!state.tab.result || state.tab.phase !== 'idle'}
                 onClick={state.clearResults}
               >
-                Clear results
+                {t('Clear results')}
               </button>
             </div>
             <SqlCompletionConnector
@@ -184,7 +190,7 @@ export function QueryConnector({ source, seed, onTarget, onActivity }: Props) {
               insert={state.insert}
             />
           </form>
-          <p role="alert">{state.tab.message}</p>
+          <p role="alert">{t(state.tab.message)}</p>
           <QueryResultConnector
             result={state.tab.result}
             partial={running}

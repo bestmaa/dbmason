@@ -6,6 +6,7 @@ export interface ContextUIProps {
   pathSlot: ReactNode
   account: string
   engine: string
+  tabsLabel: string
 }
 export function ContextUI(props: ContextUIProps) {
   return (
@@ -17,7 +18,7 @@ export function ContextUI(props: ContextUIProps) {
       </div>
       <p className="db-identity">{props.account}</p>
       {props.pathSlot}
-      <div role="tablist" aria-label="Workspace sections" className="workspace-tabs">
+      <div role="tablist" aria-label={props.tabsLabel} className="workspace-tabs">
         {props.tabsSlot}
       </div>
     </div>

@@ -71,9 +71,7 @@ function snapshot(
       database,
       source.engine === 'postgresql' ? (cursor.link?.schema ?? schema) : '',
       cursor.link?.table ?? table,
-    ]
-      .filter(Boolean)
-      .join(' / '),
+    ].filter(Boolean),
     table: cursor.link?.table ?? table,
     request,
     fields,

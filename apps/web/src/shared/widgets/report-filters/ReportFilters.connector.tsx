@@ -1,3 +1,4 @@
+import { useLocale } from '../../capabilities/locale/useLocale'
 import {
   columnAt,
   firstColumn,
@@ -32,18 +33,24 @@ function chooseField(sources: SourceDraft[], field: Reference): FilterDraft {
   return { field, op: operatorsFor(columnAt(sources, field)?.kind)[0] ?? 'isNull', value: '' }
 }
 export function ReportFiltersConnector(props: Props) {
+  const { t } = useLocale()
   return (
     <ReportFiltersUI
+      filtersLabel={t('Report filters')}
+      heading={t('Filters')}
+      filtersHint={t(
+        'Every condition must match before grouping. Date and time values use ISO formats.',
+      )}
       filtersSlot={props.filters.map((filter, index) => {
-        const label = 'Filter ' + (index + 1)
+        const label = t('Filter') + ' ' + (index + 1)
         const source = props.sources[filter.field.source]
         return (
           <div className="report-card" key={index}>
             <div className="read-pair">
               <label>
-                {label} source
+                {label} {t('source')}
                 <select
-                  aria-label={label + ' source'}
+                  aria-label={label + (' ' + t('source'))}
                   value={filter.field.source}
                   onChange={(event) =>
                     props.change(
@@ -58,16 +65,16 @@ export function ReportFiltersConnector(props: Props) {
                   {props.sources.map((item, i) =>
                     item.columns?.length ? (
                       <option key={i} value={i}>
-                        Source {i + 1} · {item.schema}.{item.table}
+                        {t('Source')} {i + 1} · {item.schema}.{item.table}
                       </option>
                     ) : null,
                   )}
                 </select>
               </label>
               <label>
-                {label} column
+                {label} {t('column')}
                 <select
-                  aria-label={label + ' column'}
+                  aria-label={label + (' ' + t('column'))}
                   value={filter.field.column}
                   onChange={(event) =>
                     props.change(
@@ -81,15 +88,15 @@ export function ReportFiltersConnector(props: Props) {
                 >
                   {source?.columns?.map((column) => (
                     <option key={column.name} value={column.name}>
-                      {column.name} · {column.kind}
+                      {column.name} · {t(column.kind)}
                     </option>
                   ))}
                 </select>
               </label>
               <label>
-                {label} operator
+                {label} {t('operator')}
                 <select
-                  aria-label={label + ' operator'}
+                  aria-label={label + (' ' + t('operator'))}
                   value={filter.op}
                   onChange={(event) =>
                     props.change(index, {
@@ -101,16 +108,16 @@ export function ReportFiltersConnector(props: Props) {
                 >
                   {operatorsFor(columnAt(props.sources, filter.field)?.kind).map((op) => (
                     <option value={op} key={op}>
-                      {operatorLabel[op]}
+                      {t(operatorLabel[op])}
                     </option>
                   ))}
                 </select>
               </label>
               {!nullOperator(filter.op) && (
                 <label>
-                  {label} value
+                  {label} {t('value')}
                   <input
-                    aria-label={label + ' value'}
+                    aria-label={label + (' ' + t('value'))}
                     value={filter.value}
                     maxLength={256}
                     autoComplete="off"
@@ -122,7 +129,7 @@ export function ReportFiltersConnector(props: Props) {
               )}
             </div>
             <button type="button" onClick={() => props.remove(index)}>
-              Remove {label.toLowerCase()}
+              {t('Remove')} {label.toLowerCase()}
             </button>
           </div>
         )
@@ -135,7 +142,7 @@ export function ReportFiltersConnector(props: Props) {
           }
           onClick={props.add}
         >
-          Add report filter
+          {t('Add report filter')}
         </button>
       }
     />

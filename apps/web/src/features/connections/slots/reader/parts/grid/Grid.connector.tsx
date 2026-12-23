@@ -1,3 +1,4 @@
+import { useLocale } from '../../../../../../shared/capabilities/locale/useLocale'
 import { GridUI } from './Grid.ui'
 import { useGrid } from './useGrid'
 import type { Cursor, PageData } from '../../reader.logic'
@@ -9,19 +10,22 @@ type Props = {
 }
 type Grid = ReturnType<typeof useGrid>
 function Controls({ data, grid }: Props & { grid: Grid }) {
+  const { t } = useLocale()
   const count = grid.selected.length
   return (
     <div className="sheet-controls">
       <span>
-        {data.columns.length} of {data.page.choices.length} columns
+        {data.columns.length} {t('of')} {data.page.choices.length} {t('columns')}
       </span>
       <details>
-        <summary>Columns</summary>
+        <summary>{t('Columns')}</summary>
         <div className="sheet-picker">
           <div className="sheet-line">
-            <strong>{count} / 32 selected</strong>
+            <strong>
+              {count} {t('/ 32 selected')}
+            </strong>
             <button type="button" onClick={grid.clear}>
-              Clear selection
+              {t('Clear selection')}
             </button>
           </div>
           <div className="sheet-options">
@@ -43,7 +47,7 @@ function Controls({ data, grid }: Props & { grid: Grid }) {
             })}
           </div>
           <button name="step" value="page-columns" disabled={!count}>
-            Apply columns
+            {t('Apply columns')}
           </button>
         </div>
       </details>
@@ -51,12 +55,13 @@ function Controls({ data, grid }: Props & { grid: Grid }) {
   )
 }
 function Table({ data, grid, inspect, cursor }: Props & { grid: Grid }) {
+  const { t } = useLocale()
   const { columns, rows } = data
   return (
     <div
       className="read-grid windowed"
       role="region"
-      aria-label="Scrollable rows"
+      aria-label={t('Scrollable rows')}
       tabIndex={0}
       onScroll={(event) => grid.setTop(event.currentTarget.scrollTop)}
     >
@@ -73,14 +78,14 @@ function Table({ data, grid, inspect, cursor }: Props & { grid: Grid }) {
         <thead>
           <tr>
             <th scope="col" className="record-pin">
-              Record
+              {t('Record')}
             </th>
             {columns.map((name, i) => (
               <th scope="col" key={name}>
                 <bdi title={name}>{name}</bdi>
                 <span
                   role="separator"
-                  aria-label={'Resize ' + name}
+                  aria-label={t('Resize {name}', { name })}
                   aria-orientation="vertical"
                   tabIndex={0}
                   aria-valuenow={grid.widths[i]}
@@ -105,18 +110,20 @@ function Table({ data, grid, inspect, cursor }: Props & { grid: Grid }) {
                 <td className="record-pin">
                   <button
                     type="button"
-                    aria-label={'Inspect row ' + (cursor.offset + row + 1)}
+                    aria-label={t('Inspect row {n}', { n: cursor.offset + row + 1 })}
                     aria-haspopup="dialog"
                     onClick={(event) => {
                       grid.setInspect(undefined)
                       inspect(row, event.currentTarget)
                     }}
                   >
-                    View {cursor.offset + row + 1}
+                    {t('View')} {cursor.offset + row + 1}
                   </button>
                 </td>
                 {values.map((value, col) => {
                   const partial = grid.clipped.has(row * columns.length + col)
+                  const displayed =
+                    value === null ? <em>NULL</em> : value === '' ? <em>{t('Empty')}</em> : value
                   return (
                     <td
                       key={columns[col]}
@@ -127,10 +134,8 @@ function Table({ data, grid, inspect, cursor }: Props & { grid: Grid }) {
                         className="sheet-value"
                         onClick={() => grid.setInspect({ row, col })}
                       >
-                        <bdi>
-                          {value === null ? <em>NULL</em> : value === '' ? <em>Empty</em> : value}
-                        </bdi>
-                        {partial && <small>Preview</small>}
+                        <bdi>{displayed}</bdi>
+                        {partial && <small>{t('Preview')}</small>}
                       </button>
                     </td>
                   )
@@ -153,80 +158,87 @@ function Table({ data, grid, inspect, cursor }: Props & { grid: Grid }) {
   )
 }
 function Inspect({ data, grid, cursor }: Props & { grid: Grid }) {
+  const { t } = useLocale()
   if (!grid.inspect) return null
   const { row, col } = grid.inspect
   const partial = grid.clipped.has(row * data.columns.length + col)
   const text = data.rows[row]?.[col]
   if (text === undefined) return null
   return (
-    <section className="sheet-detail" aria-label="Selected cell">
+    <section className="sheet-detail" aria-label={t('Selected cell')}>
       <div className="sheet-line">
         <strong>
-          <bdi>{data.columns[col]}</bdi> · Row {cursor.offset + row + 1}
+          <bdi>{data.columns[col]}</bdi> {t('· Row')} {cursor.offset + row + 1}
         </strong>
         <button type="button" onClick={() => grid.setInspect(undefined)}>
-          Close cell
+          {t('Close cell')}
         </button>
       </div>
-      {partial && <p>Preview only · First 1,024 characters</p>}
-      <pre>{text === null ? <em>NULL</em> : text === '' ? <em>Empty string</em> : text}</pre>
+      {partial && <p>{t('Preview only · First 1,024 characters')}</p>}
+      <pre>{text === null ? <em>NULL</em> : text === '' ? <em>{t('Empty string')}</em> : text}</pre>
       {partial &&
         (data.page.key ? (
           <button name="step" value={'page-cell-' + row + '-' + col}>
-            Load cell
+            {t('Load cell')}
           </button>
         ) : (
-          <small>Full cell reads need a direct table page and a visible integer key.</small>
+          <small>{t('Full cell reads need a direct table page and a visible integer key.')}</small>
         ))}
     </section>
   )
 }
 function Pager({ data, cursor }: Props) {
+  const { t, number } = useLocale()
   const count = data.rows.length
   const next = cursor.offset + count
   return (
     <>
       <div className="sheet-line">
         <span role="status">
-          {count ? 'Rows ' + (cursor.offset + 1) + '–' + next : 'No rows'}
-          {data.page.more ? ' · More available' : ''}
+          {count
+            ? t('Rows {start}–{end}', { start: number(cursor.offset + 1), end: number(next) })
+            : t('No rows')}
+          {data.page.more ? ' ' + t('· More available') : ''}
         </span>
         <div className="sheet-actions">
           <button name="step" value="page-back" disabled={!cursor.offset}>
-            Previous page
+            {t('Previous page')}
           </button>
           <button
             name="step"
             value="page-next"
             disabled={!data.page.more || !count || next > 100000}
           >
-            Next page
+            {t('Next page')}
           </button>
         </div>
       </div>
-      {data.page.more && next > 100000 && <p>Offset limit reached. Narrow the request.</p>}
+      {data.page.more && next > 100000 && <p>{t('Offset limit reached. Narrow the request.')}</p>}
       {data.page.more && count < cursor.limit && (
-        <p>Page shortened to fit the 1 MiB response limit.</p>
+        <p>{t('Page shortened to fit the 1 MiB response limit.')}</p>
       )}
       {data.page.clipped.length > 0 && (
-        <p>Preview cells stop at 1,024 characters. Select a cell to inspect it.</p>
+        <p>{t('Preview cells stop at 1,024 characters. Select a cell to inspect it.')}</p>
       )}
       {'search' in data && data.search.order.length > 0 && (
         <small className="read-order">
-          Order · <bdi>{data.search.order.join(', ')}</bdi> · NULL last
-          {data.page.more && (data.search.after.length ? ' · Next by cursor' : ' · Next by offset')}
+          {t('Order ·')} <bdi>{data.search.order.join(', ')}</bdi> {t('· NULL last')}
+          {data.page.more &&
+            (data.search.after.length ? ' ' + t('· Next by cursor') : ' ' + t('· Next by offset'))}
         </small>
       )}
       {!cursor.link && ('search' in data ? !data.search.stable : !data.page.key) && (
-        <small>No complete supported primary key. Row order can change between pages.</small>
+        <small>{t('No complete supported primary key. Row order can change between pages.')}</small>
       )}
     </>
   )
 }
 export function GridConnector(props: Props) {
+  const { t } = useLocale()
   const grid = useGrid(props.data)
   return (
     <GridUI
+      resultsLabel={t('Browse results')}
       controlsSlot={props.cursor.link ? null : <Controls {...props} grid={grid} />}
       gridSlot={<Table {...props} grid={grid} />}
       detailSlot={<Inspect {...props} grid={grid} />}

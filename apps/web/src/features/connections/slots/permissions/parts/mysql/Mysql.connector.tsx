@@ -1,3 +1,4 @@
+import { useLocale } from '../../../../../../shared/capabilities/locale/useLocale'
 import { MysqlUI } from './Mysql.ui'
 import type { useMysqlPermissions } from '../../hooks/usePermissions'
 type State = ReturnType<typeof useMysqlPermissions>
@@ -11,15 +12,16 @@ function rights(text: string) {
   )
 }
 function Evidence({ report }: { report: Report }) {
-  const t = report.target
+  const { t } = useLocale()
+  const target = report.target
   if (report.status === 'unknown')
     return (
       <p role="status">
-        Unknown. Check the exact account, database, catalog access and inspection limits.
+        {t('Unknown. Check the exact account, database, catalog access and inspection limits.')}
       </p>
     )
   const { account: a, database: d, objects: o } = report
-  const broad = /[%_/]/.test(t.host)
+  const broad = /[%_/]/.test(target.host)
   const roles = a.roles || a.mandatory || a.defaultRole
   const indirect = roles || a.proxy || a.restricted || a.dynamic || d.wildcard
   const any = o.anyTable || o.anyColumn || o.anyRoutine
@@ -41,105 +43,128 @@ function Evidence({ report }: { report: Report }) {
   const option = (value: boolean) => (value ? 'Yes' : 'No')
   const tableGrant = o.table.split(',').includes('GRANT')
   const rows = [
-    ['Global', rights(a.global), option(a.delegates)],
-    ['Dynamic global', a.dynamic ? 'Present' : 'None', option(a.dynamicGrant)],
+    [t('Global'), rights(a.global), option(a.delegates)],
+    [t('Dynamic global'), a.dynamic ? 'Present' : 'None', option(a.dynamicGrant)],
     [
-      'Database · ' + t.database + '.*',
+      t('{kind} · {name}.*', { kind: t('Database'), name: target.database }),
       d.wildcard ? 'Unknown' : rights(d.privileges),
       d.wildcard ? 'Unknown' : option(d.grantable),
     ],
     [
-      t.table ? 'Table · ' + t.table : 'Table',
-      object(t.table, o.table, o.anyTable),
-      t.table ? option(tableGrant) : '—',
+      target.table ? t('{kind} · {name}', { kind: t('Table'), name: target.table }) : t('Table'),
+      object(target.table, o.table, o.anyTable),
+      target.table ? option(tableGrant) : '—',
     ],
     [
-      t.column ? 'Column · ' + t.column : 'Column',
-      object(t.column, o.column, o.anyColumn),
-      t.column ? option(tableGrant) : '—',
+      target.column
+        ? t('{kind} · {name}', { kind: t('Column'), name: target.column })
+        : t('Column'),
+      object(target.column, o.column, o.anyColumn),
+      target.column ? option(tableGrant) : '—',
     ],
     [
-      t.routine ? 'Routine · ' + t.routineType + ' ' + t.routine : 'Routine',
-      object(t.routine, o.routine, o.anyRoutine),
-      t.routine ? option(o.routine.split(',').includes('GRANT')) : '—',
+      target.routine
+        ? t('{kind} · {type} {name}', {
+            kind: t('Routine'),
+            type: target.routineType,
+            name: target.routine,
+          })
+        : t('Routine'),
+      object(target.routine, o.routine, o.anyRoutine),
+      target.routine ? option(o.routine.split(',').includes('GRANT')) : '—',
     ],
-    ['Proxy', a.proxy ? 'Can proxy' : 'None', option(a.proxyGrant)],
-  ]
+    [t('Proxy'), a.proxy ? 'Can proxy' : 'None', option(a.proxyGrant)],
+  ] as const
   return (
     <section className="pg-evidence mysql-evidence">
       <h4>
-        Grant target ·{' '}
+        {t('Grant target ·')}{' '}
         <bdi>
-          {t.user}@{t.host}
+          {target.user}@{target.host}
         </bdi>
       </h4>
       <p>
-        Inspection session · <bdi>{a.inspector}</bdi>
+        {t('Inspection session ·')} <bdi>{a.inspector}</bdi>
       </p>
       {broad && (
         <p className="host-warning">
-          Broad host. Check the network boundary and more specific host entries.
+          {t('Broad host. Check the network boundary and more specific host entries.')}
         </p>
       )}
       {d.wildcard && (
         <p className="host-warning">
-          Wildcard or overlapping database patterns. The database grant is unknown.
+          {t('Wildcard or overlapping database patterns. The database grant is unknown.')}
         </p>
       )}
-      {(a.locked || a.expired) && <p>Account locked or password expired.</p>}
-      {a.restricted && <p>Partial revokes may limit global privileges.</p>}
+      {(a.locked || a.expired) && <p>{t('Account locked or password expired.')}</p>}
+      {a.restricted && <p>{t('Partial revokes may limit global privileges.')}</p>}
       <p role="status">
         {indirect
-          ? 'Effective access unknown. Direct evidence only.'
-          : 'Direct grant snapshot. Authentication was not tested.'}
+          ? t('Effective access unknown. Direct evidence only.')
+          : t('Direct grant snapshot. Authentication was not tested.')}
       </p>
-      <h4>Database preset · {preset}</h4>
+      <h4>
+        {t('Database preset ·')} {t(preset)}
+      </h4>
       <div className="read-grid">
         <table>
           <thead>
             <tr>
-              <th>Scope</th>
-              <th>Direct rights</th>
-              <th>Grant option</th>
+              <th>{t('Scope')}</th>
+              <th>{t('Direct rights')}</th>
+              <th>{t('Grant option')}</th>
             </tr>
           </thead>
           <tbody>
             {rows.map(([scope, value, grant]) => (
               <tr key={scope}>
                 <th scope="row">{scope}</th>
-                <td>{value}</td>
-                <td>{grant}</td>
+                <td>{t(value)}</td>
+                <td>{t(grant)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <p>
-        {a.proxied ? 'Another account can proxy this identity. ' : ''}Column delegation uses the
-        table grant option. Check broader grants separately.
+        {a.proxied ? t('Another account can proxy this identity.') + ' ' : ''}
+        {t('Column delegation uses the table grant option. Check broader grants separately.')}
       </p>
-      <h4>Roles</h4>
+      <h4>{t('Roles')}</h4>
       <p>
-        {a.roles ? 'Granted roles present.' : 'No direct role grants.'}{' '}
-        {a.defaultRole && 'Default role configured. '} {a.adminOption && 'Admin option present. '}
-        {a.mandatory && 'Mandatory roles configured. '}
-        {a.activateAll && 'All granted roles activate on login.'}
+        {a.roles ? t('Granted roles present.') : t('No direct role grants.')}{' '}
+        {a.defaultRole && t('Default role configured.') + ' '}{' '}
+        {a.adminOption && t('Admin option present.') + ' '}
+        {a.mandatory && t('Mandatory roles configured.') + ' '}
+        {a.activateAll && t('All granted roles activate on login.')}
       </p>
       <p>
         {!a.same
-          ? 'Active roles unknown for the selected account. The inspection session uses a different identity.'
+          ? t(
+              'Active roles unknown for the selected account. The inspection session uses a different identity.',
+            )
           : a.sessionRoles
-            ? 'Active roles in this session.'
-            : 'No active roles in this session.'}
+            ? t('Active roles in this session.')
+            : t('No active roles in this session.')}
       </p>
     </section>
   )
 }
 export function MysqlConnector({ state, database }: { state: State; database: string }) {
+  const { t } = useLocale()
   const { report, busy, error, clear, inspect } = state
   return (
     <MysqlUI
-      error={error ? 'Unknown. ' + error : ''}
+      copy={{
+        heading: t('MySQL privileges'),
+        description: t(
+          'Inspection only. Enter the exact user and account host stored on the server. The saved login reads the grant tables.',
+        ),
+        preset: t(
+          'Connect means authentication only. Developer grants ALL PRIVILEGES on one database. A database and a schema are the same scope in MySQL.',
+        ),
+      }}
+      error={error ? t('Unknown.') + ' ' + t(error) : ''}
       formSlot={
         <form
           method="post"
@@ -152,47 +177,51 @@ export function MysqlConnector({ state, database }: { state: State; database: st
         >
           <div className="read-pair">
             <label>
-              MySQL user
+              {t('MySQL user')}
               <input name="user" maxLength={32} required />
             </label>
             <label>
-              Exact account host
+              {t('Exact account host')}
               <input name="host" maxLength={255} required />
             </label>
             <label>
-              Database
+              {t('Database')}
               <input name="database" defaultValue={database} maxLength={64} required />
             </label>
           </div>
           <div className="read-pair">
             <label>
-              Table (optional)
+              {t('Table (optional)')}
               <input name="table" maxLength={64} />
             </label>
             <label>
-              Column (optional)
+              {t('Column (optional)')}
               <input name="column" maxLength={64} />
             </label>
           </div>
           <div className="read-pair">
             <label>
-              Routine (optional)
+              {t('Routine (optional)')}
               <input name="routine" maxLength={64} />
             </label>
             <label>
-              Routine type
+              {t('Routine type')}
               <select name="routineType">
-                <option value="PROCEDURE">Procedure</option>
-                <option value="FUNCTION">Function</option>
+                <option value="PROCEDURE">{t('Procedure')}</option>
+                <option value="FUNCTION">{t('Function')}</option>
               </select>
             </label>
           </div>
           <button type="submit" disabled={busy}>
-            {busy ? 'Checking privileges…' : report ? 'Refresh privileges' : 'Check privileges'}
+            {busy
+              ? t('Checking privileges…')
+              : report
+                ? t('Refresh privileges')
+                : t('Check privileges')}
           </button>
           {busy && (
             <button type="button" onClick={clear}>
-              Cancel inspection
+              {t('Cancel inspection')}
             </button>
           )}
         </form>

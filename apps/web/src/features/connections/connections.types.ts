@@ -1,0 +1,13 @@
+export type View =
+  | 'structure'
+  | 'relationships'
+  | 'permissions'
+  | 'activity'
+  | 'read'
+  | 'manage'
+  | 'empty'
+  | 'detail'
+  | 'edit'
+  | 'review'
+  | 'remove'
+  | 'copy'

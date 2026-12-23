@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 export interface GridUIProps {
+  resultsLabel: string
   controlsSlot: ReactNode
   gridSlot: ReactNode
   detailSlot: ReactNode
@@ -7,7 +8,7 @@ export interface GridUIProps {
 }
 export function GridUI(props: GridUIProps) {
   return (
-    <section className="data-sheet" aria-label="Browse results">
+    <section className="data-sheet" aria-label={props.resultsLabel}>
       {props.controlsSlot}
       {props.gridSlot}
       {props.detailSlot}

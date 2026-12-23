@@ -1,3 +1,4 @@
+import { useLocale } from '../../../../../../shared/capabilities/locale/useLocale'
 import { BranchUI } from './Branch.ui'
 type Props = {
   server: string
@@ -7,11 +8,14 @@ type Props = {
   data: undefined | { rows: (string | null)[][]; truncated: boolean }
 }
 export function BranchConnector({ server, branch, level, data, onSearch }: Props) {
+  const { t } = useLocale()
   const { path, table, offset, search } = branch
   const list = table ? undefined : data
   const count = list?.rows.length ?? 0
   return (
     <BranchUI
+      explorerLabel={t('Object explorer')}
+      pathLabel={t('Selected path')}
       pathSlot={
         <>
           {[server, ...path].map((name, index) => (
@@ -20,34 +24,40 @@ export function BranchConnector({ server, branch, level, data, onSearch }: Props
               key={index}
               name="step"
               value={'up-' + index}
-              aria-label={'Open ' + name}
+              aria-label={t('Open {name}', { name })}
             >
               <bdi>{name}</bdi>
             </button>
           ))}
           {table && (
             <strong>
-              Relation · <bdi>{table}</bdi>
+              {t('Relation ·')} <bdi>{table}</bdi>
             </strong>
           )}
         </>
       }
       searchSlot={
         <label>
-          Search {level}
+          {t('Search')} {t(level)}
           <input
             type="search"
             name="search"
             maxLength={128}
             value={search}
             onChange={(event) => onSearch(event.currentTarget.value)}
-            placeholder="Contains text"
+            placeholder={t('Contains text')}
           />
         </label>
       }
       submitSlot={
         <button type="submit">
-          {data ? 'Refresh' : search ? 'Search' : !path.length ? 'Load databases' : 'Refresh'}
+          {data
+            ? t('Refresh')
+            : search
+              ? t('Search')
+              : !path.length
+                ? t('Load databases')
+                : t('Refresh')}
         </button>
       }
       summarySlot={
@@ -59,9 +69,9 @@ export function BranchConnector({ server, branch, level, data, onSearch }: Props
                 '–' +
                 (offset + count) +
                 ' · ' +
-                level +
-                (list.truncated ? ' · More available' : '')
-              : 'No visible matches.'}
+                t(level) +
+                (list.truncated ? ' ' + t('· More available') : '')
+              : t('No visible matches.')}
           </p>
         )
       }
@@ -76,19 +86,22 @@ export function BranchConnector({ server, branch, level, data, onSearch }: Props
                     type="submit"
                     name="step"
                     value={'open-' + i}
-                    aria-label={
-                      (kind === 'table' || kind === 'view'
-                        ? 'Read ' + kind + ' '
-                        : 'Open ' + kind + ' ') + name
-                    }
+                    aria-label={t(
+                      kind === 'table' || kind === 'view'
+                        ? 'Read {kind} {name}'
+                        : 'Open {kind} {name}',
+                      { kind: t(kind), name: name ?? '' },
+                    )}
                   >
                     <bdi>{name}</bdi>
-                    <small>{kind} ›</small>
+                    <small>{t(kind)} ›</small>
                   </button>
                 ) : (
                   <span>
                     <bdi>{name}</bdi>
-                    <small>{kind} · listed only</small>
+                    <small>
+                      {kind ? t(kind) : ''} {t('· listed only')}
+                    </small>
                   </span>
                 )}
               </li>
@@ -101,16 +114,16 @@ export function BranchConnector({ server, branch, level, data, onSearch }: Props
           <>
             {offset > 0 && (
               <button type="submit" name="step" value="previous">
-                Previous page
+                {t('Previous page')}
               </button>
             )}
             {list.truncated &&
               (offset < 100000 ? (
                 <button type="submit" name="step" value="next">
-                  Next page
+                  {t('Next page')}
                 </button>
               ) : (
-                <p>Narrow the search to continue.</p>
+                <p>{t('Narrow the search to continue.')}</p>
               ))}
           </>
         )

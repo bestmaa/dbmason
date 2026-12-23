@@ -4,6 +4,7 @@ import { generateTotpCode } from '../../src/auth/two-factor/totp.ts'
 import { redacted, endpoint, origin, key, password, recovery, secret, run } from './fixture.mjs'
 import { credentials, catalog, current, send } from './client.mjs'
 import { roleScreens, enrollment } from './browser.mjs'
+import { localeSetupScreen, localeScreens } from './localeScreen.mjs'
 
 async function setup(db, file) {
   const command = { action: 'setup', name: 'First', email: 'first@fixture.test', password, key }
@@ -152,7 +153,10 @@ async function policies() {
 }
 
 export async function verifyIdentity(browser, binary, targets, migrations) {
-  await run(binary, targets, true, setup)
+  await run(binary, targets, true, async (db, file) => {
+    await localeSetupScreen(browser)
+    await setup(db, file)
+  })
   console.log('Concurrent first-owner setup passed.')
   await run(
     binary,
@@ -173,6 +177,7 @@ export async function verifyIdentity(browser, binary, targets, migrations) {
       }
       await policies()
       console.log('Direct role policy, origin checks and session revocation passed.')
+      await localeScreens(browser)
       await roleScreens(browser)
       console.log('Account navigation and catalog access passed for all four roles.')
       await enrollment(browser)

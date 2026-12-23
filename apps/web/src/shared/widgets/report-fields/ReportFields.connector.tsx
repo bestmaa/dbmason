@@ -1,3 +1,4 @@
+import { useLocale } from '../../capabilities/locale/useLocale'
 import type {
   FieldDraft,
   FieldFunction,
@@ -23,18 +24,21 @@ const functionLabel: Record<FieldFunction, string> = {
   sum: 'Sum',
 }
 export function ReportFieldsConnector(props: Props) {
+  const { t } = useLocale()
   return (
     <ReportFieldsUI
+      fieldsLabel={t('Report fields')}
+      fieldsHint={t('Value and day fields form groups when count or sum is selected.')}
       fieldSlot={props.fields.map((field, index) => {
-        const label = 'Field ' + (index + 1)
+        const label = t('Field') + ' ' + (index + 1)
         const source = props.sources[field.field.source]
         return (
           <div className="report-card" key={index}>
             <div className="read-pair">
               <label>
-                {label} source
+                {label} {t('source')}
                 <select
-                  aria-label={label + ' source'}
+                  aria-label={label + (' ' + t('source'))}
                   value={field.field.source}
                   onChange={(event) =>
                     props.change(index, {
@@ -46,16 +50,16 @@ export function ReportFieldsConnector(props: Props) {
                   {props.sources.map((item, i) =>
                     item.columns?.length ? (
                       <option key={i} value={i}>
-                        Source {i + 1} · {item.schema}.{item.table}
+                        {t('Source')} {i + 1} · {item.schema}.{item.table}
                       </option>
                     ) : null,
                   )}
                 </select>
               </label>
               <label>
-                {label} column
+                {label} {t('column')}
                 <select
-                  aria-label={label + ' column'}
+                  aria-label={label + (' ' + t('column'))}
                   value={field.field.column}
                   onChange={(event) => {
                     const ref = { ...field.field, column: event.currentTarget.value }
@@ -68,15 +72,15 @@ export function ReportFieldsConnector(props: Props) {
                 >
                   {source?.columns?.map((column) => (
                     <option key={column.name} value={column.name}>
-                      {column.name} · {column.kind}
+                      {column.name} · {t(column.kind)}
                     </option>
                   ))}
                 </select>
               </label>
               <label>
-                {label} function
+                {label} {t('function')}
                 <select
-                  aria-label={label + ' function'}
+                  aria-label={label + (' ' + t('function'))}
                   value={field.kind}
                   onChange={(event) =>
                     props.change(index, {
@@ -87,14 +91,14 @@ export function ReportFieldsConnector(props: Props) {
                 >
                   {functionsFor(columnAt(props.sources, field.field)?.kind).map((kind) => (
                     <option value={kind} key={kind}>
-                      {functionLabel[kind]}
+                      {t(functionLabel[kind])}
                     </option>
                   ))}
                 </select>
               </label>
             </div>
             <button type="button" onClick={() => props.remove(index)}>
-              Remove {label.toLowerCase()}
+              {t('Remove')} {label.toLowerCase()}
             </button>
           </div>
         )
@@ -107,7 +111,7 @@ export function ReportFieldsConnector(props: Props) {
           }
           onClick={props.add}
         >
-          Add report field
+          {t('Add report field')}
         </button>
       }
     />

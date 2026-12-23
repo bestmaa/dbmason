@@ -2,6 +2,7 @@ import { LocationsUI } from './Locations.ui'
 import { useLocations } from './useLocations'
 import type { Entry, Location } from './useLocations'
 import type { Saved } from '../../connections.logic'
+import { useLocale, type Translate } from '../../../../shared/capabilities/locale/useLocale'
 import './locations.css'
 
 type Props = {
@@ -16,62 +17,81 @@ function List({
   items,
   state,
   unavailable,
+  t,
 }: {
   title: string
   items: Entry[]
   state: State
   unavailable: boolean
+  t: Translate
 }) {
   return (
-    <section aria-label={title} className="location-list">
-      <h3>{title}</h3>
+    <section aria-label={t(title)} className="location-list">
+      <h3>{t(title)}</h3>
       {state.ready && !items.length && (
-        <p>{title === 'Favorites' ? 'No favorites yet.' : 'No recent databases.'}</p>
+        <p>{t(title === 'Favorites' ? 'No favorites yet.' : 'No recent databases.')}</p>
       )}
-      {items.map((entry) => (
-        <div className="location-item" key={entry.item.connection.id + '\0' + entry.item.database}>
-          <button
-            type="button"
-            aria-label={'Open ' + entry.name}
-            disabled={unavailable}
-            onClick={() => state.open(entry)}
+      {items.map((entry) => {
+        const location = [
+          entry.row.name,
+          entry.item.database,
+          entry.engine,
+          t(entry.environment),
+        ].join(' · ')
+        return (
+          <div
+            className="location-item"
+            key={entry.item.connection.id + '\0' + entry.item.database}
           >
-            <bdi>{entry.row.name}</bdi>
-            <span>{entry.item.database}</span>
-            <small>
-              {entry.engine} ·{' '}
-              <span
-                className={
-                  entry.critical
-                    ? 'navigation-environment navigation-critical'
-                    : 'navigation-environment'
-                }
-              >
-                <span aria-hidden="true">{entry.critical ? '⚠' : '◇'}</span> {entry.environment}
-              </span>
-            </small>
-          </button>
-          <button
-            type="button"
-            disabled={state.busy || unavailable}
-            aria-label={(entry.item.favorite ? 'Remove favorite ' : 'Add favorite ') + entry.name}
-            onClick={() => state.favorite(entry)}
-          >
-            <span aria-hidden="true">{entry.item.favorite ? '★' : '☆'}</span>{' '}
-            {entry.item.favorite ? 'Remove favorite' : 'Add favorite'}
-          </button>
-        </div>
-      ))}
+            <button
+              type="button"
+              aria-label={t('Open {location}', { location })}
+              disabled={unavailable}
+              onClick={() => state.open(entry)}
+            >
+              <bdi>{entry.row.name}</bdi>
+              <span>{entry.item.database}</span>
+              <small>
+                {entry.engine} ·{' '}
+                <span
+                  className={
+                    entry.critical
+                      ? 'navigation-environment navigation-critical'
+                      : 'navigation-environment'
+                  }
+                >
+                  <span aria-hidden="true">{entry.critical ? '⚠' : '◇'}</span>{' '}
+                  {t(entry.environment)}
+                </span>
+              </small>
+            </button>
+            <button
+              type="button"
+              disabled={state.busy || unavailable}
+              aria-label={t(
+                entry.item.favorite ? 'Remove favorite {location}' : 'Add favorite {location}',
+                { location },
+              )}
+              onClick={() => state.favorite(entry)}
+            >
+              <span aria-hidden="true">{entry.item.favorite ? '★' : '☆'}</span>{' '}
+              {t(entry.item.favorite ? 'Remove favorite' : 'Add favorite')}
+            </button>
+          </div>
+        )
+      })}
     </section>
   )
 }
 export function LocationsConnector(props: Props) {
+  const { t } = useLocale()
   const state = useLocations(props.rows, props.activity, props.onOpen)
   return (
     <LocationsUI
+      label={t('Database locations')}
       toggleSlot={
         <button type="button" aria-expanded={state.visible} onClick={state.toggle}>
-          Favorites and recent databases
+          {t('Favorites and recent databases')}
         </button>
       }
       panelSlot={
@@ -83,14 +103,14 @@ export function LocationsConnector(props: Props) {
                 disabled={state.busy || props.unavailable}
                 onClick={state.refresh}
               >
-                Refresh locations
+                {t('Refresh locations')}
               </button>
               <button
                 type="button"
                 disabled={state.busy || props.unavailable || !state.recent.length}
                 onClick={state.clearRecent}
               >
-                Clear recent databases
+                {t('Clear recent databases')}
               </button>
             </div>
             <List
@@ -98,15 +118,17 @@ export function LocationsConnector(props: Props) {
               items={state.favorites}
               state={state}
               unavailable={props.unavailable}
+              t={t}
             />
             <List
               title="Recent databases"
               items={state.recent}
               state={state}
               unavailable={props.unavailable}
+              t={t}
             />
-            {state.busy && <p role="status">Loading locations…</p>}
-            <p role="alert">{state.message}</p>
+            {state.busy && <p role="status">{t('Loading locations…')}</p>}
+            <p role="alert">{t(state.message)}</p>
           </div>
         ) : null
       }

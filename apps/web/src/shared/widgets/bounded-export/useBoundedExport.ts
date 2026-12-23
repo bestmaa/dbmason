@@ -28,6 +28,11 @@ export function useBoundedExport(review: ExportReview, onActivity: () => void) {
   const [bytes, setBytes] = useState('1048576')
   const [phase, setPhase] = useState<Phase>('idle')
   const [message, setMessage] = useState('')
+  const [downloaded, setDownloaded] = useState<{
+    rows: number
+    bytes: number
+    truncated: boolean
+  } | null>(null)
   const [failed, setFailed] = useState(false)
   const active = useRef<Task | null>(null)
   useEffect(
@@ -47,6 +52,7 @@ export function useBoundedExport(review: ExportReview, onActivity: () => void) {
     active.current?.controller.abort()
     active.current = null
     setPhase('idle')
+    setDownloaded(null)
     setMessage(message)
     setFailed(Boolean(message))
   }
@@ -67,6 +73,7 @@ export function useBoundedExport(review: ExportReview, onActivity: () => void) {
     active.current = task
     setPhase('running')
     setMessage('')
+    setDownloaded(null)
     setFailed(false)
     try {
       const rowLimit = Number(rows)
@@ -90,14 +97,7 @@ export function useBoundedExport(review: ExportReview, onActivity: () => void) {
       }
       downloadExport(result, format, review.kind)
       onActivity()
-      setMessage(
-        (result.truncated ? 'Limited export downloaded' : 'Export downloaded') +
-          ' · ' +
-          result.rows +
-          ' rows · ' +
-          result.bytes +
-          ' bytes',
-      )
+      setDownloaded({ rows: result.rows, bytes: result.bytes, truncated: result.truncated })
     } catch (error) {
       if (owns(task)) {
         setFailed(true)
@@ -142,6 +142,7 @@ export function useBoundedExport(review: ExportReview, onActivity: () => void) {
     phase,
     valid,
     message,
+    downloaded,
     failed,
     start,
     cancel: () => void cancel(),

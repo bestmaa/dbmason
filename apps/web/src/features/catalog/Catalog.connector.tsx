@@ -1,13 +1,15 @@
+import { useLocale } from '../../shared/capabilities/locale/useLocale'
 import { CatalogUI } from './Catalog.ui'
 import { useCatalog } from './useCatalog'
 
 export function CatalogConnector({ onExit }: { onExit?: () => void }) {
-  const state = useCatalog()
+  const { t, number } = useLocale()
+  const state = useCatalog(t)
   if (onExit && state.status === 'locked')
     return (
       <main>
-        <p>Session expired.</p>
-        <button onClick={onExit}>Return to sign in</button>
+        <p>{t('Session expired.')}</p>
+        <button onClick={onExit}>{t('Return to sign in')}</button>
       </main>
     )
   const rows =
@@ -16,6 +18,17 @@ export function CatalogConnector({ onExit }: { onExit?: () => void }) {
     ) ?? []
   return (
     <CatalogUI
+      copy={{
+        workspaceCaption: t('Local workspace'),
+        readOnlyCaption: t('Read only'),
+        explorerCaption: t('Database explorer'),
+        openTitle: t('Open your workspace'),
+        controlsLabel: t('Catalog controls'),
+        refreshLabel: t('Refresh'),
+        logoutLabel: t('Sign out'),
+        loadingText: t('Reading the catalog…'),
+        failedText: t('Catalog unavailable. Check the reader account and connection.'),
+      }}
       locked={state.status === 'locked'}
       pending={state.pending}
       ready={state.status === 'ready'}
@@ -38,10 +51,10 @@ export function CatalogConnector({ onExit }: { onExit?: () => void }) {
             if (typeof input === 'string') void state.authenticate(input)
           }}
         >
-          <label htmlFor="key">One-time launch key</label>
+          <label htmlFor="key">{t('One-time launch key')}</label>
           <input id="key" name="key" type="password" autoComplete="off" required />
           <button type="submit" disabled={state.pending}>
-            Continue
+            {t('Continue')}
           </button>
         </form>
       }
@@ -50,20 +63,20 @@ export function CatalogConnector({ onExit }: { onExit?: () => void }) {
           <div className="toolbar">
             <input
               type="search"
-              placeholder="Filter by name or schema"
-              aria-label="Filter objects"
+              placeholder={t('Filter by name or schema')}
+              aria-label={t('Filter objects')}
               value={state.filter}
               onChange={(event) => state.setFilter(event.currentTarget.value)}
             />
-            <span>{rows.length} objects</span>
+            <span>{t('{count} objects', { count: number(rows.length) })}</span>
           </div>
-          {state.data?.truncated && <p role="status">Showing the first 100 objects.</p>}
+          {state.data?.truncated && <p role="status">{t('Showing the first 100 objects.')}</p>}
           <table>
             <thead>
               <tr>
-                <th>Object</th>
-                <th>Schema</th>
-                <th>Type</th>
+                <th>{t('Object')}</th>
+                <th>{t('Schema')}</th>
+                <th>{t('Type')}</th>
               </tr>
             </thead>
             <tbody>
@@ -71,12 +84,12 @@ export function CatalogConnector({ onExit }: { onExit?: () => void }) {
                 <tr key={JSON.stringify([schema, name])}>
                   <td>{name}</td>
                   <td>{schema}</td>
-                  <td>{kind}</td>
+                  <td>{t(kind)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {rows.length === 0 && <p>No visible objects match this view.</p>}
+          {rows.length === 0 && <p>{t('No visible objects match this view.')}</p>}
         </>
       }
     />

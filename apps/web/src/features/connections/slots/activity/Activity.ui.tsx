@@ -4,16 +4,20 @@ export interface ActivityUIProps {
   onRefresh: () => void
   message: string
   busy: boolean
+  title: string
+  description: string
+  refreshLabel: string
+  loadingLabel: string
 }
 export function ActivityUI(props: ActivityUIProps) {
   return (
     <section className="activity">
-      <h2>Server activity</h2>
-      <p>Read a server-wide snapshot with the saved login. Session counts include this check.</p>
+      <h2>{props.title}</h2>
+      <p>{props.description}</p>
       <button disabled={props.busy} onClick={props.onRefresh}>
-        Refresh activity
+        {props.refreshLabel}
       </button>
-      {props.busy && <p role="status">Reading statistics…</p>}
+      {props.busy && <p role="status">{props.loadingLabel}</p>}
       <p role="alert">{props.message}</p>
       {props.statsSlot}
     </section>

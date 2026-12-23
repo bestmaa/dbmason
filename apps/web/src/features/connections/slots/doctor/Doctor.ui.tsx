@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 interface DoctorUIProps {
+  copy: { description: string; checking: string }
   formSlot: ReactNode
   resultSlot: ReactNode
   error: string
@@ -9,13 +10,10 @@ interface DoctorUIProps {
 export function DoctorUI(props: DoctorUIProps) {
   return (
     <section className="doctor-content">
-      <p>
-        Check a login against the saved server. These checks read permissions without changing data
-        or granting access.
-      </p>
+      <p>{props.copy.description}</p>
       {props.formSlot}
       <p role="alert">{props.error}</p>
-      <p role="status">{props.busy ? 'Checking the connection…' : props.message}</p>
+      <p role="status">{props.busy ? props.copy.checking : props.message}</p>
       {props.resultSlot}
     </section>
   )
