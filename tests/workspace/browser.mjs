@@ -61,7 +61,7 @@ export async function readScreen({ page, field, button, choose }, fixtures) {
     await read()
     assert.equal(await page.locator('.read-grid tbody tr').count(), 3)
     await mode.selectOption('query')
-    await queryTabs({ page, field, button, choose }, fixture)
+    await queryTabs({ page, field, button, choose }, fixture, fixtures)
     await choose(mysql ? 'postgresql' : 'mysql')
     assert.equal(await page.locator('.reader').count(), 0)
   }

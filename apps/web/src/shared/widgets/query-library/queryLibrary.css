@@ -1,0 +1,67 @@
+.query-library {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+.library-panel {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.library-panel h3,
+.library-panel p {
+  margin: 0;
+}
+.library-save,
+.library-history-settings {
+  display: grid;
+  gap: 10px;
+}
+.library-history-settings {
+  border-block: 1px solid var(--line);
+  padding: 12px 0;
+}
+.library-panel .library-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.library-panel .library-check input {
+  width: auto;
+  accent-color: var(--accent);
+}
+.library-panel button[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.library-panel .library-items {
+  list-style: none;
+  margin: 10px 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.library-items li {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 8px;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.library-items li > span {
+  color: var(--subtle);
+  font-size: 13px;
+}
+.library-origin {
+  border-inline-start: 2px solid var(--accent);
+  padding-inline-start: 8px;
+}
+.library-origin p {
+  margin: 4px 0;
+}

@@ -1,4 +1,7 @@
-pub fn valid(op: &str) -> bool {
+pub fn valid(area: &str, op: &str) -> bool {
+    if area == "queryLibrary" {
+        return matches!(op, "save" | "delete" | "setHistory" | "clearHistory");
+    }
     matches!(
         op,
         "confirm"

@@ -9,8 +9,16 @@ import {
   tabLimit,
   targetLabel,
   validTarget,
+  libraryTarget,
+  needsRetarget,
+  openedTab,
 } from '../query.logic'
-import type { UpdateTab } from '../query.types'
+import type { QueryTab, UpdateTab } from '../query.types'
+import type {
+  LibraryItem,
+  LibraryKind,
+  LibraryMetadata,
+} from '../../../../../../../shared/capabilities/query-library/queryLibrary.api'
 import { useQueryRuns } from './useQueryRuns'
 
 export function useQuery(
@@ -19,8 +27,16 @@ export function useQuery(
   onTarget: (target: ReaderTarget, confirmed: boolean) => void,
 ) {
   const mysql = source.engine === 'mysql'
-  const [tabs, setTabs] = useState(() => [createTab(1, seed)])
-  const [active, setActive] = useState(1)
+  const [{ tabs, active }, setWorkspace] = useState(() => ({
+    tabs: [createTab(1, seed)],
+    active: 1,
+  }))
+  const setTabs = useCallback(
+    (change: (current: QueryTab[]) => QueryTab[]) =>
+      setWorkspace((current) => ({ ...current, tabs: change(current.tabs) })),
+    [],
+  )
+  const setActive = (id: number) => setWorkspace((current) => ({ ...current, active: id }))
   const nextId = useRef(2)
   const passwordInput = useRef<HTMLInputElement>(null)
   const editor = useRef<HTMLTextAreaElement>(null)
@@ -59,7 +75,7 @@ export function useQuery(
       Math.max(0, expiresAt - Date.now()),
     )
     return () => window.clearTimeout(timer)
-  }, [expiresAt])
+  }, [expiresAt, setTabs])
 
   function clearPassword() {
     if (passwordInput.current) passwordInput.current.value = ''
@@ -80,11 +96,23 @@ export function useQuery(
   }
   function add() {
     if (tabs.length >= tabLimit) return
-    clearPassword()
     const id = nextId.current++
-    setTabs((current) => [...current, createTab(id, emptyTarget)])
-    setActive(id)
-    focusTab(id)
+    append(createTab(id, emptyTarget))
+  }
+  function append(next: QueryTab) {
+    clearPassword()
+    setWorkspace((current) =>
+      current.tabs.length < tabLimit ? { tabs: [...current.tabs, next], active: next.id } : current,
+    )
+    focusTab(next.id)
+  }
+  function openLibrary(kind: LibraryKind, item: LibraryItem) {
+    if (tabs.length >= tabLimit) return false
+    append(openedTab(nextId.current++, source, kind, item))
+    return true
+  }
+  function savedLibrary(id: number, metadata: LibraryMetadata) {
+    update(id, (item) => ({ ...item, origin: { kind: 'saved', metadata } }))
   }
   function close() {
     if (tabs.length === 1) return
@@ -188,6 +216,16 @@ export function useQuery(
     canAdd: tabs.length < tabLimit,
     canClose: tabs.length > 1,
     targetLabel,
+    library: {
+      id: tab.id,
+      target: libraryTarget(source, tab.target),
+      confirmed: tab.confirmed,
+      sql: tab.sql,
+      origin: tab.origin,
+      requiresRetarget: Boolean(tab.origin && needsRetarget(source, tab.origin.metadata)),
+    },
+    openLibrary,
+    savedLibrary,
     setLimit: (limit: string) => update(tab.id, (item) => ({ ...item, limit })),
     cancel: () => void runs.cancel(tab),
     clearResults: () => update(tab.id, cleared),

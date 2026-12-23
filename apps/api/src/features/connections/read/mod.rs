@@ -1,6 +1,7 @@
 mod audit;
 pub(super) mod browse;
 mod dispatch;
+mod history;
 mod input;
 pub(super) mod inspection;
 mod output;
@@ -11,6 +12,7 @@ use super::{Arc, Error, Reference, Result, Secret, Store, Value, json, mysql, ne
 use crate::shared::App;
 pub use audit::execute;
 pub use input::Request;
+pub(super) use input::validate_target;
 pub(super) use input::{Completion, Explore, Level, Operation, Record};
 pub(super) use output::Output;
 pub(super) use plan::{Plan, identifier, object_name, query_identifier};

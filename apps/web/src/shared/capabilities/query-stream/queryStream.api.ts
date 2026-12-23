@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 type Engine = 'postgresql' | 'mysql'
 type Row = (string | null)[]
-type QueryResult = { columns: string[]; rows: Row[]; truncated: boolean }
+type QueryResult = { columns: string[]; rows: Row[]; truncated: boolean; historyWarning?: true }
 export type StreamCallbacks = {
   job: (id: string) => void
   progress: (result: QueryResult) => void
@@ -19,7 +19,11 @@ const eventSchema = z.discriminatedUnion('kind', [
       .min(1)
       .max(200),
   }),
-  z.strictObject({ kind: z.literal('complete'), truncated: z.boolean() }),
+  z.strictObject({
+    kind: z.literal('complete'),
+    truncated: z.boolean(),
+    historyWarning: z.literal(true).optional(),
+  }),
   z.strictObject({
     kind: z.literal('error'),
     code: z.string().regex(/^(?:[45][0-9]{2}|cancelled)$/),
@@ -80,6 +84,7 @@ async function events(reader: ReadableStreamDefaultReader<Uint8Array>, callbacks
   let columns: string[] | undefined
   const rows: Row[] = []
   let truncated: boolean | undefined
+  let historyWarning: true | undefined
 
   function consume(line: string) {
     const raw: unknown = JSON.parse(line)
@@ -100,6 +105,7 @@ async function events(reader: ReadableStreamDefaultReader<Uint8Array>, callbacks
     if (!columns || event.kind === 'columns') throw new Error('invalid-stream')
     if (event.kind === 'complete') {
       truncated = event.truncated
+      historyWarning = event.historyWarning
       return
     }
     if (
@@ -125,5 +131,5 @@ async function events(reader: ReadableStreamDefaultReader<Uint8Array>, callbacks
   if (buffer + decoder.decode() || !columns || truncated === undefined) {
     throw new Error('incomplete-stream')
   }
-  return { columns, rows, truncated }
+  return { columns, rows, truncated, ...(historyWarning ? { historyWarning } : {}) }
 }

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "DBMason workspace",
-    "version": "1.8.0"
+    "version": "1.9.0"
   },
   "paths": {
     "/api/v1/workspace/{engine}/catalog": {
@@ -424,7 +424,7 @@
         },
         "responses": {
           "200": {
-            "description": "Ordered NDJSON: job (id), columns (columns), zero or more rows (rows), then complete (truncated) or error (code). An error may occur after any preceding event. Completion follows database rollback and access checks.",
+            "description": "Ordered NDJSON: job (id), columns (columns), zero or more rows (rows), then complete (truncated, optional historyWarning true) or error (code). An error may occur after any preceding event. Completion follows database rollback and access checks. historyWarning reports a failed optional private history write.",
             "content": {
               "application/x-ndjson": {
                 "schema": { "type": "string" },

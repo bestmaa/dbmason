@@ -8,6 +8,11 @@
 .sql-workspace [role='tabpanel'] {
   min-width: 0;
 }
+.query-target {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
 .sql-tabs,
 .query-actions {
   display: flex;

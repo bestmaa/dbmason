@@ -4,6 +4,12 @@ import type { ReaderTarget, Source } from '../../reader.logic'
 import { streamQuery } from '../../../../../../shared/capabilities/query-stream/queryStream.api'
 import type { StreamCallbacks } from '../../../../../../shared/capabilities/query-stream/queryStream.api'
 import type { QueryTab } from './query.types'
+import type {
+  LibraryItem,
+  LibraryKind,
+  LibraryMetadata,
+  LibraryTarget,
+} from '../../../../../../shared/capabilities/query-library/queryLibrary.api'
 
 export const tabLimit = 6
 export const suggestionLifetime = 60_000
@@ -27,7 +33,41 @@ export function createTab(id: number, target: ReaderTarget): QueryTab {
     elapsed: null,
     message: '',
     phase: 'idle',
+    origin: null,
   }
+}
+
+export function libraryTarget(source: Source, target: ReaderTarget): LibraryTarget {
+  return {
+    connection: { id: source.id, revision: source.revision },
+    engine: source.engine,
+    database: target.database,
+    user: target.user,
+    host: source.engine === 'mysql' ? target.host : null,
+  }
+}
+
+export function needsRetarget(source: Source, metadata: LibraryMetadata) {
+  const target = metadata.target
+  return (
+    metadata.requiresRetarget ||
+    target.engine !== source.engine ||
+    target.connection.id !== source.id ||
+    target.connection.revision !== source.revision
+  )
+}
+
+export function openedTab(
+  id: number,
+  source: Source,
+  kind: LibraryKind,
+  item: LibraryItem,
+): QueryTab {
+  const { sql, ...metadata } = item
+  const target = needsRetarget(source, metadata)
+    ? { database: '', user: '', host: '' }
+    : { database: item.target.database, user: item.target.user, host: item.target.host ?? '' }
+  return { ...createTab(id, target), sql, origin: { kind, metadata } }
 }
 
 export function targetLabel(target: ReaderTarget, confirmed: boolean) {

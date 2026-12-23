@@ -3,6 +3,8 @@ import type { RefCallback } from 'react'
 import type { ReaderTarget, Source } from '../../reader.logic'
 import { SqlCompletionConnector } from '../../../../../../shared/widgets/sql-completion/SqlCompletion.connector'
 import { QueryResultConnector } from '../../../../../../shared/widgets/query-result/QueryResult.connector'
+import { QueryTargetConnector } from '../../../../../../shared/widgets/query-target/QueryTarget.connector'
+import { QueryLibraryConnector } from '../../../../../../shared/widgets/query-library/QueryLibrary.connector'
 import { QueryUI } from './Query.ui'
 import { useQuery } from './hooks/useQuery'
 import './query.css'
@@ -76,69 +78,6 @@ function Tabs({ state }: { state: State }) {
   ))
 }
 
-function Target({ state }: { state: State }) {
-  const { tab, mysql, editTarget, canConfirm, confirm, targetLabel, attachPassword } = state
-  const { target, confirmed } = tab
-  return (
-    <fieldset className="query-target">
-      <div className="read-pair">
-        <label>
-          Database
-          <input
-            name="database"
-            value={target.database}
-            onChange={(event) => editTarget('database', event.currentTarget.value)}
-            required
-            autoComplete="off"
-          />
-        </label>
-        <label>
-          Database login
-          <input
-            name="user"
-            value={target.user}
-            onChange={(event) => editTarget('user', event.currentTarget.value)}
-            required
-            autoComplete="off"
-          />
-        </label>
-        {mysql && (
-          <label>
-            Account host
-            <input
-              name="host"
-              value={target.host}
-              onChange={(event) => editTarget('host', event.currentTarget.value)}
-              required
-              autoComplete="off"
-            />
-          </label>
-        )}
-      </div>
-      <div className="query-actions">
-        <button type="button" disabled={!canConfirm} onClick={confirm}>
-          Use target
-        </button>
-        <span>
-          {confirmed ? 'Selected target · ' : ''}
-          {targetLabel(target, confirmed)}
-        </span>
-      </div>
-      <label>
-        Temporary password
-        <input
-          ref={attachPassword}
-          name="password"
-          type="password"
-          autoComplete="off"
-          maxLength={4096}
-          required
-        />
-      </label>
-    </fieldset>
-  )
-}
-
 export function QueryConnector({ source, seed, onTarget }: Props) {
   const state = useQuery(source, seed, onTarget)
   const editor = { value: state.tab.sql, onEdit: state.editSql, inputRef: state.attachEditor }
@@ -165,7 +104,16 @@ export function QueryConnector({ source, seed, onTarget }: Props) {
               state.start('query')
             }}
           >
-            <Target state={state} />
+            <QueryTargetConnector
+              target={state.tab.target}
+              mysql={state.mysql}
+              canConfirm={state.canConfirm}
+              confirmed={state.tab.confirmed}
+              label={state.targetLabel(state.tab.target, state.tab.confirmed)}
+              edit={state.editTarget}
+              confirm={state.confirm}
+              attachPassword={state.attachPassword}
+            />
             <Suspense fallback={<PlainEditor {...editor} />}>
               <Editor {...editor} />
             </Suspense>
@@ -240,6 +188,12 @@ export function QueryConnector({ source, seed, onTarget }: Props) {
             result={state.tab.result}
             partial={running}
             elapsed={state.tab.elapsed}
+          />
+          <QueryLibraryConnector
+            draft={state.library}
+            canOpen={state.canAdd}
+            onOpen={state.openLibrary}
+            onSaved={state.savedLibrary}
           />
         </>
       }

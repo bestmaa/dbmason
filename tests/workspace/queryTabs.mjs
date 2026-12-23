@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { queryLibraryScreen } from './queryLibraryScreen.mjs'
 import { randomBytes } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 import { lock as mysqlLock } from '../mysql/readLock.mjs'
@@ -462,7 +463,7 @@ async function keyboardAndSignOut(screen, fixture, peer) {
   }
 }
 
-export async function queryTabs(screen, fixture) {
+export async function queryTabs(screen, fixture, fixtures) {
   const state = queryScreen(screen, fixture)
   const peer = seedPeer(fixture)
   try {
@@ -475,6 +476,11 @@ export async function queryTabs(screen, fixture) {
     await independent(state, fixture, peer)
     await staleRun(state, fixture, peer)
     await keyboardAndSignOut(state, fixture, peer)
+    await queryLibraryScreen(
+      screen,
+      fixture,
+      fixtures.find((item) => item.engine !== fixture.engine),
+    )
   } finally {
     try {
       if (await state.tabs.count()) {

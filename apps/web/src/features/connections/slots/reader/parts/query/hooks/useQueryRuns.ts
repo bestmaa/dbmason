@@ -54,7 +54,7 @@ export function useQueryRuns(source: Source, update: UpdateTab) {
           phase: 'idle',
           result,
           elapsed: elapsed(),
-          message: '',
+          message: result.historyWarning ? 'Query completed. History could not be recorded.' : '',
         }))
       }
     } catch (error) {

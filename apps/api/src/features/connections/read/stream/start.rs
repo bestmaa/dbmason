@@ -1,5 +1,5 @@
 mod prepare;
-use super::{App, Error, Operation, Request, Result, StreamJob, mpsc, run};
+use super::{App, Error, Request, Result, StreamJob, history, mpsc, run};
 
 pub async fn start(
     app: App,
@@ -8,11 +8,9 @@ pub async fn start(
     request: Request,
 ) -> Result<mpsc::Receiver<Vec<u8>>> {
     let store = app.store.as_ref().ok_or(Error::Denied)?.clone();
-    request.validate(&engine)?;
-    if !matches!(request.operation, Operation::Query { .. }) {
-        return Err(Error::Invalid);
-    }
+    prepare::query(&request, &engine)?;
     let actor = prepare::actor(&store, &token, &request).await?;
+    let capture = history::capture(&store, &token, &engine, &request).await;
     let registration = app.jobs.register(actor, &token, &engine)?;
     let event = prepare::audit(&store, &token, &engine, &request).await?;
     let (sender, receiver) = mpsc::channel(1);
@@ -22,6 +20,7 @@ pub async fn start(
         store,
         token,
         reference: request.connection.clone(),
+        history: capture,
     };
     tokio::spawn(run::execute(app, engine, request, job, registration, event));
     Ok(receiver)

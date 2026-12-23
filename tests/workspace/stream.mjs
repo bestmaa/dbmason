@@ -397,3 +397,5 @@ export async function streamWorkspace(context, sql) {
     db.exec('PRAGMA busy_timeout=' + timeout)
   }
 }
+
+export { client as streamClient, job as streamJob, consume as streamResult }

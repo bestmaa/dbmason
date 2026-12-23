@@ -1,20 +1,11 @@
 import { backup, DatabaseSync } from 'node:sqlite'
-import {
-  chmodSync,
-  linkSync,
-  lstatSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  unlinkSync,
-  rmSync,
-} from 'node:fs'
+import { chmodSync, linkSync, lstatSync, mkdirSync, mkdtempSync, unlinkSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
-import { copyRecords, verifyRecords } from './copy.mjs'
-import { inspectSource, integrity, shape } from './source.mjs'
+import { copyRecords } from './copy.mjs'
+import { inspectSource, integrity } from './source.mjs'
+import { schemaV1, schemaV2, verifyNative } from './native.mjs'
 
-const schema = readFileSync(new URL('../../apps/api/control/v1.sql', import.meta.url), 'utf8')
 const flags = { readOnly: true, allowExtension: false }
 
 function privateDatabase(path) {
@@ -28,35 +19,10 @@ function privateDatabase(path) {
 
 export function verifyStore(path) {
   const db = new DatabaseSync(path, flags)
-  const reference = new DatabaseSync(':memory:')
   try {
-    db.exec('PRAGMA trusted_schema=OFF; PRAGMA query_only=ON')
-    reference.exec(schema)
-    if (
-      db.prepare('PRAGMA user_version').get().user_version !== 1 ||
-      db.prepare('PRAGMA application_id').get().application_id !== 1145195859 ||
-      JSON.stringify(shape(reference)) !== JSON.stringify(shape(db))
-    )
-      throw new Error('Unexpected store layout')
-    integrity(db)
-    verifyRecords(db)
-    const entry = db.prepare('SELECT * FROM migration_history WHERE version=1').get()
-    const users = db.prepare('SELECT count(*) n FROM users').get().n
-    if (
-      !entry ||
-      Boolean(entry.setup_completed) !== Boolean(users) ||
-      (users && !db.prepare("SELECT 1 FROM user_roles WHERE role='owner'").get())
-    )
-      throw new Error('Invalid setup state')
-    return {
-      version: 1,
-      users,
-      connections: db.prepare('SELECT count(*) n FROM connections').get().n,
-      events: db.prepare('SELECT count(*) n FROM audit_events').get().n,
-    }
+    return verifyNative(db, db.prepare('PRAGMA user_version').get().user_version)
   } finally {
     db.close()
-    reference.close()
   }
 }
 
@@ -79,15 +45,26 @@ async function build(folder, sourcePath) {
   if (sourcePath) await snapshot(sourcePath, previous)
   const source = sourcePath ? new DatabaseSync(previous, flags) : null
   try {
-    const revision = source ? await inspectSource(source) : 'fresh'
+    const native = source?.prepare('PRAGMA user_version').get().user_version === 1
+    if (native) {
+      verifyNative(source, 1)
+      await backup(source, staged)
+      chmodSync(staged, 0o600)
+    }
+    const revision = !native && source ? await inspectSource(source) : 'fresh'
     const db = privateDatabase(staged)
     try {
       db.exec('BEGIN IMMEDIATE')
-      db.exec(schema)
-      if (source) copyRecords(source, db)
-      db.prepare(
-        'INSERT INTO migration_history(version,source_revision,setup_completed) VALUES(1,?,?)',
-      ).run(revision, source ? 1 : 0)
+      if (native) {
+        db.exec('DELETE FROM sessions')
+      } else {
+        db.exec(schemaV1)
+        if (source) copyRecords(source, db)
+        db.prepare(
+          'INSERT INTO migration_history(version,source_revision,setup_completed) VALUES(1,?,?)',
+        ).run(revision, source ? 1 : 0)
+      }
+      db.exec(schemaV2)
       integrity(db)
       db.exec('COMMIT')
     } finally {
@@ -97,6 +74,7 @@ async function build(folder, sourcePath) {
     source?.close()
   }
   const report = verifyStore(staged)
+  if (report.version !== 2) throw new Error('Unexpected store layout')
   linkSync(staged, output)
   unlinkSync(staged)
   return report

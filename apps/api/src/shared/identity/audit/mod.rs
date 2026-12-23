@@ -2,6 +2,7 @@ mod append;
 mod begin;
 mod finish;
 mod identity;
+mod local;
 mod review;
 #[cfg(test)]
 mod tests;

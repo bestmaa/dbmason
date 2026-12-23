@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { SQLiteSyncDialect } from '@payloadcms/db-sqlite/drizzle/sqlite-core'
 import { migrations } from '../../src/migrations/index.ts'
 
-const known = [
+export const knownRevisions = [
   '20260720_095859_initial',
   '20260728_115052_add_two_factor_auth',
   '20260728_173241_add_external_connection_endpoint',
@@ -17,7 +17,7 @@ export async function installLegacy(db, count) {
     db.exec(query.sql)
   }
   for (const [index, migration] of migrations.slice(0, count).entries()) {
-    if (known[index] !== migration.name) throw new Error('Unrecognized migration')
+    if (knownRevisions[index] !== migration.name) throw new Error('Unrecognized migration')
     await migration.up({ db: { run } })
     db.prepare('INSERT INTO payload_migrations (name,batch) VALUES (?,1)').run(migration.name)
   }
@@ -45,7 +45,10 @@ export async function inspectSource(db) {
   if (db.prepare('PRAGMA user_version').get().user_version !== 0)
     throw new Error('Unknown source version')
   const history = db.prepare('SELECT name FROM payload_migrations ORDER BY id').all()
-  if (!history.length || history.some(({ name }, index) => !known[index] || name !== known[index]))
+  if (
+    !history.length ||
+    history.some(({ name }, index) => !knownRevisions[index] || name !== knownRevisions[index])
+  )
     throw new Error('Unknown migration history')
   const reference = new DatabaseSync(':memory:')
   try {

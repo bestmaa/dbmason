@@ -12,7 +12,7 @@ pub fn action(s: &str) -> &str {
         "lifecycle" => {
             matches!(op, "CreateDatabase" | "CreateLogin" | "DropLogin" | "Rotate" | "Enable" | "Disable")
         }
-        "workspace" => workspace::valid(op),
+        "workspace" | "queryLibrary" => workspace::valid(area, op),
         "permissions" => matches!(op, "postgres" | "mysql" | "mysqlStep" | "profiles"),
         "account" => matches!(op, "two-factor.enable" | "two-factor.disable"),
         "connection" => matches!(op, "create" | "delete.saved" | "endpoint.update"),
