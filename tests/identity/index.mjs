@@ -151,40 +151,57 @@ async function policies() {
   assert.equal((await current(session)).enrolled, false)
 }
 
-export async function verifyIdentity(browser, binary, targets) {
+export async function verifyIdentity(browser, binary, targets, migrations) {
   await run(binary, targets, true, setup)
   console.log('Concurrent first-owner setup passed.')
-  await run(binary, targets, false, async (db) => {
-    await migrated(db)
-    console.log('Enrolled account migration, replay checks and recovery limits passed.')
-    await policies()
-    console.log('Direct role policy, origin checks and session revocation passed.')
-    await roleScreens(browser)
-    console.log('Account navigation and catalog access passed for all four roles.')
-    await enrollment(browser)
-    for (let i = 0; i < 5; i++)
-      await send({ ...credentials(3), password: 'incorrect' }, '', origin, 401)
-    await send(credentials(3), '', origin, 401)
-    const events = db.prepare('SELECT * FROM audit_events').all()
-    redacted(JSON.stringify(events))
-    for (const action of [
-      'identity.create',
-      'identity.login',
-      'identity.access',
-      'identity.enable',
-      'identity.disable',
-      'inventory.catalog',
-    ]) {
+  await run(
+    binary,
+    targets,
+    false,
+    async (db) => {
+      if (migrations > 1) {
+        await migrated(db)
+        console.log('Enrolled account migration, replay checks and recovery limits passed.')
+      } else {
+        const session = await send(credentials(5))
+        assert.equal((await current(session)).enrolled, false)
+        assert.equal(
+          db.prepare('SELECT password_format FROM users WHERE id=5').get().password_format,
+          'argon2id',
+        )
+        await send({ action: 'logout' }, session)
+      }
+      await policies()
+      console.log('Direct role policy, origin checks and session revocation passed.')
+      await roleScreens(browser)
+      console.log('Account navigation and catalog access passed for all four roles.')
+      await enrollment(browser)
+      for (let i = 0; i < 5; i++)
+        await send({ ...credentials(3), password: 'incorrect' }, '', origin, 401)
+      await send(credentials(3), '', origin, 401)
+      const events = db.prepare('SELECT * FROM audit_events').all()
+      redacted(JSON.stringify(events))
+      for (const action of [
+        'identity.create',
+        'identity.login',
+        'identity.access',
+        'identity.enable',
+        'identity.disable',
+        'inventory.catalog',
+      ]) {
+        assert.ok(
+          events.some((e) => e.action === action && e.outcome === 'succeeded' && e.actor_id > 0),
+          action,
+        )
+      }
       assert.ok(
-        events.some((e) => e.action === action && e.outcome === 'succeeded' && e.actor_id > 0),
-        action,
+        events.some(
+          (e) => e.action === 'identity.login' && JSON.parse(e.message).reason === 'denied',
+        ),
       )
-    }
-    assert.ok(
-      events.some(
-        (e) => e.action === 'identity.login' && JSON.parse(e.message).reason === 'denied',
-      ),
-    )
-    console.log('Enrollment, recovery and factor removal passed.')
-  })
+      console.log('Enrollment, recovery and factor removal passed.')
+    },
+    undefined,
+    migrations,
+  )
 }

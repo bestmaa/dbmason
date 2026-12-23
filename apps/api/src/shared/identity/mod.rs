@@ -19,6 +19,7 @@ use factor::Vault;
 use rusqlite::Connection;
 use std::sync::{Arc, Mutex};
 type Result<T> = std::result::Result<T, Error>;
+pub type Preflight = fn(&Connection) -> Result<()>;
 pub struct Store {
     db: Mutex<Connection>,
     vault: Vault,

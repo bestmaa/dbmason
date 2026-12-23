@@ -13,10 +13,13 @@ import {
   legacyCatalog,
   rejectUnsupported,
 } from '../tests/catalog-contract.mjs'
+import { baseline, passed } from '../tests/release/matrix.mjs'
+import { mysqlCases, postgresCases } from '../tests/connections/doctorFixture.mjs'
 import { certificates, configureTLS } from '../tests/connections/tls.mjs'
 import { mysqlFixture } from '../tests/mysql/catalogFixture.mjs'
 import { postgresFixture } from '../tests/postgres/catalogFixture.mjs'
 
+const migrations = baseline(process.argv[2])
 const fixtures = []
 const id = randomBytes(8).toString('hex')
 const key = randomBytes(32).toString('hex')
@@ -78,6 +81,13 @@ function launch(engine, pair) {
   started.push(() => {
     assert.equal(compose('ps', '-aq'), container)
     compose('down', '--volumes')
+    for (const kind of ['container', 'network', 'volume']) {
+      const flags = kind === 'container' ? '-aq' : '-q'
+      assert.equal(
+        docker([kind, 'ls', flags, '--filter', 'label=com.docker.compose.project=' + config[2]]),
+        '',
+      )
+    }
   })
   const user = 'reader_' + id
   const database = 'dbmason_test_' + id
@@ -178,6 +188,10 @@ try {
   const pair = certificates()
   started.push(pair.cleanup)
   for (const engine of files) launch(engine, pair)
+  passed('fixtures')
+  const checkPostgres = await postgresCases(fixtures[0])
+  const checkMysql = mysqlCases(fixtures[1])
+  passed('startup')
   env.DBMASON_DATABASE_CA = pair.ca
   env.DATABASE_HOST_ALLOWLIST = 'localhost,127.0.0.1'
   const binary = resolve(process.env.CARGO_TARGET_DIR || 'apps/api/target', 'debug/dbmason-api')
@@ -198,14 +212,20 @@ try {
   browser = await chromium.launch({ channel: 'chromium' })
   assert.equal(server.exitCode, null)
   await verify(browser)
+  passed('catalog')
   const stopped = once(server, 'close')
   server.kill()
   await stopped
   server = undefined
   const { verifyConnections } = await import('../tests/connections/index.mjs')
-  await verifyConnections(browser, binary, env, fixtures)
+  await verifyConnections(browser, binary, env, fixtures, migrations)
+  passed('browser')
   const { verifyIdentity } = await import('../tests/identity/index.mjs')
-  await verifyIdentity(browser, binary, env)
+  await verifyIdentity(browser, binary, env, migrations)
+  passed('identity')
+  checkPostgres()
+  checkMysql()
+  passed('grants')
 } catch (error) {
   if (error?.cmd || error?.stdout)
     throw new Error('Fixture command failed. Check the isolated Compose projects.')
@@ -215,3 +235,4 @@ try {
   server?.kill()
   for (const stop of started) stop()
 }
+passed('cleanup')

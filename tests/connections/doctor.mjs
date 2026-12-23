@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { randomUUID } from 'node:crypto'
 import { encryptConnectionSecret } from '../../src/modules/database-manager/infrastructure/security/credentialVault.ts'
 import { protect, redacted } from '../identity/fixture.mjs'
-import { account, sequence, dbName, mysqlCases, postgresCases } from './doctorFixture.mjs'
+import { account, sequence, dbName } from './doctorFixture.mjs'
 
 function temporary(file, f, host) {
   const store = new DatabaseSync(file)
@@ -48,8 +48,6 @@ export async function doctor(
   logs,
 ) {
   const pg = f.engine === 'postgresql'
-  if (pg) await postgresCases(f)
-  else mysqlCases(f)
   const wrong = randomUUID()
   protect(wrong)
   const cmd = {

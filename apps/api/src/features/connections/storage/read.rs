@@ -1,6 +1,8 @@
 mod row;
+mod verify;
 use super::{Connection, Error, Record, Reference, Result, Value, json};
 use rusqlite::OptionalExtension;
+pub use verify::preflight;
 
 const SELECT: &str = "SELECT c.*,e.envelope FROM connections c JOIN credential_envelopes e USING(public_id)";
 

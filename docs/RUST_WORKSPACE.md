@@ -29,6 +29,23 @@ account mode against fresh and migrated SQLite fixtures using both readers. The 
 uses dedicated TLS certificates and tests saved credentials and rollback. Inspect any
 incomplete setup before retrying. Never point this at an installed server.
 
+## Release checks
+
+After the builds above, run `node scripts/test-release.mjs` for the full
+permission and upgrade matrix. For one diagnostic run append `v0.2.1`,
+`ce664e6` or `current`. The short command `node scripts/test-catalog.mjs`
+defaults to the current layout and prints local diagnostics. Keep raw output
+private. The release runner accepts only ordered stage confirmations and a
+successful exit. It generates a new key per run and prints fixed labels.
+The matrix jobs run independently in CI. Require every baseline to pass on
+the candidate revision before promotion. A blocked, failed or skipped stage,
+a missing job or an interrupted run leaves the candidate unverified.
+
+The first fixture reproduces PostgreSQL login and table creation in public
+with schema creation denied. Independent server reads capture the initial
+privileges and verify them again after the browser and API flows. See the
+[validation report](VALIDATION_REPORT.md) for upgrade sources and scope.
+
 ## Boundaries and decision
 
 - The [hybrid quickstart](https://srijika.com/reference/backend_native_quickstart/)

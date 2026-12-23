@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { spawn, spawnSync } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import { randomBytes, pbkdf2Sync } from 'node:crypto'
 import { once } from 'node:events'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { setTimeout as delay } from 'node:timers/promises'
+import { preflight } from './preflight.mjs'
 import { migrate } from '../../scripts/control-store/migrate.mjs'
 import { installLegacy } from '../../scripts/control-store/source.mjs'
 import { generateTotpSecret } from '../../src/auth/two-factor/totp.ts'
@@ -30,10 +31,10 @@ export function redacted(text) {
   )
 }
 
-async function legacy(source, seed) {
+async function legacy(source, seed, migrations) {
   const db = new DatabaseSync(source)
   try {
-    await installLegacy(db, 4)
+    await installLegacy(db, migrations)
     for (const [index, role] of ['owner', 'admin', 'operator', 'viewer', 'viewer'].entries()) {
       const id = index + 1
       const salt = random()
@@ -41,7 +42,7 @@ async function legacy(source, seed) {
         ['pbkdf2-sha256-v1:', 600000, 32],
         ['pbkdf2-sha256-100k-v1:', 100000, 32],
         ['', 25000, 512],
-      ][index % 3]
+      ][migrations === 1 ? 2 : index % 3]
       const hash = prefix + pbkdf2Sync(password, salt, count, length, 'sha256').toString('hex')
       protect(hash)
       db.prepare('INSERT INTO users (id,name,email,salt,hash) VALUES (?,?,?,?,?)').run(
@@ -54,6 +55,7 @@ async function legacy(source, seed) {
       db.prepare('INSERT INTO users_roles ("order",parent_id,value) VALUES (1,?,?)').run(id, role)
     }
     seed?.(db)
+    if (migrations === 1) return
     const envelope = encryptTotpSecret('user:5', secret)
     const digest = hashRecoveryCode(recovery)
     protect(envelope, digest)
@@ -65,7 +67,7 @@ async function legacy(source, seed) {
   }
 }
 
-export async function run(binary, targets, fresh, verify, seed) {
+export async function run(binary, targets, fresh, verify, seed, migrations) {
   const folder = mkdtempSync(join(tmpdir(), 'dbmason-account-'))
   const output = join(folder, 'candidate')
   const source = join(folder, 'previous.sqlite')
@@ -74,7 +76,7 @@ export async function run(binary, targets, fresh, verify, seed) {
   let db
   let logs = ''
   try {
-    if (!fresh) await legacy(source, seed)
+    if (!fresh) await legacy(source, seed, migrations)
     await migrate(fresh ? { fresh, output } : { source, output })
     db = new DatabaseSync(file, { readOnly: true })
     const env = {
@@ -84,15 +86,7 @@ export async function run(binary, targets, fresh, verify, seed) {
     }
     delete env.DBMASON_LAUNCH_KEY
     if (fresh) env.DBMASON_SETUP_KEY = key
-    if (!fresh) {
-      const failed = spawnSync(binary, [], {
-        env: { ...env, CONNECTION_ENCRYPTION_KEY: random() },
-        timeout: 3000,
-        encoding: 'utf8',
-      })
-      assert.equal(failed.status, 1)
-      redacted(failed.stdout + failed.stderr)
-    }
+    if (!fresh) await preflight(binary, env, db, redacted)
     server = spawn(binary, [], { env, stdio: ['ignore', 'pipe', 'pipe'] })
     for (const pipe of [server.stdout, server.stderr])
       pipe.on('data', (chunk) => {

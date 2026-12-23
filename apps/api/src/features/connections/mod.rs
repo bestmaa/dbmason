@@ -11,6 +11,7 @@ mod read;
 mod save;
 mod service;
 mod storage;
+pub use storage::preflight;
 
 use crate::shared::identity::{Error, Store};
 use model::{Destination, Endpoint, Profile, Reference, Secret};

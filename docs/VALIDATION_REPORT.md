@@ -1,5 +1,75 @@
 # DBMason validation report
 
+## Release 1 permissions rehearsal · 23 December 2026
+
+The [WSL baselines](WSL_REGRESSION.md) are v0.2.1 at `6d956d8` and the
+previous main at `ce664e6`. The release suite reconstructs their SQLite
+layouts from one and three migrations respectively. It verifies the source
+file digests and inserts synthetic accounts, access profiles and encrypted
+connection data. The current four-migration layout runs alongside both.
+These checks exercise the upgrade into the native service. They never open an
+installed control store.
+
+The WSL run used PostgreSQL 17.10, MySQL 8.4.10 and Chromium. Each matrix
+entry received a fresh control directory, key, credentials, certificates,
+servers, networks and volumes. The candidate is based on `b6a578d` with the
+following Git trees, reproducible with `git rev-parse HEAD:tests` and the
+corresponding paths on the candidate revision.
+
+| Path | Tree |
+| --- | --- |
+| apps/api | `436fd22294a0e0c682cf982ad62e9147b84f5007` |
+| apps/web | `988e6913f70829a938210c97fe0237c8e6e6120b` |
+| tests | `fb1a63295902244d178be430c5f160f381e59212` |
+| scripts | `71ae4d35013496dbfbfe2b18c9607d0aa107ec3a` |
+| .github/workflows | `822abc506f95bd037467f34fd353b143f07da530` |
+
+### Required evidence
+
+- The startup login created a table in public but received SQLSTATE `42501`
+  on schema creation. Rollback left no table, schema or sequence advance.
+- PostgreSQL checks covered PUBLIC and owner rights, inherited and SET-only
+  roles, same-named objects in different schemas, wrong-scope changes and
+  creator-specific defaults. Native reads verified effective privileges.
+- MySQL checked two hosts for the same login, ambiguous patterns, hidden
+  role grants and interrupted application. Independent grants and audit
+  records distinguished partial work from a verified retry.
+- Both engines exercised database creation, inventory, activity metrics,
+  permission changes, template copying, restricted reads and rejected writes.
+  Concurrent confirmations of one plan yielded one validation and one
+  conflict. Independent reads checked unchanged neighboring grants, startup
+  permissions and all 225 original rows per engine.
+- All layouts exercised login, four roles, concurrent first-owner setup,
+  factor enrollment, recovery and removal. Only the later layouts have
+  existing factors and external endpoints to migrate. Those paths also
+  tested replay and concurrent redemption of one recovery code.
+
+### Redacted outcomes
+
+An initial run failed because a saved connection without enrolled factors
+allowed startup with the wrong key. The corrected service validates each
+credential locally before binding. Wrong keys, missing credentials and
+changed targets now fail closed. The original store remains untouched.
+
+An unknown baseline and a non-local test endpoint each blocked the runner.
+Dependent checks were skipped. Missing, duplicated, unexpected and reordered
+stage messages and a failed child process also returned nonzero in isolated
+runner checks. Only fixed stage names and outcomes reached the report.
+
+| WSL command or check | Result |
+| --- | --- |
+| `node scripts/test-release.mjs` | Passed all 27 stages across three clean starts. Zero failed, blocked or skipped stages in the final run. |
+| `cargo +1.97.1 test --locked` | Passed 19 unit tests. Both live protocols were selected explicitly and verified during every release run. |
+| Architecture, format and lint checks | Passed for the native service and web client. |
+| `cargo +1.97.1 build --release --locked`, web build, `pnpm build` and `pnpm check:runtime` | Passed, including 2,264 standalone runtime entries. |
+
+The three CI jobs run the same command with one baseline argument each.
+Check all three on the exact candidate revision, including the post-merge
+run. Failed, blocked, skipped or absent evidence prevents promotion.
+Image creation, rollout and live installations are outside this rehearsal.
+
+## Historical release evidence · July 2026
+
 **PostgreSQL 17 local release gates:** Passed.
 
 **MySQL 8.4.10 local release gates:** Passed.

@@ -153,7 +153,11 @@ jobs:
         run: ${{ matrix.down_command }}
 
   catalog:
-    name: Rust catalog and browser
+    name: Rust catalog and browser (${{ matrix.baseline }})
+    strategy:
+      fail-fast: false
+      matrix:
+        baseline: [v0.2.1, ce664e6, current]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -186,4 +190,4 @@ jobs:
       - name: Verify real database sessions in Chromium
         run: |
           pnpm exec playwright install --with-deps chromium
-          node scripts/test-catalog.mjs
+          node scripts/test-release.mjs "${{ matrix.baseline }}"

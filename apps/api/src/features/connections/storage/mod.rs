@@ -3,7 +3,7 @@ mod vault;
 mod view;
 mod write;
 use super::{Connection, Destination, Endpoint, Error, Profile, Reference, Result, Secret, Value, json};
-pub use read::{list, load};
+pub use read::{list, load, preflight};
 pub use write::{persist, remove};
 
 pub struct Record {
