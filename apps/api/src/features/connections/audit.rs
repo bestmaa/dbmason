@@ -3,7 +3,7 @@ use super::{Arc, Command, Result, Store, Value, service};
 use crate::shared::identity::{Event, Reason};
 pub async fn execute(store: &Arc<Store>, token: &str, command: Command) -> Result<Value> {
     let (action, id, engine) = match &command {
-        MysqlGrants(_) | PostgresGrants(_) | Lifecycle(_) | GrantPlan(_) => {
+        Schemas(_) | MysqlGrants(_) | PostgresGrants(_) | Lifecycle(_) | GrantPlan(_) => {
             return service::dispatch(store, token, command).await;
         }
         Privileges(r) => ("inventory.privileges", Some(r.reference()), r.engine()),

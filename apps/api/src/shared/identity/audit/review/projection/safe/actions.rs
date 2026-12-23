@@ -16,7 +16,7 @@ pub fn action(s: &str) -> &str {
         "permissions" => matches!(op, "postgres" | "mysql" | "mysqlStep"),
         "account" => matches!(op, "two-factor.enable" | "two-factor.disable"),
         "connection" => matches!(op, "create" | "delete.saved" | "endpoint.update"),
-        "database" => op == "create",
+        "database" => matches!(op, "create" | "schemas" | "createSchema"),
         "principal" => {
             matches!(op, "create" | "drop" | "access.set" | "access.revoke")
                 || matches!(op, "login.enable" | "login.disable" | "password.rotate")

@@ -1,4 +1,6 @@
 import {
+  schemas,
+  type SchemaTarget,
   reviewGrant,
   scopedGrants,
   mysqlGrants,
@@ -113,4 +115,26 @@ export function submitGrants(
     right,
   }))
   return scopedGrants(row, { user, database, steps: changes }, confirm, allowCreate, signal)
+}
+export type { SchemaResult, SchemaTarget, Namespace } from './permissions.api'
+export async function querySchemas(
+  row: Saved,
+  database: string,
+  after: string | null,
+  create: SchemaTarget | null,
+  confirm: string | null,
+  signal: AbortSignal,
+) {
+  const response = await schemas(row, database, after, create, confirm, signal)
+  if (response.status === 'listed' && !create && !confirm) return response
+  if (response.status !== 'listed' && response.database === database && create) {
+    const target = response.status === 'verified' ? response.schema : response.create
+    if (
+      (response.status === 'verified') === (confirm !== null) &&
+      target.name === create.name &&
+      target.owner === create.owner
+    )
+      return response
+  }
+  throw new Error('Invalid schema response')
 }

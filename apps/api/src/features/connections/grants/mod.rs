@@ -5,6 +5,7 @@ mod inspect;
 pub mod mysql_batch;
 mod response;
 mod review;
+pub mod schemas;
 use super::{
     Arc, Error, Reference, Result, Secret, Store, Value, json, lifecycle, mysql, network, postgresql, storage,
 };

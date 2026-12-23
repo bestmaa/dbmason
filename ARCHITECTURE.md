@@ -283,6 +283,31 @@ request-scoped inputs. The password stays in React state for the active browser
 tab, is cleared on disconnect/connection change, and is never written to SQLite
 or audit data.
 
+### Provisioning an application schema
+
+On a saved PostgreSQL 17 or later connection, an owner or administrator can
+open Permissions, select PostgreSQL schemas and load an application database.
+The native schemas command reads 25 non-system schemas per page. It shows
+the owner, the management account's effective USAGE and CREATE rights, and
+direct privileges with grantors and grant options. An access list with more
+than 32 entries is marked unavailable. MySQL has no separate schema action.
+
+Enter one unused schema name and the exact existing owner role. The saved
+manager needs database CREATE and permission to SET ROLE to the owner.
+System and privileged owners, reserved namespaces, templates and custom
+default schema grants are rejected. The single-use preview expires after
+two minutes. Confirmation checks the actor, saved revision, database and
+owner again under a transaction lock for the schema name. Creation fails
+on a collision. The transaction verifies the owner and owner-only access
+list before commit. No existing schema is transferred, dropped or altered.
+
+If the application runs CREATE SCHEMA on every startup, provisioning once
+may still leave startup failing its database CREATE check, even with IF NOT
+EXISTS. Run schema DDL as a deployment migration with a separately authorized
+role and disable startup DDL for the restricted runtime login. Grant that
+login only the schema USAGE and object rights it needs. Provisioning changes
+neither database CREATE nor the CREATEDB role attribute.
+
 ### `access-profiles`
 
 Stores reusable, engine-specific access profiles. The first UI uses code-defined connect/read/write/developer presets; the collection provides the extension point for user-defined profiles.
