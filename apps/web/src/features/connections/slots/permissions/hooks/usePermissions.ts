@@ -1,4 +1,4 @@
-import { preview, recheck, type GrantPlan } from './permissions.logic'
+import { preview, recheck, type GrantPlan } from '../permissions.logic'
 import { useEffect, useRef, useState } from 'react'
 import {
   actionChoices,
@@ -9,7 +9,7 @@ import {
   inspectMysql,
   messageFor,
   type Saved,
-} from '../../connections.logic'
+} from '../../../connections.logic'
 type Report = Awaited<ReturnType<typeof inspectPrivileges>>
 export function usePermissions(row: Saved) {
   return useInspection(row, inspectPrivileges)
@@ -193,3 +193,5 @@ export function useGrantPlan(row: Saved) {
     validate: () => void run(),
   }
 }
+
+export { usePermissionsScoped as useScoped } from './usePermissionsScoped'

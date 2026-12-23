@@ -1,3 +1,4 @@
+import { scoped } from '../postgres/scoped.mjs'
 import { grantPlans } from './grantPlan.mjs'
 import { mysqlPrivileges } from '../mysql/privileges.mjs'
 import { privileges } from '../postgres/privileges.mjs'
@@ -218,6 +219,8 @@ export async function verifyConnections(browser, binary, targets, fixtures) {
         await privileges(request, fixture, saved.at(-1), sessions, db)
         await mysqlPrivileges(request, fixture, saved.at(-1), sessions, profile)
         const verifyExpiry = await grantPlans(request, db, file, fixture, saved.at(-1), sessions)
+        if (fixture.engine === 'postgresql')
+          await scoped(request, db, fixture, saved.at(-1), sessions)
         if (verifyExpiry) expired.push(verifyExpiry)
         verifyReaders.push(
           await workspace({ fixture, record: saved.at(-1), sessions, db, pid, request }),

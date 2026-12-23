@@ -1,5 +1,5 @@
 import { MatrixUI } from './Matrix.ui'
-import type { useMatrix } from '../../usePermissions'
+import type { useMatrix } from '../../hooks/usePermissions'
 import type { Comparison, Selection } from '../../../../connections.logic'
 type State = ReturnType<typeof useMatrix>
 type Props = { state: State; open: ((selection: Selection) => void) | undefined }

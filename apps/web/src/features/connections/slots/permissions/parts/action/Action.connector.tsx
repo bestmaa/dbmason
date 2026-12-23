@@ -1,5 +1,5 @@
 import { ActionUI } from './Action.ui'
-import type { useAction } from '../../usePermissions'
+import type { useAction } from '../../hooks/usePermissions'
 type State = ReturnType<typeof useAction>
 function Decision({ report, title }: { report: NonNullable<State['report']>; title: string }) {
   const { decision, observedAt, identity, path, evidence, missing, application } = report

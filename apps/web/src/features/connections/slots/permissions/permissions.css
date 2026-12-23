@@ -121,3 +121,51 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.scoped-grants fieldset {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+.scoped-grants fieldset fieldset {
+  margin: 1rem 0;
+  border-top: 1px solid var(--line);
+  padding-top: 0.6rem;
+}
+.scoped-grants legend {
+  padding-right: 0.65rem;
+  color: var(--accent);
+}
+.scoped-grants label:has(input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.75rem 0;
+}
+.scoped-grants input[type='checkbox'] {
+  width: 1rem;
+  flex: none;
+}
+.scoped-grants li {
+  flex-wrap: wrap;
+}
+.scoped-grants li span {
+  min-width: 0;
+}
+.scoped-grants .read-pair + .read-pair {
+  margin-top: 12px;
+}
+.scoped-grants form fieldset > button[type='button'] {
+  background: #1c2a33;
+  color: var(--accent);
+  border: 1px solid var(--line);
+  margin-right: 10px;
+}
+.scoped-grants form fieldset fieldset > button[type='button'] {
+  color: #ffc0b8;
+}
+.scoped-grants .action-result button:enabled {
+  background: var(--accent);
+  color: #10191f;
+}

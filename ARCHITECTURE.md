@@ -219,6 +219,31 @@ Role links, proxy paths, partial revokes, ambiguous database grants and target
 column grants block a review. One inspection permit and a ten-second deadline
 bound the read. No transaction or lock is retained between requests.
 
+The native postgresGrants command has a separate review and apply flow.
+Owners and admins can review up to twelve distinct direct rights for one
+role and one database on PostgreSQL 17 or later. The manager must be able
+to inspect protected catalogs and be the object owner or a superuser. The
+adapter accepts CONNECT or CREATE on a database, USAGE or CREATE on a schema,
+SELECT, INSERT, UPDATE or DELETE on a table, and USAGE, SELECT or UPDATE on
+a sequence. Granting database CREATE requires its own review and a separate
+confirmation because the role can then create more schemas. No operation
+sets CREATEDB. Existing presets and the read-only grantPlan are unchanged.
+
+Each future table or sequence step names one schema and the role that will
+create the objects. Choose the role active when DDL runs, including any
+role selected by SET ROLE. The manager must be that creator or a superuser.
+The creator must have CREATE on the schema. A conflicting global default
+blocks the step. PUBLIC access is displayed separately from direct rights.
+Removing a default leaves grants on previously created objects intact.
+
+A single-use review binds the ordered request and current catalog revisions
+to the actor, session and saved server. Confirmation checks them again under
+a transaction advisory lock for the role. Each change runs inside a savepoint
+and is checked before the next. A failed change stops the batch and earlier
+successful changes can commit. A fresh connection reads rights again to
+report applied, skipped, outstanding or unknown outcomes. Reinspect unknown
+results before retrying. Each database needs its own review and commit.
+
 Per-database URL templates combine this non-secret endpoint metadata with a
 selected standard login from the live snapshot. The saved administrator secret
 is not decrypted. A restricted account password may be entered transiently in

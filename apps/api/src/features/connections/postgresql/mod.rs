@@ -1,5 +1,5 @@
 pub(super) mod activity;
-mod change;
+pub(super) mod change;
 pub(super) mod read;
 pub use change::{apply, grant_state};
 mod options;

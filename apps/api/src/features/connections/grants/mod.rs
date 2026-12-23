@@ -1,4 +1,5 @@
 mod authorize;
+pub mod batch;
 mod change;
 mod inspect;
 mod response;
