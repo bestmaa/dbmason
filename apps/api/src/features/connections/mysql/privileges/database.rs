@@ -1,5 +1,6 @@
 mod pattern;
 use super::{Db, Mysql, Value, json, query_as};
+pub use pattern::matches;
 const SQL: &str = include_str!("database.sql");
 pub async fn read(db: &mut Db, r: &Mysql) -> sqlx::Result<Value> {
     let grants: Vec<(String, String, i64, i64)> =

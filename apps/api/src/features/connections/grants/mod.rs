@@ -1,4 +1,4 @@
-mod authorize;
+pub(super) mod authorize;
 pub mod batch;
 mod change;
 mod inspect;

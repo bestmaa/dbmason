@@ -2,6 +2,7 @@ pub(super) mod activity;
 pub(super) mod change;
 pub(super) mod read;
 pub use change::{apply, grant_state};
+pub(super) mod doctor;
 mod options;
 mod principals;
 pub(super) mod privileges;
