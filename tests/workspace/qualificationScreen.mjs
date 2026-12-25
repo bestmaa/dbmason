@@ -121,21 +121,24 @@ export async function qualificationScreen(screen, fixtures) {
     const state = controls(screen, fixture)
     const report = activityReport(fixture)
     const other = fixture.engine === 'mysql' ? 'postgresql' : 'mysql'
+    const pattern = '**/api/v1/**'
     const checks = []
-    const inspect = (response) => {
-      if (!response.url().includes('/api/v1/')) return
-      checks.push(
-        response
-          .text()
-          .then(redacted)
-          .then(
-            () => true,
-            () => false,
-          ),
-      )
+    // Inspect the original response before Chromium can discard it during navigation.
+    const inspect = async (route) => {
+      const check = route.fetch({ maxRedirects: 0, timeout: 15000 }).then(async (response) => {
+        try {
+          const body = await response.body()
+          redacted(body.toString('utf8'))
+          await route.fulfill({ response, body })
+        } finally {
+          await response.dispose()
+        }
+      })
+      checks.push(check)
+      await check.catch(() => route.abort().catch(() => {}))
     }
     await choose(fixture.engine)
-    page.on('response', inspect)
+    await page.route(pattern, inspect)
     try {
       await browse(state, fixture)
       await follow(state)
@@ -150,13 +153,12 @@ export async function qualificationScreen(screen, fixtures) {
       assert.deepEqual(data.columns, ['count(s1.id)', 'sum(s2.points)'])
       assert.deepEqual(data.rows, [[1250, 3750]])
       assert.equal(data.truncated, false)
-      assert.ok(
-        checks.length > 0 && (await Promise.all(checks)).every(Boolean),
-        'Unsafe or unreadable API payload',
-      )
+      assert.ok(checks.length > 0, 'No API payloads checked')
+      await Promise.all(checks)
       passed(fixture.engine + 'Journey', times)
     } finally {
-      page.off('response', inspect)
+      await page.unroute(pattern, inspect)
+      await Promise.all(checks)
     }
     await choose(other)
   }
