@@ -1,0 +1,55 @@
+name: Local operator checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/operator-review.yml'
+      - 'scripts/diagnostics/**'
+      - 'scripts/project-access/**'
+      - 'scripts/schema-review/**'
+      - 'scripts/snapshots/**'
+      - 'tests/diagnostics/**'
+      - 'tests/project-access/**'
+      - 'tests/schema-review/**'
+      - 'tests/snapshots/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Disposable database and access tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 24.18.0
+          cache: pnpm
+      - name: Prepare isolated dependencies
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+          sudo apt-get install -y python3-cryptography
+          docker pull postgres:17-alpine@sha256:742f40ea20b9ff2ff31db5458d127452988a2164df9e17441e191f3b72252193
+          docker pull mysql:8.4.10@sha256:c592c15aaf4a1961e15d82eb31ea5987dda862d1c4b1e93424438c0e91dc1f8d
+      - name: Review schema changes and dependencies
+        run: |
+          node --test tests/schema-review/*.test.mjs
+          node tests/schema-review/qualify.mjs
+      - name: Seal and rehearse recovery points
+        run: |
+          /usr/bin/python3 -B tests/snapshots/test_backup.py -v
+          /usr/bin/python3 -B tests/snapshots/test_restore.py -v
+      - name: Verify temporary access and independent approvals
+        run: node --test tests/project-access/*.test.mjs
+      - name: Measure restricted workload diagnostics
+        run: |
+          /usr/bin/python3 -B tests/diagnostics/unit.py
+          /usr/bin/python3 -B tests/diagnostics/real.py
