@@ -13,6 +13,8 @@ on:
       - 'tests/project-access/**'
       - 'tests/schema-review/**'
       - 'tests/snapshots/**'
+      - 'scripts/transfers/**'
+      - 'tests/transfers/**'
       - 'scripts/masked-clone/**'
       - 'tests/masked-clone/**'
       - 'scripts/schema-drift/**'
@@ -69,3 +71,7 @@ jobs:
       - name: Verify approved synthetic clones before publishing masked rows
         run: |
           /usr/bin/python3 -B tests/masked-clone/test_clone.py -v
+      - name: Rehearse bounded transfers between isolated databases
+        run: |
+          /usr/bin/python3 -B tests/transfers/unit.py -v
+          TRANSFER_ISOLATED_TESTS=1 /usr/bin/python3 -B tests/transfers/real.py
