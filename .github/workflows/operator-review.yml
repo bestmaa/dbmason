@@ -21,6 +21,8 @@ on:
       - 'tests/snapshots/**'
       - 'scripts/operator-jobs/**'
       - 'tests/operator-jobs/**'
+      - 'scripts/metadata-mcp/**'
+      - 'tests/metadata-mcp/**'
       - 'scripts/transfers/**'
       - 'tests/transfers/**'
       - 'scripts/masked-clone/**'
@@ -97,3 +99,5 @@ jobs:
       - name: Run approved project jobs through a scoped local API and CLI
         run: |
           node --test tests/operator-jobs/*.test.mjs
+      - name: Verify opt-in local catalog access and revocation
+        run: /usr/bin/python3 -B tests/metadata-mcp/test_server.py -v
