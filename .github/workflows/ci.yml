@@ -48,7 +48,7 @@ jobs:
       - name: Run architectural quality gate
         run: pnpm check
       - name: Verify offline control store upgrades
-        run: node --import tsx --test tests/control-store.test.mjs tests/recovery-record.test.mjs
+        run: node --import tsx --test tests/control-store.test.mjs tests/recovery-record.test.mjs tests/workspace/qualificationTiming.test.mjs
       - name: Check release sources and migration status
         run: |
           python3 scripts/release/source.py

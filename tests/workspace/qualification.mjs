@@ -74,34 +74,49 @@ async function policy(context, read, seed, stream) {
   }
 }
 
-async function concurrent({ fixture, sessions }, report, stream, sql) {
-  const lock = fixture.engine === 'postgresql' ? postgresLock : mysqlLock
-  const times = []
-  await lock(fixture, async (wait) => {
-    const blocked = await stream.open('SELECT id FROM read_items', { actor: sessions[2] })
-    const job = await streamJob(blocked)
-    await wait()
-    await stream.cancel(job.id, 409)
-    const start = performance.now()
-    const body = await stream.open('', { fields: { operation: report } })
-    const first = await streamJob(body)
+export async function measureOverlap(stream, report, actor, wait) {
+  const blocked = await stream.open('SELECT id FROM read_items', { actor })
+  const job = await streamJob(blocked)
+  await wait()
+  await stream.cancel(job.id, 409)
+  const start = performance.now()
+  const body = await stream.open('', { fields: { operation: report } })
+  const first = await streamJob(body)
+
+  async function consumeReport() {
     const columns = await body.next()
     const data = await body.next()
     assert.ok(data?.kind === 'rows' && data.rows.length > 0)
-    times.push(elapsed(start))
+    const firstRow = elapsed(start)
     const result = await streamResult(body, [first, columns, data])
-    times.push(elapsed(start))
+    const complete = elapsed(start)
     assert.deepEqual(result.terminal, { kind: 'complete', truncated: false })
     totals(result)
+    return [firstRow, complete]
+  }
+
+  async function cancelReader() {
+    // Confirm overlap at report admission. MySQL can expire the lock before the final row.
     await wait()
     const cancel = performance.now()
-    await stream.cancel(job.id, 204, sessions[2])
+    await stream.cancel(job.id, 204, actor)
     const stopped = await streamResult(blocked, [job])
-    times.push(elapsed(cancel))
+    const cancelled = elapsed(cancel)
     assert.deepEqual(stopped.terminal, { kind: 'error', code: 'cancelled' })
     assert.equal(stopped.rows.length, 0)
     await wait(0)
-    times.push(elapsed(cancel))
+    return [cancelled, elapsed(cancel)]
+  }
+
+  const [reading, stopping] = await Promise.all([consumeReport(), cancelReader()])
+  return [...reading, ...stopping]
+}
+
+async function concurrent({ fixture, sessions }, report, stream, sql) {
+  const lock = fixture.engine === 'postgresql' ? postgresLock : mysqlLock
+  let times
+  await lock(fixture, async (wait) => {
+    times = await measureOverlap(stream, report, sessions[2], wait)
   })
   for (let i = 0; i < 20 && sql.sockets() !== '0'; i++) await delay(25)
   assert.equal(sql.sockets(), '0')
