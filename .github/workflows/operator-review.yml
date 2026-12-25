@@ -19,6 +19,16 @@ on:
       - 'tests/project-access/**'
       - 'tests/schema-review/**'
       - 'tests/snapshots/**'
+      - 'scripts/operator-jobs/**'
+      - 'tests/operator-jobs/**'
+      - 'scripts/transfers/**'
+      - 'tests/transfers/**'
+      - 'scripts/masked-clone/**'
+      - 'tests/masked-clone/**'
+      - 'scripts/schema-drift/**'
+      - 'tests/schema-drift/**'
+      - 'scripts/host-metrics/**'
+      - 'tests/host-metrics/**'
   workflow_dispatch:
 
 permissions:
@@ -70,3 +80,20 @@ jobs:
         run: |
           /usr/bin/python3 -B tests/diagnostics/unit.py
           /usr/bin/python3 -B tests/diagnostics/real.py
+      - name: Read scoped host and container metrics from a local provider
+        run: |
+          /usr/bin/python3 -B tests/host-metrics/test_sample.py -v
+      - name: Compare scoped schema revisions and migration receipts
+        run: |
+          /usr/bin/python3 -B tests/schema-drift/unit.py -v
+          /usr/bin/python3 -B tests/schema-drift/real.py -v
+      - name: Verify approved synthetic clones before publishing masked rows
+        run: |
+          /usr/bin/python3 -B tests/masked-clone/test_clone.py -v
+      - name: Rehearse bounded transfers between isolated databases
+        run: |
+          /usr/bin/python3 -B tests/transfers/unit.py -v
+          TRANSFER_ISOLATED_TESTS=1 /usr/bin/python3 -B tests/transfers/real.py
+      - name: Run approved project jobs through a scoped local API and CLI
+        run: |
+          node --test tests/operator-jobs/*.test.mjs
