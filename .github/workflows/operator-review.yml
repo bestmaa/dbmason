@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/operator-review.yml'
+      - 'scripts/engine-review/**'
+      - 'tests/engine-review/**'
       - 'scripts/diagnostics/**'
       - 'scripts/project-access/**'
       - 'scripts/schema-review/**'
@@ -39,6 +41,10 @@ jobs:
           sudo apt-get install -y python3-cryptography
           docker pull postgres:17-alpine@sha256:742f40ea20b9ff2ff31db5458d127452988a2164df9e17441e191f3b72252193
           docker pull mysql:8.4.10@sha256:c592c15aaf4a1961e15d82eb31ea5987dda862d1c4b1e93424438c0e91dc1f8d
+      - name: Qualify a read-only engine candidate in isolation
+        run: |
+          docker pull mariadb:11.4@sha256:2d8656065c956480df99c4ffb304ecf7e351195bff5b46ab8aefaad644dd36dd
+          node --test tests/engine-review/*.test.mjs
       - name: Review schema changes and dependencies
         run: |
           node --test tests/schema-review/*.test.mjs
