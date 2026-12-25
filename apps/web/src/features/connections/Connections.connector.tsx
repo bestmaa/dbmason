@@ -1,4 +1,5 @@
 import { DoctorConnector } from './slots/doctor/Doctor.connector'
+import { ChangesConnector } from './slots/changes/Changes.connector'
 import { TemplatesConnector } from './slots/templates/Templates.connector'
 import { ActivityConnector } from './slots/activity/Activity.connector'
 import { ExplorerConnector } from './slots/explorer/Explorer.connector'
@@ -126,6 +127,9 @@ function Content({ state, app, t }: { state: State; app: Props; t: Translate }) 
         )}
       </div>
       {manage && row.target && <DoctorConnector key={row.id + row.revision} row={row} />}
+      {manage && row.engine === 'postgresql' && row.target?.sslMode === 'verify-full' && (
+        <ChangesConnector key={'changes-' + row.id + row.revision} row={row} />
+      )}
       {manage && (
         <details className="revision">
           <summary>{t('Environment configuration')}</summary>

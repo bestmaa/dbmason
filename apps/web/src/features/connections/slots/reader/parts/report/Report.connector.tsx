@@ -118,7 +118,12 @@ export function ReportConnector({ source, seed, onTarget, canExport, onActivity 
         <>
           {work.phase === 'preview' && <p role="status">{t('Preparing report preview…')}</p>}
           <p role="alert">{t(work.message)}</p>
-          <QueryResultConnector result={work.result} partial={false} elapsed={work.elapsed} />
+          <QueryResultConnector
+            result={work.result}
+            partial={false}
+            elapsed={work.elapsed}
+            filtered={draft.filters.length > 0}
+          />
           {canExport && state.exportReview && (
             <BoundedExportConnector review={state.exportReview} onActivity={onActivity} />
           )}

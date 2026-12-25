@@ -1,6 +1,6 @@
 {
   "name": "dbmason-web",
-  "version": "0.3.0-rc.1",
+  "version": "0.3.0-rc.2",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.10.0",
@@ -17,7 +17,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@srijika/cli": "0.13.0",
+    "@srijika/cli": "0.20.0",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.4",
     "typescript": "6.0.3",

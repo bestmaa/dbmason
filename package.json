@@ -1,6 +1,6 @@
 {
   "name": "dbmason",
-  "version": "0.3.0-rc.1",
+  "version": "0.3.0-rc.2",
   "description": "A lightweight, self-hosted database access control plane built with Payload.",
   "private": true,
   "license": "AGPL-3.0-only",

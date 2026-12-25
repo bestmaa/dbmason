@@ -6,6 +6,7 @@ pub(super) mod doctor;
 mod options;
 mod principals;
 pub(super) mod privileges;
+pub(super) mod records;
 use super::Secret;
 use sqlx::{Connection, PgConnection};
 use std::net::IpAddr;

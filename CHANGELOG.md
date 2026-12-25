@@ -5,6 +5,25 @@ All notable changes to DBMason are recorded here. The project follows
 
 ## [Unreleased]
 
+## [0.3.0-rc.2] - 2026-12-25
+
+### Evaluation candidate
+
+- Stream bounded results in independent [SQL tabs](docs/RESTRICTED_READS.md#table-metadata-and-sql)
+  with scoped completion, query feedback and server-side cancellation.
+- Encrypt [saved queries](docs/RESTRICTED_READS.md#private-query-library)
+  per account. Query history starts disabled and supports explicit retention.
+- Build [reports](docs/RESTRICTED_READS.md#read-only-report-previews) from
+  authorized sources, joins, filters and aggregates. Owners and administrators
+  can review and export permitted rows or reports as bounded CSV or JSON.
+- Add private [favorites and recent databases](docs/WORKSPACE_SHELL.md#favorites-and-recent-databases),
+  environment labels and keyboard-accessible English and Hindi navigation on
+  desktop and mobile.
+- Distinguish empty, denied, unavailable, cancelled and limited results.
+  A retry requires a fresh password and keeps the current filters and page.
+- Add [reporting qualification](docs/REPORT_QUALIFICATION.md) for both engines,
+  including concurrent users, access changes, cancellation and resource use.
+
 ### Changed
 
 - Open [record details](docs/RESTRICTED_READS.md#inspect-a-record) in a
@@ -20,6 +39,19 @@ All notable changes to DBMason are recorded here. The project follows
 - Require explicit column grants for native data reads. Review existing
   reader accounts and invoker views before upgrading. See the
   [column policy](docs/RESTRICTED_READS.md#column-policy-and-upgrade).
+- Pin the Srijika CLI to 0.20.0 for workspace checks.
+
+### Compatibility and opt-in features
+
+- The native service requires the v3 control store. Use an
+  [offline copy](docs/CONTROL_STORE.md) for supported legacy or native
+  v1/v2 upgrades. Keep the previous image, storage and keys for rollback.
+- [PostgreSQL record changes](docs/RECORD_CHANGES.md) use a separate
+  restricted login and explicit authorization for individual edits and
+  bounded CSV or JSON imports. Both are disabled without
+  `DBMASON_RECORD_GRANTS`. The read workspace remains read-only.
+- Stable installations remain on v0.2.1. Release and deployment require
+  [separate verification and approval](docs/RELEASE_PROCESS.md).
 
 ## [0.3.0-rc.1] - 2026-12-23
 
@@ -118,7 +150,8 @@ The published stable channel remains on v0.2.1.
 - SQLite-backed Payload control plane, Docker deployment, real PostgreSQL 17
   integration tests, Chromium end-to-end tests, and operator documentation.
 
-[Unreleased]: https://github.com/bestmaa/dbmason/compare/v0.3.0-rc.1...HEAD
+[Unreleased]: https://github.com/bestmaa/dbmason/commits/main/
+[0.3.0-rc.2]: docs/NATIVE_GUIDE.md
 [0.3.0-rc.1]: https://github.com/bestmaa/dbmason/compare/v0.2.1...v0.3.0-rc.1
 [0.2.1]: https://github.com/bestmaa/dbmason/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/bestmaa/dbmason/compare/v0.1.1...v0.2.0

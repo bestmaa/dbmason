@@ -16,4 +16,4 @@ pub async fn configure(db: &mut Db) -> sqlx::Result<()> {
     Ok(())
 }
 mod verify;
-pub use verify::check;
+pub use verify::{check, writer};

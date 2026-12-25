@@ -12,17 +12,42 @@ export const stages = {
   fixtures: 'Isolated PostgreSQL and MySQL fixtures',
   startup: 'Schema startup and independent grants',
   catalog: 'Catalog and launch session',
+  postgresqlReports: 'PostgreSQL reporting qualification',
   postgresql: 'PostgreSQL permissions and workspace',
+  mysqlReports: 'MySQL reporting qualification',
   mysql: 'MySQL permissions and workspace',
+  postgresqlJourney: 'PostgreSQL activity in Chromium',
+  mysqlJourney: 'MySQL activity in Chromium',
   browser: 'Protocols, browser changes and connection templates',
   identity: 'Login, roles and two-factor authentication',
   grants: 'Independent grant comparison',
   cleanup: 'Cleanup',
 }
 
-export function passed(id) {
-  assert.ok(Object.hasOwn(stages, id))
-  process.send?.(id)
+const api = ['firstRowMs', 'completeMs', 'cancelMs', 'cleanupMs', 'peakKiB']
+const ui = ['desktopEnMs', 'mobileEnMs', 'desktopHiMs', 'mobileHiMs']
+const metrics = {
+  postgresqlReports: api,
+  mysqlReports: api,
+  postgresqlJourney: ui,
+  mysqlJourney: ui,
+}
+
+export function stageLabel(id, values) {
+  if (typeof id !== 'string' || !Object.hasOwn(stages, id)) return null
+  const keys = metrics[id]
+  if (!keys) return values === undefined ? stages[id] : null
+  if (!Array.isArray(values) || keys.length !== values.length) return null
+  if (!keys.every((_, i) => Number.isSafeInteger(values[i]) && values[i] > 0)) return null
+  if (keys === api && (values[0] > values[1] || values[2] > values[3])) return null
+  return stages[id] + ' · ' + keys.map((key, index) => key + '=' + values[index]).join(' ')
+}
+
+export function passed(id, values) {
+  const label = stageLabel(id, values)
+  assert.ok(label, 'Missing or invalid release stage')
+  if (values) console.log('Reporting qualification · ' + label)
+  process.send?.({ id, values })
 }
 
 export function baseline(name = 'current') {

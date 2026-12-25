@@ -133,6 +133,10 @@ const outputs = new Map([
 ])
 for (const [file, content] of outputs) {
   if (process.argv.includes('--check'))
-    assert.equal(readFileSync(file, 'utf8'), content, 'Contract drift in ' + file)
+    assert.equal(
+      readFileSync(file, 'utf8').replaceAll('\r\n', '\n'),
+      content,
+      'Contract drift in ' + file,
+    )
   else writeFileSync(file, content)
 }

@@ -1,6 +1,15 @@
 import { useRef, useState } from 'react'
 import type { PointerEvent, KeyboardEvent } from 'react'
-import type { PageData } from '../../reader.logic'
+import type { Cursor, PageData } from '../../reader.logic'
+
+export function emptyPage(data: PageData, cursor: Cursor) {
+  if (data.page.more) return 'No rows fit in the response. Select fewer columns.'
+  if (cursor.offset) return 'No visible rows on this page. Try the previous page.'
+  return cursor.criteria.filters.length
+    ? 'No visible rows match these filters.'
+    : 'No rows are visible to this login.'
+}
+
 export function useGrid(data: PageData) {
   const [top, setTop] = useState(0)
   const [selected, setSelected] = useState(data.columns)

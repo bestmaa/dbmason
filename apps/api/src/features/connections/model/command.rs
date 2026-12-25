@@ -3,6 +3,7 @@ use super::{Edit, Privileges, Reference, check, matrix};
 #[derive(serde::Deserialize)]
 #[serde(tag = "action", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Command {
+    RecordChange(Box<super::super::records::Request>),
     Doctor(Box<doctor::Request>),
     Profiles(Reference),
     Schemas(Box<grants::schemas::Request>),

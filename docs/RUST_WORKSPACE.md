@@ -1,4 +1,27 @@
-# Local catalog pilot
+# Native workspace and local catalog pilot
+
+The native apps use the pinned Srijika CLI 0.20.0 in `apps/web`. The
+version 3 [mixed registry](../apps/srijika.workspace.json) lives under
+`apps` because the repository root already has a backend declaration.
+The stable Payload client stays separate. No database migration is needed
+for this CLI upgrade.
+
+After installing the web dependencies, run these from the repository root.
+
+```sh
+node scripts/check-native-workspace.mjs
+cli=apps/web/node_modules/.bin/srijika
+"$cli" workspace graph apps --limit 5 --json
+"$cli" context file:src/features/connections/slots/reader/reader.logic.ts --project apps --app web --tokens 500 --compact-v2 --stats --json
+```
+
+The context budget is an estimate for one response. Follow the returned
+offset and revision when more results are needed. Review the output of
+`workspace sync apps --json` before applying a registry change. In 0.20.0
+`workspace check apps` and `workspace inspect apps` reject the mixed
+`apps` field. The CI check verifies discovery, a clean sync preview and the
+graph, then keeps separate web and Rust validation. See the
+[upgrade guide](https://srijika.com/docs/workspace-upgrade/).
 
 Decision for #46 and #50, 2026-12-22. Adopt React, TypeScript and the Srijika
 feature layout for the new client. Use a native Axum route on Tokio for bounded
@@ -17,6 +40,8 @@ Reserve loopback ports 25450, 23350 and 39150. From the repository root run
 ```sh
 pnpm install --frozen-lockfile
 (cd apps/web && pnpm install --frozen-lockfile && pnpm build)
+node scripts/check-native-workspace.mjs
+(cd apps/web && node --test tests/changes.test.mjs)
 apps/web/node_modules/.bin/srijika backend check apps/api --architecture-only --target rust
 (cd apps/api && cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked && cargo build --locked)
 pnpm exec playwright install --with-deps chromium

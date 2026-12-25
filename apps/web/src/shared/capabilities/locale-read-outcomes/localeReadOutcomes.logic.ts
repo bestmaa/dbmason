@@ -4,7 +4,24 @@ export const readerHindi5 = {
   '{count} rows': '{count} पंक्तियाँ',
   'received · Query running; partial result': 'मिलीं · क्वेरी चल रही है; आंशिक परिणाम',
   '{ms} ms': '{ms} मिलीसेकंड',
-  'Result truncated': 'परिणाम सीमित है',
+  'Result truncated. Use the object explorer to narrow the list.':
+    'परिणाम सीमित है। सूची छोटी करने के लिए ऑब्जेक्ट एक्सप्लोरर में खोजें।',
+  'Result truncated by a row, cell or byte limit. Select fewer rows or shorter values.':
+    'पंक्ति, सेल या बाइट सीमा के कारण परिणाम अधूरा है। कम पंक्तियाँ या छोटे मान चुनें।',
+  'No objects are visible to this login.': 'इस लॉगिन को कोई ऑब्जेक्ट दिखाई नहीं देता।',
+  'This read returned no visible rows.': 'इस बार कोई दृश्य पंक्ति नहीं मिली।',
+  'No rows are visible to this login.': 'इस लॉगिन को कोई पंक्ति दिखाई नहीं देती।',
+  'No visible rows match these filters.': 'कोई भी दृश्य पंक्ति इन फ़िल्टर से मेल नहीं खाती।',
+  'No visible rows on this page. Try the previous page.':
+    'इस पेज पर कोई पंक्ति दिखाई नहीं देती। पिछला पेज देखें।',
+  'No rows fit in the response. Select fewer columns.': 'जवाब में एक भी पंक्ति नहीं समाई। कम कॉलम चुनें।',
+  '· Row limit reached. More available.': '· पंक्ति सीमा पूरी हुई। और पंक्तियाँ उपलब्ध हैं।',
+  'Read cancelled.': 'पढ़ना रद्द किया गया।',
+  'Enter the temporary password again to retry this read.':
+    'फिर से पढ़ने के लिए अस्थायी पासवर्ड दोबारा दर्ज करें।',
+  'Retry read': 'फिर से पढ़ें',
+  'Change login': 'लॉगिन बदलें',
+  'Clear filters': 'फ़िल्टर हटाएँ',
   'Waiting for query rows…': 'क्वेरी की पंक्तियों की प्रतीक्षा…',
   '{count} of {total} columns': '{total} कॉलम में से {count}',
   Column: 'कॉलम',

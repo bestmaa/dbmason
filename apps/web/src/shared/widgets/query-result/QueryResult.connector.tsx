@@ -1,15 +1,35 @@
 import { useLocale } from '../../capabilities/locale/useLocale'
 import { QueryResultUI } from './QueryResult.ui'
 type Result = { columns: string[]; rows: (string | null)[][]; truncated: boolean }
-type Props = { result: Result | null; partial: boolean; elapsed: number | null; catalog?: boolean }
+type Props = {
+  result: Result | null
+  partial: boolean
+  elapsed: number | null
+  catalog?: boolean
+  filtered?: boolean
+}
 
-export function QueryResultConnector({ result, partial, elapsed, catalog }: Props) {
+export function QueryResultConnector({ result, partial, elapsed, catalog, filtered }: Props) {
   const { t, number } = useLocale()
+  const empty = catalog
+    ? t('No objects are visible to this login.')
+    : filtered
+      ? t('No visible rows match these filters.')
+      : t('This read returned no visible rows.')
   const status = result
-    ? t('{count} rows', { count: number(result.rows.length) }) +
+    ? (result.rows.length || partial || result.truncated
+        ? t('{count} rows', { count: number(result.rows.length) })
+        : empty) +
       (partial ? ' ' + t('received · Query running; partial result') : '') +
       (elapsed !== null ? ' · ' + t('{ms} ms', { ms: number(elapsed) }) : '') +
-      (result.truncated ? ' · ' + t('Result truncated') : '')
+      (result.truncated
+        ? ' · ' +
+          (catalog
+            ? t('Result truncated. Use the object explorer to narrow the list.')
+            : t(
+                'Result truncated by a row, cell or byte limit. Select fewer rows or shorter values.',
+              ))
+        : '')
     : partial
       ? t('Waiting for query rows…')
       : elapsed !== null
