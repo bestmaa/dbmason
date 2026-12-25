@@ -13,6 +13,8 @@ on:
       - 'tests/project-access/**'
       - 'tests/schema-review/**'
       - 'tests/snapshots/**'
+      - 'scripts/operator-jobs/**'
+      - 'tests/operator-jobs/**'
       - 'scripts/transfers/**'
       - 'tests/transfers/**'
       - 'scripts/masked-clone/**'
@@ -75,3 +77,6 @@ jobs:
         run: |
           /usr/bin/python3 -B tests/transfers/unit.py -v
           TRANSFER_ISOLATED_TESTS=1 /usr/bin/python3 -B tests/transfers/real.py
+      - name: Run approved project jobs through a scoped local API and CLI
+        run: |
+          node --test tests/operator-jobs/*.test.mjs
