@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Project access · DBMason</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/app.mjs"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <strong>DBMason</strong>
+        <span class="badge">Local evaluation</span>
+        <span id="actor"></span>
+        <button id="logout" hidden>Sign out</button>
+      </header>
+      <h1>Project access</h1>
+      <p>Temporary permissions for sample reports and reviews. No database grants change.</p>
+      <p id="message" role="alert"></p>
+      <form id="login" autocomplete="off">
+        <h2>Sign in with a local key</h2>
+        <label>Account<input name="actor" required placeholder="p1" /></label>
+        <label>Login key<input name="key" type="password" required autocomplete="off" /></label>
+        <button class="primary">Sign in</button>
+      </form>
+      <section id="workspace" hidden>
+        <div class="row">
+          <h2>Your projects</h2>
+          <button id="refresh">Refresh</button>
+        </div>
+        <div id="projects"></div>
+        <output id="report"></output>
+        <form id="request" hidden>
+          <h2>Request temporary membership</h2>
+          <div class="inputs">
+            <label>Project<select name="project"></select></label>
+            <label>Member<select name="target"></select></label>
+            <label
+              >Capability
+              <select name="capability">
+                <option value="read">Read report</option>
+                <option value="review">Review requests</option>
+              </select>
+            </label>
+            <label
+              >Minutes<input type="number" name="minutes" value="120" min="1" max="240" required
+            /></label>
+          </div>
+          <label class="check"><input type="checkbox" name="emergency" />Emergency access</label>
+          <p>
+            Two independent reviewers must approve within five minutes. Emergency access lasts up to
+            15 minutes with a review every two minutes. Regular access requires hourly review.
+          </p>
+          <div class="actions">
+            <button id="submit" class="primary">Submit request</button>
+            <button type="button" id="cancel" hidden>Cancel edit</button>
+          </div>
+        </form>
+        <h2>Memberships</h2>
+        <div id="grants"></div>
+        <h2>Access requests</h2>
+        <div id="plans"></div>
+        <details>
+          <summary>Recent decisions</summary>
+          <ol id="events"></ol>
+        </details>
+      </section>
+    </main>
+  </body>
+</html>
