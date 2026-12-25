@@ -12,11 +12,12 @@ mod probe;
 mod query_library;
 pub use query_library::execute as execute_query_library;
 mod read;
+mod records;
 mod save;
 mod service;
 mod startup;
 mod storage;
-pub use startup::preflight;
+pub use {audit::execute, startup::preflight};
 
 use crate::shared::identity::{Error, Store};
 use model::{Destination, Endpoint, Profile, Reference, Secret};
@@ -26,4 +27,3 @@ use std::sync::Arc;
 type Result<T> = std::result::Result<T, Error>;
 pub use model::Command;
 mod audit;
-pub use audit::execute;

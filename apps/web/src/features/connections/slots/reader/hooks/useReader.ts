@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { firstPage, advance, restart } from '../reader.logic'
 import {
   run,
-  failure,
+  readFailure,
   navigate,
   root,
   level,
@@ -35,16 +35,16 @@ export function useReader(
   const [branch, setBranch] = useState(root)
   function invalidate(expired = false) {
     clear()
-    setMessage(
-      expired
+    setOutcome({
+      message: expired
         ? 'Record check expired. Read the page again.'
         : 'Record unavailable. Access, connection or values may have changed. Read the page again.',
-    )
+    })
   }
   const [result, setResult] = useState<ReadResult>()
   const { record, setRecord, inspect } = useReaderRecord(source, branch, cursor, result)
   const exports = useReaderExport(source)
-  const [message, setMessage] = useState('')
+  const [outcome, setOutcome] = useState<{ message: string; retry?: boolean; denied?: boolean }>()
   const [busy, setBusy] = useState(false)
   const active = useRef<AbortController | null>(null)
   useEffect(
@@ -67,12 +67,18 @@ export function useReader(
     stop()
     setRecord(undefined)
     setResult(undefined)
-    setMessage('')
+    setOutcome(undefined)
   }
   function cancel() {
-    clear()
-    identify('')
-    context.path([target.database].filter(Boolean))
+    stop()
+    setOutcome({ message: 'Read cancelled.', retry: true })
+  }
+  function changeLogin(form: HTMLFormElement | null) {
+    const login = form?.querySelector<HTMLInputElement>('input[name=user]')
+    if (!form || !login) return
+    login.value = ''
+    reset(form, 'user')
+    login.focus()
   }
   function onQueryTarget(next: ReaderTarget, confirmed: boolean) {
     setTarget(next)
@@ -87,7 +93,7 @@ export function useReader(
   function revise(criteria: Criteria) {
     exports.clear()
     setOffset('0')
-    setMessage('')
+    setOutcome(undefined)
     setCursor(restart(cursor, criteria))
     setRecord(undefined)
     setResult(undefined)
@@ -102,7 +108,7 @@ export function useReader(
       setResult(undefined)
       const limit = form.querySelector<HTMLInputElement>('[name=limit]')
       setCursor({ ...restart(cursor), limit: Number(limit?.value ?? 50) })
-      setMessage('')
+      setOutcome(undefined)
       if (field === 'limit') setOffset('0')
       return
     }
@@ -130,13 +136,18 @@ export function useReader(
     exports.clear()
     const fields = new FormData(form, submitter)
     const step = String(fields.get('step') ?? '')
+    const retry = step === 'retry' && outcome?.retry
     const next =
-      mode !== 'explore' ? root : step.startsWith('page-') ? branch : navigate(branch, step, result)
-    const move = advance(cursor, result, fields, step)
+      mode !== 'explore'
+        ? root
+        : retry || step.startsWith('page-')
+          ? branch
+          : navigate(branch, step, result)
+    const move = retry ? cursor : advance(cursor, result, fields, step)
     const password = form.querySelector<HTMLInputElement>('input[name=password]')
     if (password) password.value = ''
     setOffset(String(move.offset))
-    setMessage('')
+    setOutcome(undefined)
     setRecord(undefined)
     setResult(undefined)
     setCursor(move)
@@ -154,7 +165,6 @@ export function useReader(
       const { data, scope } = await run(source, fields, mode, controller.signal, next, move)
       if (!controller.signal.aborted) {
         if ('search' in data) setCursor({ ...move, fields: data.search.fields })
-        setMessage('')
         setResult(data)
         exports.capture(scope, data)
         context.path(locationPath(source, mode, fields, next, move))
@@ -162,13 +172,15 @@ export function useReader(
       }
     } catch (error) {
       if (!controller.signal.aborted) {
-        setOffset('0')
-        setBranch(root)
-        setCursor(firstPage)
-        setResult(undefined)
-        identify('')
-        context.path([target.database].filter(Boolean))
-        setMessage(failure(error))
+        const failure = readFailure(error)
+        if (!failure.retry) {
+          setOffset('0')
+          setBranch(root)
+          setCursor(firstPage)
+          identify('')
+          context.path([target.database].filter(Boolean))
+        }
+        setOutcome(failure)
       }
     } finally {
       fields.delete('password')
@@ -193,7 +205,8 @@ export function useReader(
     onQueryTarget,
     result,
     exportReview: exports.review,
-    message,
+    outcome,
+    changeLogin,
     busy,
     cancel,
     reset,

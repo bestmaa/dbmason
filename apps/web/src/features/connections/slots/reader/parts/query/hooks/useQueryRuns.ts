@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { cancelQuery } from '../../../../../../../shared/capabilities/query-stream/queryStream.api'
 import type { Source } from '../../../reader.logic'
-import { failure } from '../../../reader.logic'
+import { readFailure } from '../../../reader.logic'
 import { cleared, loadSuggestions, runQuery } from '../query.logic'
 import type { QueryTab, UpdateTab } from '../query.types'
 
@@ -64,7 +64,7 @@ export function useQueryRuns(source: Source, update: UpdateTab, onActivity: () =
           ...cleared(current),
           suggestions: null,
           elapsed: elapsed(),
-          message: failure(error),
+          message: readFailure(error).message,
         }))
       }
     } finally {
@@ -82,7 +82,7 @@ export function useQueryRuns(source: Source, update: UpdateTab, onActivity: () =
       }
     } catch (error) {
       if (owns(tab.id, task))
-        update(tab.id, (current) => ({ ...cleared(current), message: failure(error) }))
+        update(tab.id, (current) => ({ ...cleared(current), message: readFailure(error).message }))
     } finally {
       finish(tab.id, task)
     }

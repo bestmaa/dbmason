@@ -195,6 +195,8 @@ jobs:
         run: |
           node scripts/generate-workspace.mjs --check
           (cd apps/web && pnpm install --frozen-lockfile && pnpm build)
+          node scripts/check-native-workspace.mjs
+          (cd apps/web && node --test tests/changes.test.mjs)
           apps/web/node_modules/.bin/srijika backend check apps/api --architecture-only --target rust
       - name: Check and test the native API
         working-directory: apps/api

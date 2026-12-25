@@ -1,4 +1,6 @@
+mod authorized;
 mod read;
+pub use authorized::authorized_list;
 mod vault;
 mod view;
 mod write;

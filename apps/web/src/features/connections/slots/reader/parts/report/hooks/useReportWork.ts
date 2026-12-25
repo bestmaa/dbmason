@@ -5,7 +5,7 @@ import type {
   ReportDraft,
   SourceDraft,
 } from '../../../../../../../shared/capabilities/report-editor/reportEditor.types'
-import { failure } from '../../../reader.logic'
+import { readFailure } from '../../../reader.logic'
 import type { ReaderTarget, Source, ReadResult } from '../../../reader.logic'
 import { loadFields, previewReport } from '../report.logic'
 
@@ -76,7 +76,7 @@ export function useReportWork(source: Source, onActivity: () => void) {
             : 'No authorized fields found.',
       })
     } catch (error) {
-      finish(task, { ...empty, message: failure(error) })
+      finish(task, { ...empty, message: readFailure(error).message })
     }
   }
   async function preview(target: ReaderTarget, draft: ReportDraft, password: string) {
@@ -95,7 +95,7 @@ export function useReportWork(source: Source, onActivity: () => void) {
       const message =
         error instanceof Error && error.message === 'cancelled'
           ? 'Report cancelled.'
-          : failure(error)
+          : readFailure(error).message
       finish(task, { ...empty, message })
     }
   }

@@ -1,0 +1,45 @@
+.record-changes {
+  margin-block: 1rem;
+}
+
+.record-changes > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.record-changes-body,
+.record-changes fieldset,
+.record-changes label {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.record-changes fieldset {
+  margin: 0 0 1rem;
+  border: 0;
+  padding: 0;
+}
+
+.record-changes-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem;
+}
+
+.record-changes-values pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+}
+
+.record-changes-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+}
+
+.record-changes-counts dd {
+  margin: 0.25rem 0 0;
+  font-weight: 600;
+}

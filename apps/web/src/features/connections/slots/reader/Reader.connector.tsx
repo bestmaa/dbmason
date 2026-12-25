@@ -74,7 +74,7 @@ export function ReaderConnector(props: Props) {
       backLabel={t('Back to connection')}
       engine={mysql ? 'MySQL' : 'PostgreSQL'}
       onBack={onBack}
-      message={t(state.message)}
+      message={t(state.outcome?.message ?? '')}
       hint={
         initial === 'relationships'
           ? t('Follow complete foreign keys. Enter the temporary password again for each read.')
@@ -105,6 +105,14 @@ export function ReaderConnector(props: Props) {
             void state.submit(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter)
           }}
         >
+          {state.outcome?.retry && (
+            <div className="sheet-line">
+              <span>{t('Enter the temporary password again to retry this read.')}</span>
+              <button name="step" value="retry">
+                {t('Retry read')}
+              </button>
+            </div>
+          )}
           <fieldset>
             <FieldsConnector state={state} mysql={mysql} />
             {state.mode === 'explore' && (
@@ -130,17 +138,25 @@ export function ReaderConnector(props: Props) {
               onEdit={state.revise}
             />
           )}
-          {paged && (state.mode === 'explore' || state.busy || state.result) && (
-            <button name="step" value="page-refresh">
-              {t('Refresh page')}
+          {state.outcome?.denied && (
+            <button type="button" onClick={(event) => state.changeLogin(event.currentTarget.form)}>
+              {t('Change login')}
             </button>
           )}
+          {paged &&
+            !state.outcome?.retry &&
+            (state.mode === 'explore' || state.busy || state.result) && (
+              <button name="step" value="page-refresh">
+                {t('Refresh page')}
+              </button>
+            )}
           {state.busy ? (
             <button type="button" onClick={state.cancel}>
               {t('Cancel read')}
             </button>
           ) : (
             state.mode !== 'explore' &&
+            !state.outcome?.retry &&
             !(paged && state.result) && (
               <button type="submit">
                 {state.cursor.link ? t('Back to inspection') : t('Run read')}
@@ -164,6 +180,18 @@ export function ReaderConnector(props: Props) {
             ) : (
               <GridConnector data={state.result} cursor={state.cursor} inspect={state.inspect} />
             ))}
+          {state.result &&
+            'search' in state.result &&
+            !state.result.rows.length &&
+            !state.result.page.more &&
+            state.cursor.criteria.filters.length > 0 && (
+              <button
+                type="button"
+                onClick={() => state.revise({ ...state.cursor.criteria, filters: [] })}
+              >
+                {t('Clear filters')}
+              </button>
+            )}
         </form>
       }
       resultSlot={

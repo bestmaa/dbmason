@@ -3,7 +3,7 @@ import { lock as mysqlLock } from '../mysql/readLock.mjs'
 import { lock as postgresLock } from '../postgres/readLock.mjs'
 import { redacted } from '../identity/fixture.mjs'
 
-function controls(screen, fixture) {
+export function controls(screen, fixture) {
   const { page, field, button } = screen
   const read = async (name = 'Run read') => {
     await field('Temporary password').fill(fixture.password)

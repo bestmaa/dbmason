@@ -11,6 +11,26 @@ tag alone no longer starts a registry upload. The immutable stable tags
 and existing deployments remain unchanged. Release and rollout are
 separate decisions.
 
+### Candidate evidence for 0.3.0-rc.2
+
+**Hold for review.** The dated changelog and version declarations describe
+an evaluation build. This checklist makes no claim of a published image,
+successful restore or deployment. Earlier [validation results](VALIDATION_REPORT.md)
+apply only to their recorded revisions. For this candidate, retain the
+following evidence against one full commit ID. A missing, skipped or failed
+check blocks the next step.
+
+| Gate | Evidence the reviewer must match |
+| --- | --- |
+| Source | The four versions and dated changelog agree. The clean checkout, tracked-file scan, quality and dependency audits, production builds, CodeQL and CI push jobs all refer to the same reviewed main commit. |
+| Database and browser | The [reporting matrix](REPORT_QUALIFICATION.md) completes all 13 stages on each of three baselines. Compare measurements with approved budgets. Require unchanged grants, closed sessions, no restricted values and successful fixture cleanup. |
+| Optional PostgreSQL changes | Exercise denial with no record grants. In a separate disposable scope, verify restricted edits, stale confirmation rejection, import preview, duplicate handling, transaction rollback, final rows and redacted audit results. Record any unsupported case in the [feature guide](RECORD_CHANGES.md). |
+| Upgrade and recovery | Retain migration status and the [private recovery record](RECOVERY_DRILL.md) for each applicable source. Match the original and candidate image digests, store versions, backup restore, two measured recovery paths and reviewer decision. |
+| Artifact | Match the annotated tag object and peeled commit, draft prerelease, OCI index and both platform digests, provenance signer, public source archive and license. Require anonymous digest pulls and fresh and migrated smoke checks on both architectures. |
+| Rollout | Record the [staging checks](NATIVE_GUIDE.md#check-the-staging-workspace), then the separately approved first installation, target, window, backup, rollback choice and post-switch results. Require another explicit decision for each subsequent target. |
+
+### Publication sequence
+
 1. Review the dated changelog, versions, [compatibility matrix](NATIVE_GUIDE.md),
    migrations, original image digests and recovery evidence for each class.
    Withhold upgrade instructions for any class missing that evidence.
@@ -55,10 +75,28 @@ separate decisions.
 | Release metadata | python3 scripts/release/source.py validates the four version declarations, dated changelog and tracked files. |
 | Legacy compatibility | CI continues to run the frozen application, runtime boundary, audits, database suites and Chromium tests below. Run bash scripts/release/migrations.sh to confirm all four legacy migrations on disposable SQLite. |
 | Production bundle | Native builds run the web checks and compile the locked Rust service. CI checks formatting, lint, unit tests, dependency audits and module boundaries. |
+| Reporting | Follow the [frozen build steps](RUST_WORKSPACE.md#reproduce-on-linux-or-wsl) and run `node scripts/test-release.mjs`. Keep only the fixed stage labels and numeric measurements in public evidence. |
 | Image contents | bash scripts/native/check.sh verifies executable layers, allowlisted runtime files, linked libraries, SPDX inventories, source revision, version, license and build inputs. |
 | Sign-in and navigation | Chromium loads the root page again after sign-in and checks account access, saved connections and audit activity. Exact-origin requests and server-side session checks replace the legacy server-rendered navigation test for the static client. |
 | Upgrade and rollback | The image checks verify a private candidate and one writer. The recovery test measures both failures with original images and matching storage. |
 | Public release | Only the manually dispatched tag workflow can provide evidence for a registry candidate. The release owner separately checks the public draft decision and deployment evidence. |
+
+The legacy checks below still apply to the retained application. For the
+native runtime, review the following equivalents with the release owner.
+
+- **Build and runtime boundary.** A frozen web install, Srijika checks,
+  TypeScript and Vite production build cover the static client. The locked
+  Rust build and [native image verification](NATIVE_IMAGE.md#verification)
+  cover the executable, linked libraries and allowed runtime files.
+- **Migration status.** The legacy migration run checks all four ordered
+  migrations. For native SQLite, run the [offline verification](CONTROL_STORE.md#before-copying)
+  on a separate candidate copy. Check the v3 startup validation and a fresh
+  login against the migrated store. Preserve the previous store and keys.
+- **Public smoke test.** On both platforms, review the
+  [registry checks](../scripts/release/public.sh) for the exact index digest,
+  workflow signer, source ref and commit. Check the public license and guide
+  links and compare source contents. A loopback registry rehearsal leaves
+  the public checks pending.
 
 ## Legacy application verification
 
@@ -101,7 +139,6 @@ SQLite backup taken before upgrade when a migration is not backward-compatible,
 and run the prior immutable GHCR digest. Remote PostgreSQL/MySQL changes are
 authoritative server mutations and are not reverted by restoring SQLite; use
 the audit trail and engine-native backups/change process for those operations.
-Publish a new patch release for the correction.
-
-Release tags are immutable. Corrections are published as a new patch version;
-an existing tag is never moved.
+Use a new candidate number for a corrected prerelease or a new patch
+version for a stable correction. Repeat the applicable gates on its exact
+commit. Never move or reuse an existing tag.
