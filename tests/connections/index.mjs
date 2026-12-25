@@ -1,4 +1,6 @@
 import { passed } from '../release/matrix.mjs'
+import { enableChanges, recordChanges } from '../postgres/recordChanges.mjs'
+import { recordScreen } from '../postgres/recordScreen.mjs'
 import { doctor } from './doctor.mjs'
 import { profiles } from './profiles.mjs'
 import { legacyProfiles, seedProfiles } from './profileLegacy.mjs'
@@ -234,6 +236,7 @@ export async function verifyConnections(browser, binary, targets, fixtures, migr
       development,
       'ZZ development location',
     )
+    enableChanges(local, baseline, development, developmentRevision)
     local.DBMASON_ENVIRONMENTS = JSON.stringify({
       [productionRevision]: 'production',
       [developmentRevision]: 'development',
@@ -256,6 +259,8 @@ export async function verifyConnections(browser, binary, targets, fixtures, migr
       assert.equal(alternate.target.database, original.target.database)
       assert.deepEqual(original.external, migrations >= 3 ? profile(baseline).external : null)
       await request(owner, operation('check', original))
+      await recordChanges(request, baseline, alternate, sessions, db)
+      await recordScreen(browser, baseline)
       const sealed = encrypted(db, fingerprint)
       await compare()
       const saved = []

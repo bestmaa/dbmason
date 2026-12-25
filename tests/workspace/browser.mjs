@@ -1,4 +1,5 @@
 import { treeScreen } from './tree.mjs'
+import { readStates } from './states.mjs'
 import { queryTabs } from './queryTabs.mjs'
 import { reportScreen } from './reportScreen.mjs'
 import assert from 'node:assert/strict'
@@ -61,6 +62,7 @@ export async function readScreen({ page, field, button, choose }, fixtures) {
     await field('Row limit').fill('3')
     await read()
     assert.equal(await page.locator('.read-grid tbody tr').count(), 3)
+    await readStates({ page, field, button }, fixture)
     await mode.selectOption('query')
     await queryTabs({ page, field, button, choose }, fixture, fixtures)
     await reportScreen({ page, field, button, choose }, fixture)

@@ -3,7 +3,7 @@ use super::{Command, Reference, Result};
 type Target<'a> = (&'static str, Option<&'a Reference>, &'a str);
 pub fn classify(command: &Command) -> Result<Option<Target<'_>>> {
     let target = match command {
-        Schemas(_) | MysqlGrants(_) | PostgresGrants(_) | Lifecycle(_) | GrantPlan(_) => {
+        RecordChange(_) | Schemas(_) | MysqlGrants(_) | PostgresGrants(_) | Lifecycle(_) | GrantPlan(_) => {
             return Ok(None);
         }
         Privileges(r) => ("inventory.privileges", Some(r.reference()), r.engine()),

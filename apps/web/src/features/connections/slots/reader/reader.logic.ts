@@ -115,12 +115,16 @@ export function exportBody(
 export function identityText({ user, host, database }: ReaderTarget) {
   return user ? user + (host ? '@' + host : '') + (database ? ' / ' + database : '') : ''
 }
-export function failure(error: unknown) {
-  const code = error instanceof Error ? error.message : ''
+export function readFailure(error: unknown) {
+  const code =
+    error instanceof TypeError ? 'disconnected' : error instanceof Error ? error.message : ''
   const messages: Record<string, string> = {
+    disconnected: 'Connection interrupted. Check your connection and try again.',
     '400': 'Check the fields, supported table types and SELECT syntax.',
     '401': 'Session expired. Sign in again.',
-    '403': 'Access denied. Check the exact login, grants and table.',
+    '403':
+      'Access denied. The object or field may be missing or restricted. Check its name and the selected login.',
+    '404': 'Object unavailable. Check the name or refresh the list of visible objects.',
     '409': 'This connection changed. Refresh it and try again.',
     '429': 'The read queue is full or the wait expired. Try again shortly.',
     '504': 'Read timed out. Try a smaller query.',
@@ -128,9 +132,13 @@ export function failure(error: unknown) {
     'incomplete-stream': 'Query stream ended before completion. Read again.',
     'invalid-stream': 'Query stream could not be verified. Read again.',
   }
-  return (
-    messages[code] ?? 'Could not read from this server. Check the login and the selected database.'
-  )
+  return {
+    message: Object.hasOwn(messages, code)
+      ? (messages[code] ?? '')
+      : 'Could not read from this server. Check the login and the selected database.',
+    retry: ['disconnected', '429', '502', '503', '504'].includes(code),
+    denied: code === '403',
+  }
 }
 function inspect(schema: string, table: string, { link, offset }: Cursor): Operation {
   return link

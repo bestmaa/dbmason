@@ -3,6 +3,7 @@ import { inspector } from './inspect.mjs'
 import { search } from './search.mjs'
 import { pages } from './pages.mjs'
 import { visibility } from './visibility.mjs'
+import { seedStates } from './states.mjs'
 import { completion } from './completion.mjs'
 import { explore } from './explorer.mjs'
 import { budget } from './budget.mjs'
@@ -12,6 +13,7 @@ import { queryLibrary } from './queryLibrary.mjs'
 import { reports } from './reports.mjs'
 import { exports } from './exports.mjs'
 import { savedLocations } from './locations.mjs'
+import { qualifyReports } from './qualification.mjs'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -118,7 +120,9 @@ export async function workspace({ fixture, record, sessions, db, pid, request })
   await records(fixture, sql, read, client(fixture, record, viewer))
   await reports({ fixture, record, sessions, db }, sql, read)
   await exports({ fixture, record, sessions, db }, sql, read)
+  await qualifyReports({ fixture, record, sessions, pid }, sql, read)
   await savedLocations({ fixture, record, sessions, db, request }, sql, read)
+  seedStates(fixture, sql)
   if (pg) {
     sql.own()
     await second(catalog, 403, other)

@@ -36,8 +36,12 @@ export const readerHindi4 = {
   'Check the fields, supported table types and SELECT syntax.':
     'फ़ील्ड, समर्थित टेबल प्रकार और SELECT सिंटैक्स जाँचें।',
   'Session expired. Sign in again.': 'सत्र समाप्त हो गया। फिर साइन इन करें।',
-  'Access denied. Check the exact login, grants and table.':
-    'पहुँच अस्वीकृत। सही लॉगिन, अधिकार और टेबल जाँचें।',
+  'Access denied. The object or field may be missing or restricted. Check its name and the selected login.':
+    'पहुँच अस्वीकृत। ऑब्जेक्ट या फ़ील्ड मौजूद नहीं है या उस पर प्रतिबंध है। नाम और चुना हुआ लॉगिन जाँचें।',
+  'Object unavailable. Check the name or refresh the list of visible objects.':
+    'ऑब्जेक्ट उपलब्ध नहीं है। नाम जाँचें या दिखाई देने वाले ऑब्जेक्ट की सूची रीफ़्रेश करें।',
+  'Connection interrupted. Check your connection and try again.':
+    'कनेक्शन टूट गया। कनेक्शन जाँचें और फिर प्रयास करें।',
   'This connection changed. Refresh it and try again.': 'कनेक्शन बदल गया है। रीफ़्रेश करके फिर प्रयास करें।',
   'The read queue is full or the wait expired. Try again shortly.':
     'पढ़ने की कतार भरी है या प्रतीक्षा सीमा समाप्त हुई। थोड़ी देर बाद फिर प्रयास करें।',

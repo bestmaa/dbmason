@@ -1,0 +1,15 @@
+{
+  "version": 3,
+  "apps": [
+    {
+      "root": "api",
+      "kind": "api",
+      "id": "api"
+    },
+    {
+      "root": "web",
+      "kind": "react",
+      "id": "web"
+    }
+  ]
+}

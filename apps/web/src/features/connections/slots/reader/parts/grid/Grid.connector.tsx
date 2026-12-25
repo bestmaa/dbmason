@@ -1,6 +1,6 @@
 import { useLocale } from '../../../../../../shared/capabilities/locale/useLocale'
 import { GridUI } from './Grid.ui'
-import { useGrid } from './useGrid'
+import { emptyPage, useGrid } from './useGrid'
 import type { Cursor, PageData } from '../../reader.logic'
 
 type Props = {
@@ -191,14 +191,15 @@ function Pager({ data, cursor }: Props) {
   const { t, number } = useLocale()
   const count = data.rows.length
   const next = cursor.offset + count
+  const full = data.page.more && count === cursor.limit
   return (
     <>
       <div className="sheet-line">
         <span role="status">
           {count
             ? t('Rows {start}–{end}', { start: number(cursor.offset + 1), end: number(next) })
-            : t('No rows')}
-          {data.page.more ? ' ' + t('· More available') : ''}
+            : t(emptyPage(data, cursor))}
+          {full ? ' ' + t('· Row limit reached. More available.') : ''}
         </span>
         <div className="sheet-actions">
           <button name="step" value="page-back" disabled={!cursor.offset}>
@@ -240,7 +241,7 @@ export function GridConnector(props: Props) {
     <GridUI
       resultsLabel={t('Browse results')}
       controlsSlot={props.cursor.link ? null : <Controls {...props} grid={grid} />}
-      gridSlot={<Table {...props} grid={grid} />}
+      gridSlot={props.data.rows.length ? <Table {...props} grid={grid} /> : null}
       detailSlot={<Inspect {...props} grid={grid} />}
       pagingSlot={<Pager {...props} />}
     />
