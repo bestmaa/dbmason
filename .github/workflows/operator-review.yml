@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/operator-review.yml'
+      - 'scripts/estimated-plans/**'
+      - 'tests/estimated-plans/**'
       - 'scripts/engine-review/**'
       - 'tests/engine-review/**'
       - 'scripts/diagnostics/**'
@@ -45,6 +47,10 @@ jobs:
         run: |
           docker pull mariadb:11.4@sha256:2d8656065c956480df99c4ffb304ecf7e351195bff5b46ab8aefaad644dd36dd
           node --test tests/engine-review/*.test.mjs
+      - name: Inspect bounded estimated plans for approved reads
+        run: |
+          /usr/bin/python3 -B tests/estimated-plans/unit.py -v
+          /usr/bin/python3 -B tests/estimated-plans/real.py
       - name: Review schema changes and dependencies
         run: |
           node --test tests/schema-review/*.test.mjs
