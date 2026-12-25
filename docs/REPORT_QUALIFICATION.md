@@ -76,7 +76,7 @@ metric. Repeat on comparable hardware to characterize variance.
 | Output | Measurement |
 | --- | --- |
 | `firstRowMs`, `completeMs` | An administrator starts a streamed report while a separate operator is confirmed waiting on a database lock. Measure from HTTP dispatch to the first nonempty row frame and through the terminal frame and stream end. |
-| `cancelMs`, `cleanupMs` | After rejecting cancellation by the wrong actor, time the operator's cancellation through the cancelled stream end and then until the database observer sees zero blocked readers. Both durations start at the cancellation request. Also require zero fixture sessions after releasing the lock. |
+| `cancelMs`, `cleanupMs` | After rejecting cancellation by the wrong actor, confirm the operator is still blocked when the report job is acknowledged. Cancel that reader while consuming the report independently. Measure from the cancellation request through the cancelled stream end and then until the database observer sees zero blocked readers. Also require zero fixture sessions after releasing the lock. |
 | `peakKiB` | Linux `VmHWM` for the native API process through this test. The process serves both engines in order, so the second observation includes earlier work. Browser and database memory are outside this figure. |
 | `desktopEnMs`, `mobileEnMs`, `desktopHiMs`, `mobileHiMs` | Chromium preview click through a visible completed result cell, including browser automation and response inspection. The browser test buffers and checks each API body before forwarding it. The separate direct client measures streaming. Exercise English and Hindi at 1150 × 860 and 375 × 820 and check for horizontal page overflow. |
 
