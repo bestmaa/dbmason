@@ -5,6 +5,12 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/operator-review.yml'
+      - 'scripts/display-groups/**'
+      - 'tests/display-groups/**'
+      - 'scripts/estimated-plans/**'
+      - 'tests/estimated-plans/**'
+      - 'scripts/engine-review/**'
+      - 'tests/engine-review/**'
       - 'scripts/diagnostics/**'
       - 'scripts/project-access/**'
       - 'scripts/schema-review/**'
@@ -49,6 +55,17 @@ jobs:
           sudo apt-get install -y python3-cryptography
           docker pull postgres:17-alpine@sha256:742f40ea20b9ff2ff31db5458d127452988a2164df9e17441e191f3b72252193
           docker pull mysql:8.4.10@sha256:c592c15aaf4a1961e15d82eb31ea5987dda862d1c4b1e93424438c0e91dc1f8d
+      - name: Qualify a read-only engine candidate in isolation
+        run: |
+          docker pull mariadb:11.4@sha256:2d8656065c956480df99c4ffb304ecf7e351195bff5b46ab8aefaad644dd36dd
+          node --test tests/engine-review/*.test.mjs
+      - name: Inspect bounded estimated plans for approved reads
+        run: |
+          /usr/bin/python3 -B tests/estimated-plans/unit.py -v
+          /usr/bin/python3 -B tests/estimated-plans/real.py
+      - name: Group visible databases and schemas without changing access
+        run: |
+          node --test tests/display-groups/*.test.mjs
       - name: Review schema changes and dependencies
         run: |
           node --test tests/schema-review/*.test.mjs
