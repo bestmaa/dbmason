@@ -13,6 +13,8 @@ on:
       - 'tests/project-access/**'
       - 'tests/schema-review/**'
       - 'tests/snapshots/**'
+      - 'scripts/masked-clone/**'
+      - 'tests/masked-clone/**'
       - 'scripts/schema-drift/**'
       - 'tests/schema-drift/**'
       - 'scripts/host-metrics/**'
@@ -64,3 +66,6 @@ jobs:
         run: |
           /usr/bin/python3 -B tests/schema-drift/unit.py -v
           /usr/bin/python3 -B tests/schema-drift/real.py -v
+      - name: Verify approved synthetic clones before publishing masked rows
+        run: |
+          /usr/bin/python3 -B tests/masked-clone/test_clone.py -v
