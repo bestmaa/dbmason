@@ -13,6 +13,8 @@ on:
       - 'tests/project-access/**'
       - 'tests/schema-review/**'
       - 'tests/snapshots/**'
+      - 'scripts/schema-drift/**'
+      - 'tests/schema-drift/**'
       - 'scripts/host-metrics/**'
       - 'tests/host-metrics/**'
   workflow_dispatch:
@@ -58,3 +60,7 @@ jobs:
       - name: Read scoped host and container metrics from a local provider
         run: |
           /usr/bin/python3 -B tests/host-metrics/test_sample.py -v
+      - name: Compare scoped schema revisions and migration receipts
+        run: |
+          /usr/bin/python3 -B tests/schema-drift/unit.py -v
+          /usr/bin/python3 -B tests/schema-drift/real.py -v
