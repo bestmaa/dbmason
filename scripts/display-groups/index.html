@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Display groups · DBMason</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/app.mjs"></script>
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand"><span class="mark" aria-hidden="true">D</span> DBMason</div>
+      <span class="rehearsal">Local rehearsal</span>
+      <div class="session" hidden>
+        <span id="actor"></span>
+        <button id="signout" class="quiet">Switch account</button>
+      </div>
+    </header>
+    <main>
+      <section id="login" class="signin">
+        <h1>Display groups</h1>
+        <p>Organize databases and schemas across environments. Group edits affect navigation only.</p>
+        <form id="login-form">
+          <div class="field">
+            <label for="login-account">Account</label>
+            <select id="login-account" name="actor"><option value="owner">Owner</option><option value="reader">Restricted reader</option></select>
+          </div>
+          <label>Local key<input required type="password" name="key" autocomplete="off"></label>
+          <button class="primary">Sign in</button>
+        </form>
+      </section>
+      <section id="workspace" hidden>
+        <div class="intro">
+          <div><h1>Display groups</h1><p>Browse your live catalog by project.</p></div>
+          <button id="create" class="primary">New group</button>
+        </div>
+        <div class="toolbar">
+          <label class="search"><span class="sr-only">Search groups and resources</span>
+            <input type="search" id="search" placeholder="Search groups and resources" autocomplete="off">
+          </label>
+          <button id="refresh" class="quiet">Refresh catalog</button>
+        </div>
+        <div class="layout">
+          <nav aria-label="Display groups">
+            <button id="catalog" class="nav-item" aria-current="page">All resources</button>
+            <h2>Groups</h2>
+            <div id="groups"></div>
+          </nav>
+          <section class="panel" aria-labelledby="panel-title">
+            <div class="panel-heading">
+              <div><h2 id="panel-title">All resources</h2><p id="panel-subtitle"></p></div>
+              <div id="group-actions" class="actions"></div>
+            </div>
+            <div id="resources"></div>
+          </section>
+        </div>
+        <aside id="details" class="detail" aria-label="Selected resource" hidden></aside>
+      </section>
+      <p id="status" role="status" aria-live="polite"></p>
+    </main>
+    <dialog id="editor">
+      <form id="editor-form">
+        <h2 id="editor-title"></h2>
+        <label id="editor-label">Group name<input name="name" required maxlength="64"></label>
+        <p id="editor-note"></p>
+        <div class="actions">
+          <button id="cancel" type="button">Cancel</button>
+          <button id="confirm" class="primary"></button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

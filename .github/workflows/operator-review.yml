@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/operator-review.yml'
+      - 'scripts/display-groups/**'
+      - 'tests/display-groups/**'
       - 'scripts/estimated-plans/**'
       - 'tests/estimated-plans/**'
       - 'scripts/engine-review/**'
@@ -51,6 +53,9 @@ jobs:
         run: |
           /usr/bin/python3 -B tests/estimated-plans/unit.py -v
           /usr/bin/python3 -B tests/estimated-plans/real.py
+      - name: Group visible databases and schemas without changing access
+        run: |
+          node --test tests/display-groups/*.test.mjs
       - name: Review schema changes and dependencies
         run: |
           node --test tests/schema-review/*.test.mjs
